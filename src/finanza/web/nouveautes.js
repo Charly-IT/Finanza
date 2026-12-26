@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.2.0", art: [["role", "Rôle accordé"], ["maj", "Versions d'essai"]], go: ["#/reglages/moncompte", "Ouvrir mon compte"], parts: [
+    { cat: "Compte", t: "Un rôle pour ton compte",
+      p: "L'admin de Finanza peut t'accorder un rôle : abonné ou développeur.",
+      l: [["user", "Dans Mon compte", "Le rôle s'affiche à côté de ton pseudo dès qu'il est accordé."],
+        ["download", "Versions d'essai", "Les développeurs les reçoivent avant tout le monde."],
+        ["lock", "Vie privée", "Tes données sont chiffrées sur ton appareil : l'admin ne peut pas les lire."]] },
+  ] },
   { v: "2.1.3", art: [["code", "Nouvel appareil signalé"], ["reg", "Journal des connexions"]], go: ["#/reglages/securite", "Ouvrir la sécurité"], parts: [
     { up: true, cat: "Sécurité", t: "Ton code et tes appareils, mieux gardés",
       p: "Finanza te dit qui se connecte et refuse les demandes douteuses.",
@@ -106,6 +113,10 @@ const NV = [
 
 /* Les dessins, aux couleurs du thème (220 × 128) */
 const NV_ART = {
+  role: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/>
+    <circle class="nv-t2" cx="73" cy="51" r="16"/><g class="nv-ic nv-b" transform="translate(63.4 40.6) scale(.8)"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0"/></g>
+    <rect class="nv-t1" x="99" y="38" width="42" height="5" rx="2.5"/><rect class="nv-f" x="99" y="52" width="58" height="14" rx="7"/><rect class="nv-t2" x="57" y="82" width="88" height="5" rx="2.5"/><rect class="nv-t2" x="57" y="95" width="60" height="5" rx="2.5"/>
+    <circle class="nv-bd" cx="182" cy="106" r="19"/><path class="nv-ok" d="m177.5 106.3 3.2 3.2 6-6.3"/>`,
   cats: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/><g class="nv-ic nv-b" transform="translate(54 29.5) scale(.72)"><path d="M5 9h11v5.5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16M8.5 3.5v2M12.5 3.5v2"/></g><rect class="nv-t1" x="79" y="36" width="38" height="5" rx="2.5"/><rect class="nv-f" x="138" y="33" width="32" height="11" rx="5.5"/><g class="nv-ic nv-b" transform="translate(54 54.5) scale(.72)"><path d="M3 4.5h2.2l2.3 10.2h9.8l2-7.2H6"/><path d="M8.8 19h.01M16 19h.01"/></g><rect class="nv-t1" x="79" y="61" width="46" height="5" rx="2.5"/><rect class="nv-t2" x="146" y="58" width="24" height="11" rx="5.5"/><g class="nv-ic nv-b" transform="translate(54 79.5) scale(.72)"><path d="M4 16.5v-4l2-5.5h12l2 5.5v4ZM4.5 12h15M7 16.5V19M17 16.5V19"/></g><rect class="nv-t1" x="79" y="86" width="32" height="5" rx="2.5"/><rect class="nv-t2" x="134" y="83" width="26" height="11" rx="5.5"/><circle class="nv-bd" cx="182" cy="106" r="19"/><g class="nv-ok" transform="translate(170.6 94.4) scale(.95)"><path d="M3.5 11.7V5.5a2 2 0 0 1 2-2h6.2a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.8l-6.2 6.2a2 2 0 0 1-2.8 0L4.1 13.1a2 2 0 0 1-.6-1.4Z"/><path d="M8.2 8.2h.01"/></g>`,
   doss: `<path class="nv-c0" d="M44 46a9 9 0 0 1 9-9h30a7 7 0 0 1 5 2l8 8h62a9 9 0 0 1 9 9v46H44Z"/><rect class="nv-c1" x="70" y="9" width="72" height="84" rx="9"/><rect class="nv-f" x="81" y="20" width="13" height="13" rx="4"/><rect class="nv-t2" x="100" y="24" width="30" height="5" rx="2.5"/><rect class="nv-t1" x="81" y="42" width="49" height="5" rx="2.5"/><path class="nv-c1" d="M35.3 66.2A9 9 0 0 1 44.2 56h122.6a9 9 0 0 1 8.9 10.2l-5.3 38a9 9 0 0 1-8.9 7.800H49.500a9 9 0 0 1-8.9-7.800Z"/><circle class="nv-bd" cx="182" cy="106" r="19"/><path class="nv-ok" d="m177.5 106.3 3.2 3.2 6-6.3"/>`,
   mois: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/><rect class="nv-f" x="56" y="31" width="13" height="13" rx="4"/><rect class="nv-t2" x="75" y="35" width="32" height="5" rx="2.5"/>

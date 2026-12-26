@@ -27,6 +27,7 @@ from . import __version__, fenetres
 REPO = os.environ.get("FINANZA_REPO", "Charly-IT/Finanza-public")
 NAMES = (REPO, REPO.removesuffix("-public"))      # le projet prendra ce nom : GitHub suit l'ancien partout, sauf dans l'adresse des fichiers publiés
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
+ESSAIS = f"https://api.github.com/repos/{REPO}/releases?per_page=10"      # celles à l'essai comprises
 CHECK_EVERY_S = 6 * 3600
 IDLE_S = 1800
 RETRY_S = 3 * 86400                               # une version qui n'a pas pu s'installer n'est retentée que trois jours après
@@ -71,13 +72,14 @@ def on_disk() -> str:
         return __version__
 
 
-def latest(get: Callable = _get_json) -> dict:
-    rel = get(API)
+def latest(get: Callable = _get_json, essais: bool = False) -> dict:
+    """La dernière version publiée pour tout le monde. essais : celles à l'essai comptent aussi, pour les comptes qui y ont droit."""
+    rel = get(API) if not essais else max((r for r in get(ESSAIS) if not r.get("draft")), key=lambda r: parse_version(r.get("tag_name")))
     tag = str(rel.get("tag_name") or "")
     setup = next((a for a in rel.get("assets") or [] if re.fullmatch(r"Finanza-Setup-[\w.]+\.exe", a.get("name", ""))), None)
     digest = (setup or {}).get("digest") or ""
     return {"version": tag.lstrip("v"), "notes": str(rel.get("body") or "")[:4000], "url": rel.get("html_url"),
-            "published": rel.get("published_at"),
+            "published": rel.get("published_at"), "essai": bool(rel.get("prerelease")),
             "setup": {"name": setup["name"], "url": setup["browser_download_url"], "size": setup.get("size"),
                       "sha256": digest.split(":", 1)[1] if digest.startswith("sha256:") else None} if setup else None}
 
@@ -88,8 +90,8 @@ def _sha(p: Path) -> str:
 
 
 class Updater:
-    def __init__(self, db, get: Callable = _get_json, busy: Callable[[], bool] = lambda: False):
-        self.db, self.get, self.busy = db, get, busy
+    def __init__(self, db, get: Callable = _get_json, busy: Callable[[], bool] = lambda: False, essais: Callable[[], bool] = lambda: False):
+        self.db, self.get, self.busy, self.essais = db, get, busy, essais
         self.last_use = time.time()
         self.data = Path(db.path).parent
         self.calm = threading.RLock()             # tenu par chaque tâche de fond : le relais attend qu'aucune ne soit en cours
@@ -103,27 +105,34 @@ class Updater:
             self.db.kv_set("update_auto", bool(on))
         return bool(self.db.kv_get("update_auto", True))
 
+    def _cle(self) -> str:
+        """Où la réponse de GitHub est gardée : à part pour un compte qui reçoit les versions d'essai, dont le droit peut changer d'une heure à l'autre."""
+        return "update:essais" if self.essais() else "update:latest"
+
+    def _info(self) -> Optional[dict]:
+        return self.db.cache_get(self._cle(), 10 ** 9)
+
     def known(self) -> str:
         """La nouvelle version déjà repérée, sans rien demander à Internet."""
-        v = (self.db.cache_get("update:latest", 10 ** 9) or {}).get("version") or ""
+        v = (self._info() or {}).get("version") or ""
         return v if newer(v) else ""
 
     def status(self, force: bool = False) -> dict:
-        info = self.db.cache_get("update:latest", 0 if force else CHECK_EVERY_S)
-        err = None
+        cle, essais, err = self._cle(), self.essais(), None
+        info = self.db.cache_get(cle, 0 if force else CHECK_EVERY_S)
         if info is None:
             try:
-                info = latest(self.get)
-                self.db.cache_set("update:latest", info)
+                info = latest(self.get, essais)
+                self.db.cache_set(cle, info)
             except Exception:                       # hors ligne, GitHub indisponible : on garde la dernière réponse
-                info = self.db.cache_get("update:latest", 10 ** 9)
+                info = self.db.cache_get(cle, 10 ** 9)
                 err = "GitHub ne répond pas pour le moment."
                 if info is None:
-                    return {"current": __version__, "available": False, "error": err, "can_install": False, "auto": self.auto(), "job": self.job}
+                    return {"current": __version__, "available": False, "error": err, "can_install": False, "auto": self.auto(), "job": self.job, "essais": essais}
         avail = newer(info.get("version") or "")
         can = avail and (POSE is not None or installed() and bool(info.get("setup") and info["setup"].get("sha256")))
         return {"current": __version__, "latest": info.get("version"), "available": avail, "auto": self.auto(), "notes": info.get("notes"),
-                "url": info.get("url"), "published": info.get("published"), "error": err, "can_install": can, "job": self.job,
+                "url": info.get("url"), "published": info.get("published"), "error": err, "can_install": can, "job": self.job, "essais": essais,
                 "quiet": can and self.auto() and not self._failed(info.get("version"))}      # rien à signaler : elle s'installera seule
 
     # --- préparer : téléchargement et vérification ------------------------------------------------------
@@ -133,7 +142,7 @@ class Updater:
         st = self.status()
         if not st.get("can_install") and not (st.get("latest") == __version__ and a_plat()):
             return None
-        s = (self.db.cache_get("update:latest", 10 ** 9) or {}).get("setup") or {}
+        s = (self._info() or {}).get("setup") or {}
         if not s.get("url", "").startswith(tuple(f"https://github.com/{n}/releases/download/" for n in NAMES)) or not s.get("sha256"):
             raise ValueError("Installateur introuvable ou sans empreinte : mise à jour refusée.")
         folder = self.data / "maj"
@@ -277,7 +286,7 @@ class Updater:
         le dossier après une mise à jour (même demandée à la main : c'est la fin de celle-ci)."""
         if not installed() or fenetres.session_finit() or not self._one.acquire(timeout=5):
             return
-        info = self.db.cache_get("update:latest", 10 ** 9) or {}
+        info = self._info() or {}
         s, v = info.get("setup") or {}, info.get("version") or ""
         file = self.data / "maj" / (s.get("name") or "-")
         if (newer(v) and self.auto() or v == __version__ and a_plat()) and on_disk() == __version__ and not self._failed(v) \

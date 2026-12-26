@@ -2,6 +2,14 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza-public/releases).
 
+## 2.2.0
+
+Un compte Finanza peut recevoir un rôle : abonné ou développeur.
+
+- **Rôle** : accordé par l'admin, il s'affiche dans Réglages › Mon compte dès que la page s'ouvre.
+- **Versions d'essai** : les développeurs les reçoivent avant tout le monde. C'est écrit dans Réglages › Mises à jour. Pour les autres, rien ne change.
+- **Confidentialité** : le rôle s'ajoute à la liste de ce que le serveur peut lire.
+
 ## 2.1.3
 
 Une version de sécurité : ton code, tes appareils et tes fichiers sont mieux gardés.

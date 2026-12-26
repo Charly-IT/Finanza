@@ -295,7 +295,8 @@ async function setUpdate(pane, force = false) {
       <button class="btn secondary" type="button" id="um_chk">Vérifier maintenant</button>
       ${!u.available && nvSince("").length ? `<button class="btn secondary" type="button" id="um_nv">Voir les nouveautés</button>` : ""}</div>
     ${u.available && u.notes ? rgMore("Ce qui change", `<pre class="upd-notes">${esc(u.notes)}</pre>`) : ""}
-    <ul class="rg-l rg-sep"><li>${rgSwitch('id="um_auto"', "Installer automatiquement", u.auto !== false, "En arrière-plan, quand tu n'utilises pas Finanza.")}</li></ul></section>`;
+    <ul class="rg-l rg-sep"><li>${rgSwitch('id="um_auto"', "Installer automatiquement", u.auto !== false, "En arrière-plan, quand tu n'utilises pas Finanza.")}</li>
+      ${u.essais ? `<li><div class="rg-r"><span class="t">Versions d'essai<small>Tu les reçois avant tout le monde.</small></span></div></li>` : ""}</ul></section>`;
   rgSave($("#um_auto"), (on) => send("/update", "PUT", { auto: on }));
   const go = $("#um_go");
   if (go) go.addEventListener("click", () => updInstall(go));

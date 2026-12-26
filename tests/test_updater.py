@@ -39,6 +39,27 @@ def test_offline_keeps_last_answer(tmp_path):
     assert st["available"] and st["error"]
 
 
+def test_versions_d_essai_seulement_pour_qui_y_a_droit(tmp_path):
+    """Une version à l'essai n'existe pas pour les autres ; le droit accordé ou retiré compte aussitôt."""
+    def publie(v, **plus):
+        return {**REL, "tag_name": f"v{v}", "assets": [{**REL["assets"][0], "name": f"Finanza-Setup-{v}.exe"}], **plus}
+    calls, droit = [], [False]
+
+    def github(url):
+        calls.append(url)
+        return [publie("9.1.0"), publie("9.3.0", draft=True), publie("9.2.0", prerelease=True), publie("9.0.0")] if url == up.ESSAIS else REL
+    u = up.Updater(Database(tmp_path / "u.db"), get=github, essais=lambda: droit[0])
+    st = u.status()
+    assert (st["latest"], st["essais"], u.known()) == ("9.1.0", False, "9.1.0")
+    droit[0] = True
+    st = u.status()
+    assert (st["latest"], st["essais"], u.known()) == ("9.2.0", True, "9.2.0")                  # la plus récente, jamais un brouillon
+    assert u._info()["setup"]["name"] == "Finanza-Setup-9.2.0.exe" and u._info()["essai"]
+    u.status()
+    droit[0] = False
+    assert u.status()["latest"] == u.known() == "9.1.0" and calls == [up.API, up.ESSAIS]          # chacun sa réponse gardée
+
+
 def test_install_refused_outside_installed_version(tmp_path, monkeypatch):
     monkeypatch.delenv("FINANZA_INSTALLED", raising=False)
     u = up.Updater(Database(tmp_path / "u.db"), get=lambda url: REL)

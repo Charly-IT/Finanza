@@ -122,6 +122,10 @@ class Compte:
     def compte(self) -> Optional[dict]:
         return self._doc().get("compte") if serveur() else None
 
+    def droit(self, nom: str) -> bool:
+        """Ce qu'ouvre le rôle accordé par l'admin : le serveur l'envoie avec le compte. Sans compte, rien de plus."""
+        return nom in ((self.compte() or {}).get("droits") or [])
+
     def _ids(self, body: dict, nouveau: bool) -> dict:
         if not serveur():
             raise ValueError("Les comptes ne sont pas encore ouverts.")
@@ -221,13 +225,19 @@ class Compte:
     def tick(self) -> bool:
         """Une fois par jour : dernière activité et version. Sans compte, rien ne part."""
         d, today = self._doc(), dt.date.today().isoformat()
-        if not d or not serveur() or d.get("jour") == today:
-            return False
+        return bool(d and serveur()) and d.get("jour") != today and self._maj(d, "POST", self.infos(), jour=today)
+
+    def relire(self) -> bool:
+        """Le compte tel qu'il est maintenant sur le serveur : l'admin vient peut-être de lui accorder un rôle."""
+        d = self._doc()
+        return bool(d and serveur()) and self._maj(d, "GET")
+
+    def _maj(self, d: dict, method: str, body: Optional[dict] = None, **plus) -> bool:
         try:
-            r = self.appel("POST", "/v1/moi", self.infos())
+            r = self.appel(method, "/v1/moi", body)
         except ValueError:
             return False
         with self.v.db.lock:
             if self._doc().get("jeton") == d["jeton"]:      # déconnecté pendant l'échange : le compte ne revient pas tout seul
-                self.v.put(NOM, {**d, "compte": r["compte"], "jour": today})
+                self.v.put(NOM, {**self._doc(), "compte": r["compte"], **plus})
         return True

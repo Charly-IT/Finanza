@@ -77,6 +77,31 @@ def test_jeton_jamais_exporte_et_deconnexion(app):
     assert c.delete("/api/compte/session").json()["account"] is None
 
 
+def test_role_accorde_par_l_admin(app):
+    """Le rôle arrive avec le compte : à la connexion, une fois par jour, et dès que la page du compte s'ouvre. Il part avec lui."""
+    c, k = TestClient(app), app.state.compte
+    role = [{}]
+    k.http = lambda m, p, b, t="": {**OK, "compte": {**OK["compte"], **role[0]}} if not p.startswith("/v1/donnees") else {"version": 0, "taille": 0, "le": None, "cles": None}
+    assert not k.droit("essais") and not k.relire()                                              # sans compte
+    c.post("/api/compte/connexion", json={"pseudo": "Lea", "password": "un mot de passe"})
+    assert not k.droit("essais") and "role" not in c.get("/api/compte").json()["account"]
+    role[0] = {"role": "dev", "droits": ["essais"]}
+    r = c.post("/api/compte/donnees/maintenant").json()
+    assert r["account"]["role"] == "dev" and k.droit("essais") and not k.droit("autre")
+    role[0] = {"role": "abonne", "droits": []}
+    k.v.put(cp.NOM, {**k._doc(), "jour": "2000-01-01"})
+    assert k.tick() and c.get("/api/compte").json()["account"]["role"] == "abonne" and not k.droit("essais")
+
+    def panne(*a, **kw):
+        raise cp.Hors("panne")
+    role[0] = {"role": "dev", "droits": ["essais"]}
+    assert k.relire() and k.droit("essais")
+    k.http = panne
+    assert not k.relire() and k.droit("essais")                                                  # serveur en panne : rien ne change
+    c.delete("/api/compte/session")
+    assert not k.droit("essais")
+
+
 def test_meme_cle_que_la_page_admin(tmp_path):
     """La page admin (navigateur) et l'app dérivent la même clé, et la page referme la boîte des données comme l'app l'attend."""
     import shutil

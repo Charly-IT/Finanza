@@ -120,7 +120,8 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .fond import Backdrop
     backdrop = Backdrop(db)
     guard_ = sec.Guard(db)
-    upd = Updater(db, busy=lambda: ai.job["state"] in ("download", "verify", "setup", "model"))      # jamais pendant l'installation de l'IA
+    upd = Updater(db, busy=lambda: ai.job["state"] in ("download", "verify", "setup", "model"),      # jamais pendant l'installation de l'IA
+                  essais=lambda: compte.droit("essais"))
     acc = Accounts(db)
     src = Sources(db)
     cards = Cards(db)
@@ -1358,6 +1359,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     @app.post("/api/compte/donnees/maintenant")
     def donnees_now():
+        compte.relire()
         n = donnees.run(force=True)
         return {**compte.state(), "repris": n}
 

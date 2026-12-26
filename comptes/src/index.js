@@ -1,5 +1,5 @@
 /* Comptes facultatifs de Finanza.
-   Ce serveur ne connaît que : pseudo, e-mail facultatif, langue, pays, version, système, jour d'inscription et de dernière activité.
+   Ce serveur ne connaît que : pseudo, e-mail facultatif, langue, pays, version, système, rôle, jour d'inscription et de dernière activité.
    Un champ qui n'est pas dans la liste fait refuser toute la demande.
    Les données d'un compte arrivent en un seul paquet, chiffré sur l'appareil : la clé n'est jamais ici, le paquet ne peut pas être lu. */
 import ADMIN from "./admin.html";
@@ -10,6 +10,10 @@ const INFOS = { langue: /^[a-z]{2}$/, pays: /^[A-Z]{2}$/, version: /^\d{1,3}\.\d
 const PSEUDO = /^[A-Za-z0-9][A-Za-z0-9._-]{2,19}$/, CLE = /^[0-9a-f]{64}$/, EMAIL = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,180}\.[A-Za-z]{2,24}$/;
 const MORCEAU = 1_500_000, PAQUET_MAX = 4 * MORCEAU, PAQUET = /^[A-Za-z0-9+/=]+$/, ENVELOPPE = /^[A-Za-z0-9+/=]{80,200}$/;
 const RESERVES = new Set(["admin", "administrateur", "finanza", "support", "root", "moderateur"]);
+/* Ce que chaque rôle ouvre. L'admin l'accorde compte par compte ; les droits partent avec le compte et l'app les applique : un rôle de plus est une ligne de plus.
+   essais : reçoit les versions d'essai avant tout le monde. */
+const ROLES = new Map([["membre", []], ["abonne", []], ["dev", ["essais"]], ["admin", ["essais"]]]);
+const accordable = (r) => r !== "admin" && ROLES.has(r);                  // il n'y a qu'un admin, créé une seule fois
 
 class Refus extends Error { constructor(statut, msg) { super(msg); this.statut = statut; } }
 const maintenant = () => Math.floor(Date.now() / 1000);
@@ -103,7 +107,8 @@ async function lire(env, jeton, genre) {
 const porteur = (req) => (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
 const cookie = (req) => ((req.headers.get("Cookie") || "").match(/(?:^|;\s*)fz_admin=([0-9a-f]{64})/) || [])[1];
 const poser = (req, j, age) => `fz_admin=${j}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${new URL(req.url).protocol === "https:" ? "; Secure" : ""}`;
-const vue = (c) => ({ pseudo: c.pseudo, email: c.email, langue: c.langue, pays: c.pays, version: c.version, systeme: c.systeme, cree_le: c.cree_le, vu_le: c.vu_le, ...(c.role === "admin" ? { admin: true } : {}) });
+const vue = (c) => ({ pseudo: c.pseudo, email: c.email, langue: c.langue, pays: c.pays, version: c.version, systeme: c.systeme, cree_le: c.cree_le, vu_le: c.vu_le,
+  ...(c.role === "membre" ? {} : { role: c.role, droits: ROLES.get(c.role) || [] }), ...(c.role === "admin" ? { admin: true } : {}) });
 
 async function verifier(env, req, o) {
   const { k } = identite(o), q = await ip(req, env);
@@ -233,7 +238,7 @@ const APP = {
   "GET /v1/utilisateurs": async (req, env) => {                           // l'admin, depuis son app : la liste seulement ; les actions restent sur la page admin
     if ((await lire(env, porteur(req), "app")).role !== "admin") throw new Refus(403, "Réservé à l'admin.");
     const r = await liste(env, new URL(req.url).searchParams);
-    return json({ ...r, comptes: r.comptes.map(({ id, email, role, ...c }) => c) });
+    return json({ ...r, comptes: r.comptes.map(({ id, email, ...c }) => c) });
   },
 };
 
@@ -241,17 +246,18 @@ const APP = {
 const COLS = "id, pseudo, email, role, statut, langue, pays, version, systeme, cree_le, vu_le";
 const TRIS = new Map([["recent", "cree_le DESC, pseudo_k"], ["vu", "vu_le DESC, pseudo_k"], ["pseudo", "pseudo_k"]]);      // seuls ces trois textes entrent dans une requête
 async function liste(env, u) {
-  const q = (u.get("q") || "").trim().toLowerCase().slice(0, 60), p = Math.max(0, Math.min(9999, parseInt(u.get("page")) || 0));
-  const filtre = "role <> 'admin' AND (?1 = '' OR instr(pseudo_k, ?1) OR instr(lower(coalesce(email, '')), ?1))", il = (n) => jour(Date.now() - n * JOUR * 1000);
-  const [rows, n, s, pays, vers, place, refus] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${COLS} FROM comptes WHERE ${filtre} ORDER BY ${TRIS.get(u.get("tri")) || TRIS.get("recent")} LIMIT 50 OFFSET ?2`).bind(q, p * 50),
-    env.DB.prepare(`SELECT count(*) n FROM comptes WHERE ${filtre}`).bind(q),
+  const q = (u.get("q") || "").trim().toLowerCase().slice(0, 60), p = Math.max(0, Math.min(9999, parseInt(u.get("page")) || 0)), role = accordable(u.get("role")) ? u.get("role") : "";
+  const filtre = "role <> 'admin' AND (?1 = '' OR instr(pseudo_k, ?1) OR instr(lower(coalesce(email, '')), ?1)) AND (?2 = '' OR role = ?2)", il = (n) => jour(Date.now() - n * JOUR * 1000);
+  const [rows, n, s, roles, pays, vers, place, refus] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${COLS} FROM comptes WHERE ${filtre} ORDER BY ${TRIS.get(u.get("tri")) || TRIS.get("recent")} LIMIT 50 OFFSET ?3`).bind(q, role, p * 50),
+    env.DB.prepare(`SELECT count(*) n FROM comptes WHERE ${filtre}`).bind(q, role),
     env.DB.prepare("SELECT count(*) total, coalesce(sum(vu_le >= ?1), 0) actifs7, coalesce(sum(vu_le >= ?2), 0) actifs30, coalesce(sum(cree_le >= ?2), 0) nouveaux30, coalesce(sum(statut = 'suspendu'), 0) suspendus FROM comptes WHERE role <> 'admin'").bind(il(7), il(30)),
+    env.DB.prepare("SELECT role k, count(*) n FROM comptes WHERE role <> 'admin' GROUP BY 1"),
     env.DB.prepare("SELECT coalesce(pays, '?') k, count(*) n FROM comptes WHERE role <> 'admin' GROUP BY 1 ORDER BY 2 DESC LIMIT 6"),
     env.DB.prepare("SELECT coalesce(version, '?') k, count(*) n FROM comptes WHERE role <> 'admin' GROUP BY 1 ORDER BY 2 DESC LIMIT 6"),
     env.DB.prepare("SELECT count(*) n, coalesce(sum(taille), 0) octets FROM coffres WHERE taille > 0"),        // la place prise, jamais ce qu'il y a dedans
     env.DB.prepare("SELECT coalesce(sum(CASE WHEN k LIKE 'vu:refus:%' THEN n END), 0) refus, coalesce(sum(CASE WHEN k LIKE 'vu:blocage:%' THEN n END), 0) blocages FROM essais WHERE k LIKE 'vu:%' AND substr(k, -10) >= ?").bind(il(6))]);
-  return { comptes: rows.results, trouves: n.results[0].n, page: p, chiffres: s.results[0], pays: pays.results, versions: vers.results, donnees: place.results[0], securite: refus.results[0] };
+  return { comptes: rows.results, trouves: n.results[0].n, page: p, chiffres: s.results[0], roles: Object.fromEntries(roles.results.map((x) => [x.k, x.n])), pays: pays.results, versions: vers.results, donnees: place.results[0], securite: refus.results[0] };
 }
 const ADM = {
   "GET /admin/api/etat": async (req, env) => json({ pret: !!(await env.DB.prepare("SELECT 1 FROM comptes WHERE role = 'admin'").first()) }),
@@ -289,11 +295,15 @@ const ADM = {
   },
   "POST /admin/api/compte": async (req, env) => {
     await lire(env, cookie(req), "admin");
-    const o = await corps(req, ["id", "action"]), c = await env.DB.prepare("SELECT id, email FROM comptes WHERE id = ? AND role <> 'admin'").bind(o.id || "").first();
+    const o = await corps(req, ["id", "action", "role"]), c = await env.DB.prepare("SELECT id, email FROM comptes WHERE id = ? AND role <> 'admin'").bind(o.id || "").first();
     if (!c) throw new Refus(404, "Compte introuvable.");
     if (o.action === "suspendre") await env.DB.batch([env.DB.prepare("UPDATE comptes SET statut = 'suspendu' WHERE id = ?").bind(c.id), env.DB.prepare("DELETE FROM sessions WHERE compte = ?").bind(c.id)]);
     else if (o.action === "reactiver") await env.DB.prepare("UPDATE comptes SET statut = 'actif' WHERE id = ?").bind(c.id).run();
     else if (o.action === "supprimer") await effacer(env, c.id);
+    else if (o.action === "role") {
+      if (!accordable(o.role)) throw new Refus(400, "Rôle inconnu.");
+      await env.DB.prepare("UPDATE comptes SET role = ? WHERE id = ? AND role <> 'admin'").bind(o.role, c.id).run();
+    }
     else if (o.action === "code") {                                       // à envoyer à l'e-mail du compte : la personne choisit elle-même son nouveau mot de passe
       if (!c.email) throw new Refus(409, "Ce compte n'a pas d'e-mail : impossible de vérifier que c'est bien cette personne.");
       const code = alea(8).toUpperCase().match(/.{4}/g).join("-");

@@ -31,7 +31,11 @@ class Serveur:
     def _ouvre(self, m):
         j = secrets.token_hex(32)
         m["jetons"].add(j)
-        return {"jeton": j, "compte": {"pseudo": m["pseudo"], "email": None, "cree_le": "2026-12-24"}}
+        return {"jeton": j, "compte": self._vue(m)}
+
+    @staticmethod
+    def _vue(m):
+        return {"pseudo": m["pseudo"], "email": None, "cree_le": "2026-12-24"}
 
     def http(self, method, path, body, token=""):
         self.recu.append(json.dumps(body))
@@ -79,6 +83,8 @@ class Serveur:
         if path == "/v1/deconnexion":
             m["jetons"].discard(token)
             return {"ok": True}
+        if path == "/v1/moi" and method == "GET":
+            return {"compte": self._vue(m)}
         if path == "/v1/moi" and method == "DELETE":
             self.c.pop(m["pseudo"].lower())
             return {"ok": True}

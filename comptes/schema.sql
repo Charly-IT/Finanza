@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS comptes (
   email     TEXT,                            -- facultatif
   sel       TEXT NOT NULL,
   hash      TEXT NOT NULL,                   -- le mot de passe n'arrive jamais ici, même chiffré : seulement une clé dérivée, hachée
-  role      TEXT NOT NULL DEFAULT 'membre',  -- membre | admin
+  role      TEXT NOT NULL DEFAULT 'membre',  -- membre | abonne | dev | admin
   statut    TEXT NOT NULL DEFAULT 'actif',   -- actif | suspendu
   langue    TEXT, pays TEXT, version TEXT, systeme TEXT,
   cree_le   TEXT NOT NULL,                   -- AAAA-MM-JJ : le jour suffit

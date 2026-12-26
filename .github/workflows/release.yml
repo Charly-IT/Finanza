@@ -40,5 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # « 2.3.0 (essai) : … » n'arrive qu'aux comptes qui reçoivent les versions d'essai, jusqu'à « publier.ps1 -PourTous »
+          $pour = if ((git log -1 --format=%s) -match '^\S+ \(essai\) : ') { "--prerelease" } else { "--latest" }
           $exe = "dist/Finanza-Setup-$env:VERSION.exe"
-          gh release create "v$env:VERSION" $exe --title "Finanza $env:VERSION" --notes-file "notes/$env:VERSION.md" --latest
+          gh release create "v$env:VERSION" $exe --title "Finanza $env:VERSION" --notes-file "notes/$env:VERSION.md" $pour

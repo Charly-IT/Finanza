@@ -3,11 +3,16 @@
 # Avant : écris notes\<version>.md (ce qui change, en quelques lignes).
 # Le script : met __version__ à jour, refait CHANGELOG.md, lance le garde-fou et les tests, enregistre,
 # envoie sur GitHub puis envoie l'étiquette vX.Y.Z. GitHub fabrique l'installateur et le publie dans Releases.
-param([Parameter(Mandatory = $true)][string]$Version)
+# -Essai : seuls les comptes qui reçoivent les versions d'essai la voient. -PourTous, ensuite, ouvre cette même version à tout le monde.
+param([Parameter(Mandatory = $true)][string]$Version, [switch]$Essai, [switch]$PourTous)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version attendue sous la forme 0.3.0" }
+if ($PourTous) {
+    gh release edit "v$Version" --prerelease=false --latest; if ($LASTEXITCODE) { throw "GitHub" }
+    Write-Host "Version $Version ouverte à tout le monde."; exit
+}
 if (-not (Test-Path "notes\$Version.md")) { throw "Écris d'abord notes\$Version.md" }
 if (git tag --list "v$Version") { throw "La version $Version est déjà publiée." }
 if ((git branch --show-current) -ne "main") { throw "Passe sur la branche main." }
@@ -25,8 +30,8 @@ if ($code) { throw "Tests en échec : rien n'est publié." }
 
 git add -A
 git diff --cached --quiet
-if ($LASTEXITCODE) {                                                  # tout peut être déjà enregistré
-    git commit -q -m "$Version : $((Get-Content "notes\$Version.md" -TotalCount 1 -Encoding UTF8).Trim())"
+if ($LASTEXITCODE -or $Essai) {                                       # tout peut être déjà enregistré ; « (essai) » se lit dans release.yml
+    git commit -q --allow-empty -m "$Version$(if ($Essai) { " (essai)" }) : $((Get-Content "notes\$Version.md" -TotalCount 1 -Encoding UTF8).Trim())"
     if ($LASTEXITCODE) { throw "Commit" }
 }
 git push -q; if ($LASTEXITCODE) { throw "Push" }

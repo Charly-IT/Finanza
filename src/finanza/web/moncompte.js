@@ -5,8 +5,9 @@ const MC_INFOS = { langue: "Langue", pays: "Pays", version: "Version de Finanza"
 function mcSends(o) {                                        // montre exactement ce qui part en clair
   const v = { ...o, langue: I18N_NAMES[o.langue] || o.langue };
   return `<dl class="mc-dl">${Object.entries(MC_INFOS).filter(([k]) => v[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(v[k])}</dd></div>`).join("")}</dl>
-    <p class="muted small">S'y ajoutent ton pseudo, ton e-mail, le jour d'inscription et celui de ta dernière activité. Tes données sont chiffrées sur cet appareil : personne d'autre que toi ne peut les ouvrir.</p>`;
+    <p class="muted small">S'y ajoutent ton pseudo, ton e-mail, ton rôle, le jour d'inscription et celui de ta dernière activité. Tes données sont chiffrées sur cet appareil : personne d'autre que toi ne peut les ouvrir.</p>`;
 }
+const MC_ROLES = { abonne: "Abonné", dev: "Développeur", admin: "Admin" };      // accordés par l'admin ; sans rôle, rien ne s'affiche
 const mcDay = (d) => (d ? new Date(`${d}T12:00`).toLocaleDateString(I18N_LOCALE, { day: "numeric", month: "long", year: "numeric" }) : "");
 const mcSeen = (d) => (d ? rgDay(new Date(`${d}T12:00`) / 1000)[0] : "");
 const mcHead = (icon, title, text) => `<div class="rg-st">${shIcon(icon)}<div><b>${title}</b>${text ? `<p class="muted small">${text}</p>` : ""}</div></div>`;
@@ -116,7 +117,7 @@ const mcFin = (pane, r, neuf) => (r.donnees.etat === "on" && !neuf ? mcBack("#/r
 function mcIn(pane, s) {
   const c = s.account, d = s.donnees, on = d.etat === "on";
   const pw = (id, label, kind) => `<label class="wide">${label}<input id="${id}" type="password" maxlength="200" ${kind === "new" ? `minlength="10" placeholder="10 caractères au moins"` : ""} autocomplete="${kind}-password" required></label>`;
-  pane.innerHTML = `<section class="card mc"><div class="card-h"><h2 translate="no">${esc(c.pseudo)}</h2><span class="more">${c.admin ? `<span class="pill gd-ok">Admin</span>` : `<span>Compte créé le</span> <span>${esc(mcDay(c.cree_le))}</span>`}</span></div><div id="mc_d"></div></section>
+  pane.innerHTML = `<section class="card mc"><div class="card-h"><h2 translate="no">${esc(c.pseudo)}</h2><span class="more">${MC_ROLES[c.role] || c.admin ? `<span class="pill gd-ok">${MC_ROLES[c.role] || "Admin"}</span>` : `<span>Compte créé le</span> <span>${esc(mcDay(c.cree_le))}</span>`}</span></div><div id="mc_d"></div></section>
     ${c.admin ? `<section class="card" id="mc_u"></section>` : ""}
     <section class="card mc">
       ${rgMore("E-mail", `<form class="rg-f" id="mc_ef"><label class="grow">E-mail (facultatif)<input id="mc_e2" type="email" maxlength="240" autocomplete="email" value="${esc(c.email || "")}"></label><button class="btn" type="submit">Enregistrer</button></form>
@@ -178,6 +179,7 @@ function mcData(pane, box, s, passe = true) {
     if (!box.isConnected || box.querySelector(".mc-code")) return;
     if (!r.account) { toast("Tu as été déconnecté de ton compte. Reconnecte-toi."); await setMyAccount(pane, "connexion"); }
     else if (e !== d.etat) await mcFin(pane, r, d.etat !== "attente");
+    else if (r.account.role !== s.account.role) mcIn(pane, r);      // un rôle vient d'être accordé, ou retiré
     else mcData(pane, box, r, false);
   };
   if ($("#mc_now", box)) $("#mc_now", box).addEventListener("click", (e) => mcWait(e.currentTarget, now));
@@ -193,7 +195,7 @@ async function mcUsers(box, url) {
   catch (e) { box.innerHTML = `<div class="card-h"><h2>Utilisateurs</h2></div><p class="empty">${esc(e.message)}</p>`; return; }
   if (!box.isConnected) return;
   const n = r.chiffres, land = new Intl.DisplayNames(I18N_LOCALE, { type: "region" }), num = (x) => (x || 0).toLocaleString(I18N_LOCALE);
-  const line = (u) => `<li><div class="rg-r">${shIcon("user")}<span class="t"><span translate="no">${esc(u.pseudo)}</span><small translate="no">${esc([u.pays && land.of(u.pays), u.version, u.systeme].filter(Boolean).join(" · "))}</small></span>
+  const line = (u) => `<li><div class="rg-r">${shIcon("user")}<span class="t"><span translate="no">${esc(u.pseudo)}</span><small translate="no">${esc([MC_ROLES[u.role] && tr(MC_ROLES[u.role]), u.pays && land.of(u.pays), u.version, u.systeme].filter(Boolean).join(" · "))}</small></span>
     ${u.statut === "suspendu" ? `<span class="rg-v mid">Suspendu</span>` : `<span class="rg-v">${esc(mcSeen(u.vu_le))}</span>`}</div></li>`;
   box.innerHTML = `<div class="card-h"><h2>Utilisateurs</h2><a class="more" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Page admin</a></div>
     <div class="dm-facts">${ouFact("Comptes", num(n.total))}${ouFact("Actifs sur 7 jours", num(n.actifs7))}${ouFact("Nouveaux sur 30 jours", num(n.nouveaux30))}</div>

@@ -111,6 +111,21 @@ assert.equal((await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code: "0000" }
 r = await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code: code.toLowerCase() }); assert.equal(r.s, 200);
 assert.equal((await q("GET", "/v1/moi", null, { j: jr })).s, 401); assert.equal((await q("POST", "/v1/connexion", A)).s, 401);
 assert.equal((await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code })).s, 401);
+// rôles : l'admin les accorde, l'app les reçoit avec le compte, personne ne se les donne
+const role = (o, h = { c }) => q("POST", "/admin/api/compte", { id, action: "role", ...o }, h), moi = async () => (await q("GET", "/v1/moi", null, { j: r.d.jeton })).d.compte;
+assert.ok(!("role" in await moi()) && !("droits" in await moi()));
+for (const x of ["admin", "constructor", "__proto__", "Dev", ""]) assert.equal((await role({ role: x })).s, 400, x);
+assert.equal((await role({})).s, 400); assert.equal((await role({ role: "dev" }, { c, o: "https://ailleurs.example" })).s, 403); assert.equal((await role({ role: "dev" }, {})).s, 401);
+assert.equal((await role({ role: "dev" }, { c: `fz_admin=${r.d.jeton}` })).s, 401); assert.equal((await q("POST", "/v1/moi", { role: "dev" }, { j: r.d.jeton })).s, 400);
+assert.equal((await q("POST", "/v1/inscription", { pseudo: `Max-${suf}`, cle: cle(), ...base, role: "dev" })).s, 400); assert.ok(!("role" in await moi()));
+assert.equal((await role({ role: "dev" })).s, 200); let m = await moi(); assert.deepEqual([m.role, m.droits, "admin" in m], ["dev", ["essais"], false]);
+m = (await q("POST", "/v1/moi", { version: "2.2.0" }, { j: r.d.jeton })).d.compte; assert.deepEqual([m.role, m.droits], ["dev", ["essais"]]);      // le passage du jour ne l'efface pas
+const vus = async (x) => (await q("GET", `/admin/api/comptes?q=${suf}&role=${x}`, null, { c })).d;
+assert.deepEqual([(await vus("dev")).trouves, (await vus("abonne")).trouves, (await vus("")).trouves, (await vus("constructor")).trouves, (await vus("admin")).trouves], [1, 0, 1, 1, 1]);
+assert.ok((await vus("")).roles.dev >= 1 && !("admin" in (await vus("")).roles)); assert.equal((await vus("dev")).comptes[0].role, "dev");
+assert.equal((await role({ role: "abonne" })).s, 200); m = await moi(); assert.deepEqual([m.role, m.droits], ["abonne", []]);
+assert.equal((await role({ role: "membre" })).s, 200); assert.ok(!("role" in await moi()));
+await role({ role: "dev" });
 // suspendre, réactiver, supprimer
 await q("POST", "/admin/api/compte", { id, action: "suspendre" }, { c }); assert.equal((await q("GET", "/v1/moi", null, { j: r.d.jeton })).s, 401); assert.equal((await q("POST", "/v1/connexion", N)).s, 403);
 await q("POST", "/admin/api/compte", { id, action: "reactiver" }, { c }); const j3 = (await q("POST", "/v1/connexion", N)).d.jeton;
@@ -121,7 +136,8 @@ const patron = deux.findIndex((x) => x.s === 201) ? null : P;
 if (patron) {
   const K = cle(), ja = (await q("POST", "/v1/connexion", P)).d;                     // l'admin se sert aussi de son compte dans l'app
   assert.equal(ja.compte.admin, true); assert.equal((await q("GET", "/admin/api/comptes", null, { c: `fz_admin=${ja.jeton}` })).s, 401);      // sans ouvrir la page admin
-  r = await q("GET", "/v1/utilisateurs", null, { j: ja.jeton }); assert.equal(r.s, 200); assert.ok(!/"id"|email|hash|role/.test(JSON.stringify(r.d)));
+  r = await q("GET", "/v1/utilisateurs", null, { j: ja.jeton }); assert.equal(r.s, 200); assert.ok(!/"id"|email|hash/.test(JSON.stringify(r.d)) && !r.d.comptes.some((x) => x.role === "admin"));
+  assert.deepEqual([ja.compte.role, ja.compte.droits], ["admin", ["essais"]]);
   assert.equal((await q("DELETE", "/v1/moi", null, { j: ja.jeton })).s, 403);
   assert.equal((await q("GET", "/admin/api/enveloppe", null, { c })).d.mdp, null);
   await q("PUT", "/v1/donnees/cles", { action: "creer", mdp: E1, secours: E2 }, { j: ja.jeton }); assert.equal((await q("GET", "/admin/api/enveloppe", null, { c })).d.mdp, E1);
