@@ -17,7 +17,7 @@ from typing import Callable, Optional
 
 from .accounts import TYPES as TYPES_OF
 from .db import atomic
-from .sources import SourceError, Unreachable
+from .sources import MAX_REPLY, SourceError, Unreachable
 from .vault import Vault
 
 AUTH = "https://clerk.finary.com"
@@ -47,9 +47,9 @@ def _http(method: str, url: str, body: Optional[bytes], headers: dict) -> tuple[
     req = urllib.request.Request(url, data=body, method=method, headers={"User-Agent": UA, **headers})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read()
+            return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(MAX_REPLY)
     except urllib.error.HTTPError as e:
-        return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, e.read()
+        return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, e.read(MAX_REPLY)
     except OSError:
         raise Unreachable("Finary ne répond pas.") from None
 
@@ -347,7 +347,7 @@ class Finary:
             p = self.vault.get("finary_pending") or {}
         except ValueError:
             p = {}
-        if not code or not state or not p or not secrets.compare_digest(state, p["state"]) or time.time() - p["at"] > PENDING:
+        if not code or not state or not p or not secrets.compare_digest(state.encode(), p["state"].encode()) or time.time() - p["at"] > PENDING:
             raise ValueError("Lien de retour invalide ou expiré : recommence la connexion.")
         self.vault.drop("finary_pending")
         t = _token({"grant_type": "authorization_code", "client_id": p["client"], "code": code, "code_verifier": p["verifier"],

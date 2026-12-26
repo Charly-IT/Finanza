@@ -2,6 +2,18 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza-public/releases).
 
+## 2.1.3
+
+Une version de sécurité : ton code, tes appareils et tes fichiers sont mieux gardés.
+
+- **Nouvel appareil** : une alerte part dès qu'un appareil inconnu ouvre Finanza. Les demandes refusées sont comptées dans Réglages › Sécurité, au Journal des connexions.
+- **Changer de code** : tes autres appareils sont déconnectés, et le nouveau code leur est demandé.
+- **Codes devinés** : les essais sont comptés ensemble, d'où qu'ils viennent, et un code enregistré est bien plus long à retrouver.
+- **Fichiers reçus** : une sauvegarde abîmée ou piégée est refusée avant de remplacer quoi que ce soit.
+- **Pages** : aucun script venu d'ailleurs ne peut s'y exécuter, et un autre site ne peut rien demander à Finanza.
+- **Moteur** : Python passe en 3.14, qui reçoit les correctifs de sécurité. Cette mise à jour est donc plus grosse que d'habitude.
+- **Corrigé** : un texte coupé au milieu d'un emoji ne bloque plus une page.
+
 ## 2.1.2
 
 Plan du mois, cours en direct, catégories précises, projection complète et compte Finanza chiffré : tout dans une seule app.

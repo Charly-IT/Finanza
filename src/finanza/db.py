@@ -4,6 +4,7 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -27,6 +28,14 @@ def atomic(fn):
         with self.db.lock:
             return fn(self, *a, **k)
     return run
+
+
+def to_json(value: Any) -> str:
+    """Un texte coupé au milieu d'un emoji ne peut ni s'écrire ni s'envoyer : la moitié qui reste est remplacée, sinon elle bloquerait la page à chaque lecture."""
+    raw = json.dumps(value)
+    if "\\ud" in raw and re.search("[\ud800-\udfff]", clear := json.dumps(value, ensure_ascii=False)):
+        raw = json.dumps(json.loads(clear.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")))
+    return raw
 
 
 def default_data_dir() -> Path:
@@ -68,7 +77,7 @@ class Database:
         return default if row is None else json.loads(row["value"])
 
     def kv_set(self, key: str, value: Any) -> None:
-        raw = json.dumps(value)
+        raw = to_json(value)
         with self._tx() as c:
             if not key.startswith(LOCAL):
                 old = c.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
@@ -87,7 +96,7 @@ class Database:
         with self._tx() as c:
             c.execute("INSERT INTO cache(key,value,stored_at) VALUES(?,?,?) "
                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value, stored_at=excluded.stored_at",
-                      (key, json.dumps(value), time.time()))
+                      (key, to_json(value), time.time()))
 
     def cache_clear(self, prefix: str = "") -> None:
         with self._tx() as c:

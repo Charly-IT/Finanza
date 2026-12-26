@@ -8,6 +8,7 @@ import urllib.parse
 import os
 import re
 import threading
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -44,13 +45,51 @@ from .workspace import Workspace
 
 WEB_DIR = Path(__file__).parent / "web"
 COOKIE = "fz_s"
+PETITE, GRANDE = 64 * 1024, 64 * 1024 * 1024      # taille d'une demande : avant d'avoir donné son code, puis avec un fichier dedans
+IMAGE = {"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox"}      # une image venue d'ailleurs, ouverte seule, n'exécute rien
 
 
 def _hostname(h: str) -> str:
-    h = (h or "").strip().lower()
-    if h.startswith("["):
-        return h[1:h.find("]")] if "]" in h else h
-    return h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+    """Le nom d'une adresse, sans son port. Rien si elle est mal formée : elle n'est alors autorisée nulle part."""
+    m = re.fullmatch(r"(?:\[([0-9a-f:.]+)\]|([a-z0-9._-]+))(?::\d{1,5})?", (h or "").strip().lower())
+    return (m[1] or m[2]) if m else ""
+
+
+ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "plan-achat", "crypto", "simulateur",
+         "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
+         "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
+         "bank", "finary", "ibkr", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
+
+
+class Sortie(JSONResponse):
+    """La réponse de chaque route. La moitié d'un emoji y devient un point d'interrogation, au lieu de faire tomber la page."""
+
+    def render(self, content) -> bytes:
+        return json.dumps(content, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8", "replace")
+
+
+class Taille:
+    """Une demande trop grosse est refusée sans être lue en entier : sinon une seule suffirait à remplir la mémoire du PC."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        top, lu = PETITE if scope["path"].startswith("/api/auth/") else GRANDE, 0
+        dit = next((v for k, v in scope["headers"] if k == b"content-length"), b"0")
+        if not dit.isdigit() or len(dit) > 12 or int(dit) > top:
+            return await JSONResponse({"detail": "Demande trop grosse."}, status_code=413)(scope, receive, send)
+
+        async def compte():                                  # la taille annoncée peut être fausse, ou absente
+            nonlocal lu
+            m = await receive()
+            lu += len(m.get("body") or b"")
+            if lu > top:
+                raise HTTPException(413, "Demande trop grosse.")
+            return m
+        await self.app(scope, compte, send)
 
 
 def host_allowed(h: str, extra: set[str], lan: bool) -> bool:
@@ -150,7 +189,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         defaults.upgrade_alerts(db, alerts)
         defaults.upgrade_categories(db, bud, bk.create)
     tasks: list = []                                      # tâches de fond : (fonction, toutes les n secondes), lancées aussi au démarrage
-    app = FastAPI(title="Finanza", version=__version__)
+    app = FastAPI(title="Finanza", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, default_response_class=Sortie)      # le plan des routes ne se donne à personne
     app.state.compte, app.state.donnees, app.state.updater = compte, donnees, upd
     app.state.finary, app.state.ibkr, app.state.simulateur = finary, ibkr, simu
     app.state.sources, app.state.backups, app.state.tasks, app.state.alerts = src, bk, tasks, alerts
@@ -208,23 +247,23 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         ai.autostart()
 
         def loop():
-            import time as _t
             last: dict = {}
             while True:
                 for t, every in list(tasks):
-                    if _t.time() - last.get(t, 0) < every:
+                    if time.time() - last.get(t, 0) < every:
                         continue
-                    last[t] = _t.time()
+                    last[t] = time.time()
                     try:
                         with upd.calm:
                             t()
                     except Exception as e:                # noqa: BLE001  une tâche en panne n'arrête pas les autres
                         print("Tâche de fond :", t.__name__, e)
                         support.note(f"tâche {t.__name__}", e)
-                _t.sleep(30)
+                time.sleep(30)
         threading.Thread(target=loop, name="finanza-fond", daemon=True).start()
     app.state.workspace, app.state.guard = ws, guard_
     app.add_middleware(GZipMiddleware, minimum_size=1000)
+    app.add_middleware(Taille)
     extra_hosts = {h.strip().lower() for h in os.environ.get("FINANZA_HOSTS", "").split(",") if h.strip()}
     lan = os.environ.get("FINANZA_LAN") == "1"
 
@@ -234,12 +273,16 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         return (ip in ("127.0.0.1", "::1", "testclient") and not h.get("x-forwarded-for")
                 and _hostname(h.get("host", "")) in ("127.0.0.1", "localhost", "::1", "testserver"))
 
+    def relayed(request: Request, name: str) -> str:
+        """Ce que dit de la demande le relais de ce PC (Tailscale). Venu d'ailleurs, le même en-tête peut mentir : il ne compte pas."""
+        here = request.client and request.client.host in ("127.0.0.1", "::1", "testclient")
+        return request.headers.get(name, "").split(",")[-1].strip() if here else ""
+
     def client_ip(request: Request) -> str:
-        f = request.headers.get("x-forwarded-for", "")
-        return (f.split(",")[0].strip() if f else (request.client.host if request.client else ""))[:60]
+        return (relayed(request, "x-forwarded-for") or (request.client.host if request.client else ""))[:60]
 
     def scheme_of(request: Request) -> str:
-        p = request.headers.get("x-forwarded-proto", "")
+        p = relayed(request, "x-forwarded-proto")
         if p in ("http", "https"):
             return p
         return "https" if _hostname(request.headers.get("host", "")).endswith(".ts.net") else request.url.scheme
@@ -255,24 +298,35 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     SEC_HEADERS = {
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
-        "Cross-Origin-Opener-Policy": "same-origin",
-        "Content-Security-Policy": ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
+        # Aucun script écrit dans une page : le navigateur n'exécute que nos fichiers .js, un script glissé dans un texte reste du texte.
+        # Pas de Strict-Transport-Security : l'adresse Tailscale du PC sert aussi à ses autres programmes, qui ne sont pas tous en https.
+        "Content-Security-Policy": ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                     "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; "
                                     f"frame-ancestors {frames}; base-uri 'none'; form-action 'self'; object-src 'none'"),
     }
     if frames != NOBODY:
         del SEC_HEADERS["X-Frame-Options"]                  # ne sait pas nommer une page précise ; frame-ancestors s'en charge
-    OPEN = ("/api/health", "/api/auth/", "/api/bank/callback", "/api/eb/callback", "/api/finary/callback")
+    BACK = ("/api/bank/callback", "/api/eb/callback", "/api/finary/callback")      # la banque et Finary renvoient ici, avec un état à usage unique
+    OPEN = ("/api/health", "/api/auth/", *BACK)
 
-    @app.middleware("http")
-    async def gate(request: Request, call_next):
+    def foreign(request: Request) -> bool:
+        """Demande partie de la page d'un autre site, ou d'un autre programme de ce PC. Le navigateur le dit lui-même, une page ne peut pas
+        mentir là-dessus. Sans rien de tout ça, ce n'est pas un navigateur, et il n'a pas de session."""
+        site, o = request.headers.get("sec-fetch-site"), request.headers.get("origin")
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return site in ("cross-site", "same-site") and not request.url.path.startswith(BACK)
+        return site != "same-origin" if site else bool(o) and o.lower() != rp_of(request)[1].lower()
+
+    async def answer(request: Request, call_next) -> Response:
         path = request.url.path
+        ua, ip = request.headers.get("user-agent", ""), client_ip(request)
         if not host_allowed(request.headers.get("host", ""), extra_hosts, lan):
+            guard_.log("adresse inconnue", False, ua, ip, request.headers.get("host", ""))
             return Response("Adresse non autorisée.", status_code=421)
-        if request.method not in ("GET", "HEAD", "OPTIONS") and path.startswith("/api/"):
-            o = request.headers.get("origin")
-            if o and _hostname(o.split("://", 1)[-1]) != _hostname(request.headers.get("host", "")):
-                return JSONResponse({"detail": "Requête venue d'un autre site : refusée."}, status_code=403)
+        if path.startswith("/api/") and foreign(request):
+            guard_.log("demande d'un autre site", False, ua, ip, request.headers.get("origin", ""))
+            return JSONResponse({"detail": "Requête venue d'un autre site : refusée."}, status_code=403)
         if lock and path.startswith("/api/") and not path.startswith(OPEN):
             st = guard_.check(request.cookies.get(COOKIE), request.headers.get("x-fz-bg") == "1") \
                 if guard_.configured() else "setup"
@@ -280,8 +334,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
                 msg = {"setup": "Crée ton code pour protéger Finanza.", "locked": "Finanza est verrouillée."}.get(st, "Déverrouille Finanza.")
                 return JSONResponse({"detail": msg, "lock": st}, status_code=401, headers={"Cache-Control": "no-store", "X-Fz-V": __version__})
         if path.startswith("/api/") and path != "/api/health" and request.headers.get("x-fz-bg") != "1":
-            import time as _t
-            upd.last_use = _t.time()
+            upd.last_use = time.time()
         try:
             resp = await call_next(request)
         except Exception as exc:                          # noqa: BLE001  gardée pour « Signaler un problème », puis traitée comme avant
@@ -296,6 +349,11 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
                 resp.headers["Cache-Control"] = "no-store"
         elif "cache-control" not in resp.headers:
             resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.middleware("http")
+    async def gate(request: Request, call_next):
+        resp = await answer(request, call_next)
         for k, v in SEC_HEADERS.items():
             resp.headers.setdefault(k, v)
         return resp
@@ -316,18 +374,27 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     # --- verrou ------------------------------------------------------------------------------
     def _session(request: Request, method: str) -> JSONResponse:
+        ua, ip = request.headers.get("user-agent", ""), client_ip(request)
+        new = not is_local(request) and not guard_.known(ua, ip)
         guard_.end(request.cookies.get(COOKIE))
-        ua = request.headers.get("user-agent", "")
-        tok = guard_.new_session(ua, client_ip(request), method)
-        guard_.log(method, True, ua, client_ip(request))
+        tok = guard_.new_session(ua, ip, method)
+        guard_.log(method, True, ua, ip)
+        if new:
+            _warn("Nouvel appareil connecté", f"{sec.device_label(ua)} vient d'ouvrir Finanza. Si ce n'est pas toi, déconnecte-le et change ton code.")
         r = JSONResponse({"ok": True})
-        r.set_cookie(COOKIE, tok, max_age=sec.MAX_AGE_S, httponly=True, samesite="lax",
+        r.set_cookie(COOKIE, tok, max_age=sec.MAX_AGE_S, httponly=True, samesite="strict",
                      secure=scheme_of(request) == "https", path="/")
         return r
 
-    def _deny(request: Request, method: str, exc: Exception) -> None:
-        guard_.log(method, False, request.headers.get("user-agent", ""), client_ip(request), str(exc)[:80])
-        raise HTTPException(401, str(exc))
+    def _warn(title: str, body: str) -> None:
+        """Prévient tout de suite, sur le PC et le téléphone, sans faire attendre la réponse."""
+        threading.Thread(target=alerts.tell, args=(title, body, "#/reglages/securite"), name="finanza-avis", daemon=True).start()
+
+    def _deny(request: Request, method: str, exc: Exception, status: int = 401) -> None:
+        guard_.log(method, False, request.headers.get("user-agent", ""), client_ip(request), str(exc))
+        if isinstance(exc, sec.Blocked):
+            _warn("Codes faux répétés", "Cinq codes faux de suite : Finanza refuse tout nouvel essai pendant quelques minutes.")
+        raise HTTPException(status, str(exc))
 
     @app.get("/api/health")
     def health():
@@ -357,7 +424,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         except sec.AuthError as exc:
             raise HTTPException(422, str(exc))
         if renew:                                          # prévenu aussi sur le téléphone : si ce n'est pas toi, tu le sais tout de suite
-            alerts.tell("Nouveau code", "Le code de Finanza vient d'être remplacé depuis ton PC.", "#/reglages/securite")
+            _warn("Nouveau code", "Le code de Finanza vient d'être remplacé depuis ton PC.")
         return _session(request, "nouveau code" if renew else "création du code")
 
     def _forgot(request: Request) -> None:
@@ -423,13 +490,6 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         guard_.lock(request.cookies.get(COOKIE))
         return {"ok": True}
 
-    @app.post("/api/auth/logout")
-    def auth_logout(request: Request):
-        guard_.end(request.cookies.get(COOKIE))
-        r = JSONResponse({"ok": True})
-        r.delete_cookie(COOKIE, path="/")
-        return r
-
     @app.get("/api/sec")
     def sec_info(request: Request):
         rp_id, _ = rp_of(request)
@@ -439,14 +499,15 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         devs = [{"id": d["id"], "name": d["name"], "created": d["created"], "used": d.get("used")} for d in guard_.devices()]
         return {"enabled": lock, "rp_id": rp_id, "passkey_ok": not ip_like, "passkeys": pks, "devices": devs,
                 "sessions": guard_.list_sessions(request.cookies.get(COOKIE)),
-                "log": (db.kv_get("sec_log", []) or [])[:25], "idle_s": sec.IDLE_S}
+                "log": (db.kv_get("sec_log", []) or [])[:40], "idle_s": sec.IDLE_S}
 
     @app.put("/api/sec/pin")
     def sec_pin(body: dict, request: Request):
         try:
             guard_.set_pin(str(body.get("pin", "")), str(body.get("current", "")), local=is_local(request))
         except sec.AuthError as exc:
-            raise HTTPException(422, str(exc))
+            _deny(request, "changement du code", exc, 422)
+        guard_.revoke("*", keep=request.cookies.get(COOKIE))              # les autres appareils redonnent le nouveau code
         guard_.log("changement du code", True, request.headers.get("user-agent", ""), client_ip(request))
         return {"ok": True}
 
@@ -825,7 +886,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         r = logos.get(kind, ident.upper() if kind in ("stock", "isin") else ident.lower())
         if not r:
             raise HTTPException(404, "Pas de logo.")
-        return Response(content=r[0], media_type=r[1], headers={"Cache-Control": "private, max-age=604800"})
+        return Response(content=r[0], media_type=r[1], headers={"Cache-Control": "private, max-age=604800", **IMAGE})
 
     # --- cartes des pages ---------------------------------------------------------------------
     @app.get("/api/cards/{pid}")
@@ -864,7 +925,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.get("/api/fond")
     def backdrop_get():
         raw, kind = guard(backdrop.get)
-        return Response(content=raw, media_type=kind, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+        return Response(content=raw, media_type=kind, headers={"Cache-Control": "private, max-age=31536000, immutable", **IMAGE})
 
     @app.put("/api/fond")
     def backdrop_save(body: dict):
@@ -1031,10 +1092,6 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def goals_add(body: dict):
         return guard(goals.add, body)
 
-    @app.put("/api/goals/order")
-    def goals_order(body: dict):
-        return guard(goals.order, body.get("ids") or [])
-
     @app.put("/api/goals/{gid}")
     def goals_update(gid: str, body: dict):
         return guard(goals.update, gid, body)
@@ -1049,10 +1106,6 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.get("/api/pays")
     def pays_list():
         return pays_.countries()
-
-    @app.get("/api/pays/courant")
-    def pays_current():
-        return pays_.country(ws.profile()["country"])
 
     # --- plan du mois --------------------------------------------------------------------------------
     @app.get("/api/plan")
@@ -1448,7 +1501,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         html = (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>Finanza</title>"
                 f"<body style='font:16px system-ui;background:#111;color:#eee;display:grid;place-items:center;height:90vh;text-align:center'>"
                 f"<div><p style='font-size:20px'>{'✓' if ok else '✕'}</p><p>{_html.escape(tr(msg, lang))}</p><p><a style='color:#c9a0e0' href='{_html.escape(to, True)}'>{tr('Ouvrir Finanza', lang)}</a></p></div>"
-                + ("<script>if(window.__TAURI_INTERNALS__||window.__TAURI__)location.replace(document.querySelector('a').href)</script>" if ok else ""))
+                + ("<script src='/retour.js'></script>" if ok else ""))
         return Response(html, media_type="text/html")
 
     @app.post("/api/bank/same")
@@ -1571,10 +1624,6 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def alerts_test():
         return alerts.test()
 
-    @app.post("/api/alerts/check")
-    def alerts_check():
-        return {"fired": alerts.check(), **alerts.state()}
-
     @app.put("/api/alerts/{rid}")
     def alerts_update(rid: str, body: dict):
         return guard(alerts.update, rid, body)
@@ -1604,10 +1653,38 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.get("/api/export")
     def export():
         import datetime as _dt
-        body = json.dumps(bk.export(), ensure_ascii=False, indent=1)
+        body = json.dumps(bk.export(), ensure_ascii=False, indent=1).encode("utf-8", "replace")
         fn = f"finanza-export-{_dt.date.today().isoformat()}.json"
         return Response(body, media_type="application/json; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{fn}"'})
+
+    def essai(data: dict) -> None:
+        """Un export reçu est d'abord ouvert à part, sans Internet : une page qui ne s'ouvrirait plus, et rien n'est remplacé ici."""
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="essai-", dir=Path(db.path).parent) as d:
+            t = create_app(str(Path(d) / "finanza.db"), lock=False, defaults=False)
+            base, lire = t.state.backups.db, {r.path[5:]: r.endpoint for r in t.routes if "GET" in (getattr(r, "methods", None) or ())}
+
+            def ouvre(*pages):
+                for p in pages:
+                    try:
+                        x = lire[p](**({"cours": False} if p in ("suivi", "titres") else {}))
+                    except HTTPException as e:
+                        if e.status_code == 422:
+                            raise
+                    else:
+                        isinstance(x, Response) or Sortie(x)
+            try:
+                with base.lock:
+                    for k, v in {**data, "auto_refresh_at": int(time.time()), "sources": {}}.items():      # sans source active, rien ne sort
+                        base.kv_set(k, v)
+                ouvre(*ESSAI)
+                with base.lock:
+                    base.kv_set("sources", data.get("sources") or {})
+                ouvre("sources", "reglages")
+            finally:
+                base.close()
+    bk.essai = essai
 
     @app.post("/api/import")
     def import_(body: dict):

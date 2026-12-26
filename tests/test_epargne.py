@@ -4,6 +4,7 @@ import datetime as dt
 import pytest
 from fastapi.testclient import TestClient
 
+from finanza import pays
 from finanza.api import create_app
 from finanza.epargne import gaps
 
@@ -91,7 +92,7 @@ def test_sans_livret(c):
 # --- rendement -------------------------------------------------------------------------------------------------------------------
 def test_rendement_selon_le_nom_du_livret(c):
     a = compte(c, "Livret A", 2000)
-    reg = {r["name"]: r["rate"] for r in c.get("/api/pays/courant").json()["regulated"]}
+    reg = {r["name"]: r["rate"] for r in pays.country("FR")["regulated"]}
     y = c.get("/api/epargne/rendement").json()
     assert y["one"] == "Livret A" and y["rate"] == reg["Livret A"] and y["gain"] == round(2000 * reg["Livret A"] / 100, 2) and not y["taxed"]
     assert y["better"] == {"name": "LEP", "rate": reg["LEP"]}

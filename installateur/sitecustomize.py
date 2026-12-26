@@ -1,6 +1,6 @@
 """Finanza.exe ouvert tel quel, par un double-clic dans son dossier : l'app s'ouvre, comme avec l'icône du Bureau.
 
-Python lit ce fichier à chaque démarrage (ligne « import site » de python312._pth). Sans argument, il ne saurait pas quoi faire."""
+Python lit ce fichier à chaque démarrage (ligne « import site » de python314._pth). Sans argument, il ne saurait pas quoi faire."""
 import sys
 
 if len(sys.orig_argv) == 1:

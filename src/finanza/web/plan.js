@@ -6,8 +6,8 @@ const PL_SPLIT = { charges: "Charges fixes", quotidien: "Quotidien", plaisir: "P
   dettes: "Emprunts", objectifs: "Objectifs", placements: "Placements", reste: "À placer" };
 const plDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(new Date(`${d}T12:00:00`) - new Date() < 26e9 ? {} : { year: "numeric" }) });       // l'année, seulement au-delà de dix mois
 const plName = (p) => (p.pay.known ? `Paye du ${plDay(p.pay.date)}` : ouMonth(p.month));
-const plNum = (v) => (v == null ? "" : String(v).replace(".", ","));
-const plCheck = (x, name = x.title) => `<button type="button" class="ou-ck" data-st="${esc(x.id)}" data-on="${x.done ? "" : "1"}" aria-pressed="${x.done}" aria-label="${x.done ? "Marquer à faire" : "Marquer fait"} : ${esc(name)}">${shIcon("check")}</button>`;
+const plNum = (v) => (v == null ? "" : esc(String(v).replace(".", ",")));
+const plCheck = (x, name = x.title) => `<button type="button" class="ou-ck" data-st="${esc(x.id)}" data-on="${x.done ? "" : "1"}" aria-pressed="${esc(x.done)}" aria-label="${x.done ? "Marquer à faire" : "Marquer fait"} : ${esc(name)}">${shIcon("check")}</button>`;
 
 async function plRender(app, r) {
   const tab = PL_TABS.some(([k]) => k === r.tab) ? r.tab : "mois";
@@ -28,7 +28,7 @@ function plSteps(p) {
   }
   if (!p.steps.length) return `<div class="cd-empty"><p>Rien à mettre de côté ce mois-ci : tes dépenses atteignent tes revenus.</p><a class="btn secondary small" href="#/budget">Voir le budget</a></div>`;
   return `<ul class="list ou-steps">${p.steps.map((s) => `<li class="${s.done ? "ok" : ""}">${plCheck(s)}
-    <span class="t">${s.link ? `<a href="${s.link}">${esc(s.title)}</a>` : esc(s.title)}<small>${s.auto ? "Repéré dans tes comptes" : ouTxt(s.why)}</small></span><b class="r">${cdMoney(s.amount, { dec: 0 })}</b></li>`).join("")}</ul>`;
+    <span class="t">${s.link ? `<a href="${esc(s.link)}">${esc(s.title)}</a>` : esc(s.title)}<small>${s.auto ? "Repéré dans tes comptes" : ouTxt(s.why)}</small></span><b class="r">${cdMoney(s.amount, { dec: 0 })}</b></li>`).join("")}</ul>`;
 }
 const plDue = (p) => (p.due.length ? `<h3 class="cd-h3">À payer</h3><ul class="list ou-steps">${p.due.map((x) => `<li class="${x.done ? "ok" : ""}">${plCheck(x)}
     <span class="t"><a href="#/plan/planifiees">${esc(x.title)}</a><small>${esc(plDay(x.date))} · ${x.auto ? "repéré dans tes comptes" : x.missing ? `il manque ${cdMoney(x.missing)}` : "déjà de côté"}</small></span><b class="r">${cdMoney(x.amount, { dec: 0 })}</b></li>`).join("")}</ul>` : "");
@@ -54,8 +54,8 @@ async function plOrders(box, p, title = true) {
 const plMix = (p) => {
   const tot = p.split.reduce((s, x) => s + x.amount, 0);
   if (!tot) return "";
-  return `<div class="cd-stack" aria-hidden="true">${p.split.map((x) => `<i class="pl-c-${x.id}" style="width:${(x.amount / tot) * 100}%"></i>`).join("")}</div>
-    <ul class="cd-rep">${p.split.map((x) => `<li><span class="cd-sw pl-c-${x.id}"></span><span class="t">${PL_SPLIT[x.id]}</span><span class="p">${Math.round((x.amount / tot) * 100)} %</span><b>${cdMoney(x.amount, { dec: 0 })}</b></li>`).join("")}</ul>`;
+  return `<div class="cd-stack" aria-hidden="true">${p.split.map((x) => `<i class="pl-c-${esc(x.id)}" style="width:${(x.amount / tot) * 100}%"></i>`).join("")}</div>
+    <ul class="cd-rep">${p.split.map((x) => `<li><span class="cd-sw pl-c-${esc(x.id)}"></span><span class="t">${PL_SPLIT[x.id]}</span><span class="p">${Math.round((x.amount / tot) * 100)} %</span><b>${cdMoney(x.amount, { dec: 0 })}</b></li>`).join("")}</ul>`;
 };
 function plFun(f, full) {
   const pct = f.budget ? Math.max(0, Math.round((f.left / f.budget) * 100)) : 0, over = f.left < 0;
@@ -111,8 +111,8 @@ async function plPlanned(pane, data) {
   const first = d.items[0];
   pane.innerHTML = `<div id="pl_add"></div><div class="dash" id="ou_grid"><section class="card" data-k="pl-prevues" data-w="12"><div class="card-h"><h2>À venir</h2>${first ? `<span class="more">${d.items.length}</span>` : ""}</div>
       ${first ? `<div class="dm-facts">${ouFact("De côté", `${cdMoney(d.saved, { dec: 0 })} <span>sur ${cdMoney(d.total, { dec: 0 })}</span>`)}${ouFact(`Paye du ${plDay(d.next)}`, cdMoney(d.part, { dec: 0, sign: true }))}${ouFact("Prochaine dépense", `${esc(plDay(first.date))}`)}</div>
-        <ul class="list pl-l" style="--n:${Math.ceil(d.items.length / 2)}">${d.items.map((o, i) => `<li data-id="${o.id}"${i === Math.ceil(d.items.length / 2) ? ' class="c2"' : ""}><button type="button" class="pl-r" aria-expanded="false"><span class="dm-av">${shIcon(o.icon)}</span>
-        <span class="t">${esc(o.name)}<small>${plWhen(o)}</small><span class="bu-bar"><i class="${o.pct >= 100 ? "done" : ""}" style="width:${o.pct}%"></i></span></span>
+        <ul class="list pl-l" style="--n:${Math.ceil(d.items.length / 2)}">${d.items.map((o, i) => `<li data-id="${esc(o.id)}"${i === Math.ceil(d.items.length / 2) ? ' class="c2"' : ""}><button type="button" class="pl-r" aria-expanded="false"><span class="dm-av">${shIcon(o.icon)}</span>
+        <span class="t">${esc(o.name)}<small>${plWhen(o)}</small><span class="bu-bar"><i class="${o.pct >= 100 ? "done" : ""}" style="width:${esc(o.pct)}%"></i></span></span>
         <span class="r"><b>${cdMoney(Math.min(o.saved, o.amount), { dec: 0 })}</b><small>sur ${cdMoney(o.amount, { dec: 0 })}</small></span></button><div class="pl-e" hidden></div></li>`).join("")}</ul>`
         : `<div class="cd-empty"><p>Anniversaire, vacances, assurance : note la dépense et sa date. Chaque paye met de côté ce qu'il faut, et la dépense annuelle repart toute seule.</p></div>`}</section></div>`;
   const plus = $("#pl_new");
@@ -167,13 +167,13 @@ async function plSettings(pane) {
   const card = (k, t, body, w = 6) => `<section class="card" data-k="pl-${k}" data-w="${w}"><form class="pl-s" data-s="${k}" autocomplete="off"><div class="card-h"><h2>${t}</h2></div>${body}<div class="actions"><button class="btn secondary" type="submit">Enregistrer</button></div></form></section>`;
   const money = (n, l, v, ph) => `<label>${l}<input name="${n}" data-money inputmode="decimal" value="${plNum(v)}" placeholder="${esc(ph || "")}"></label>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">
-    ${card("in", "Revenus", `<div class="cd-form pl-g"><label>Jour de paye<input name="day" inputmode="numeric" value="${s.day ?? ""}" placeholder="${p.pay.auto_day ? `Automatique : le ${p.pay.auto_day}` : "Automatique"}"></label>${money("net", "Salaire net par mois", s.net, auto(p.income))}
+    ${card("in", "Revenus", `<div class="cd-form pl-g"><label>Jour de paye<input name="day" inputmode="numeric" value="${esc(s.day ?? "")}" placeholder="${p.pay.auto_day ? `Automatique : le ${p.pay.auto_day}` : "Automatique"}"></label>${money("net", "Salaire net par mois", s.net, auto(p.income))}
       <label>Mois de la prime<select name="bm">${months.map((m, i) => `<option value="${i + 1}" ${(s.bonus ? s.bonus.month : 12) === i + 1 ? "selected" : ""}>${m}</option>`).join("")}</select></label>${money("ba", "Montant de la prime", s.bonus && s.bonus.amount, "Aucune")}</div>
       <h3 class="cd-h3">Salaires à venir</h3><div class="pl-rows" id="pl_raises"></div>`)}
     ${card("out", "Budget de vie", `<div class="cd-form pl-g">${money("living", "Dépenses par mois, tout compris", s.living, auto(p.spent))}
-      <label>Budget plaisir<select name="fun"><option value="">Automatique</option>${BU.cats.filter((c) => c.kind === "depense" && c.budget).map((c) => `<option value="${c.id}" ${c.id === s.fun ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label></div>
+      <label>Budget plaisir<select name="fun"><option value="">Automatique</option>${BU.cats.filter((c) => c.kind === "depense" && c.budget).map((c) => `<option value="${esc(c.id)}" ${c.id === s.fun ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label></div>
       <h3 class="cd-h3">Charges fixes</h3>${!own && p.fixed.length ? `<p class="muted small">Repérées dans tes opérations. Modifie la liste pour la tenir toi-même.</p>` : ""}<div class="pl-rows pl-ch" id="pl_charges"></div>`)}
-    ${card("save", "Épargne", `<div class="cd-form pl-g">${money("cushion", "Coussin visé", s.cushion, `${p.cushion_months} mois de dépenses`)}<label>Ou en mois de dépenses<input name="cushion_months" inputmode="numeric" value="${p.cushion_months}"></label>
+    ${card("save", "Épargne", `<div class="cd-form pl-g">${money("cushion", "Coussin visé", s.cushion, `${p.cushion_months} mois de dépenses`)}<label>Ou en mois de dépenses<input name="cushion_months" inputmode="numeric" value="${esc(p.cushion_months)}"></label>
       ${money("save", "Épargne minimale par mois", s.save, "Aucune")}${money("amount", "Montant à mettre de côté", s.amount, auto(p.auto))}</div>
       <label class="bo-ck"><input type="checkbox" name="first" ${s.first ? "checked" : ""}>Remplir le coussin avant de placer</label>`)}
     ${card("extra", "Dépenses imprévues", `<p class="muted small">Déjà payées avec une paye : elles baissent ce qu'elle met de côté.</p><div class="pl-rows pl-ex" id="pl_extra"></div>`)}</div>`;

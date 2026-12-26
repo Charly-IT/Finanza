@@ -30,7 +30,7 @@ CD_DRAW.mouvements = async (b, _c, data) => {
     <form class="cd-form ep-n" hidden autocomplete="off"><label>Sens<select name="way"><option value="ajout">Versement</option><option value="retrait">Retrait</option></select></label>
       <label>Montant<input name="amount" data-money inputmode="decimal" placeholder="0,00" required></label><label>Libellé<input name="name" maxlength="40" placeholder="Facultatif"></label>
       <label>Date<input name="date" type="date" value="${cdToday()}" max="${cdToday()}" required></label>
-      ${mine.length > 1 ? `<label>Livret<select name="account">${mine.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></label>` : ""}<button class="btn" type="submit">Noter</button></form>` : ""}`;
+      ${mine.length > 1 ? `<label>Livret<select name="account">${mine.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></label>` : ""}<button class="btn" type="submit">Noter</button></form>` : ""}`;
   const f = b.querySelector("form"), more = b.querySelector("details");
   if (more) more.addEventListener("toggle", () => fzgApply());
   if (!f) return;
@@ -64,8 +64,8 @@ CD_DRAW["s-reserve"] = async (b) => {
 /* ================= À faire ================= */
 CD_DRAW.afaire = async (b, _c, data) => {
   const d = data || await api("/afaire"), open = d.items.filter((x) => !x.done), past = d.items.filter((x) => x.done);
-  const row = (x) => `<li class="${x.done ? "ok" : ""}"><button class="ou-ck" type="button" data-ck="${x.id}" aria-pressed="${!!x.done}" aria-label="${x.done ? "Décocher" : "Marquer comme fait"} : ${esc(x.text)}">${shIcon("check")}</button>
-    <span class="t"><span translate="no">${esc(x.text)}</span>${x.note ? `<small translate="no">${esc(x.note)}</small>` : ""}</span><button class="icon-btn" type="button" data-rm="${x.id}" aria-label="Supprimer ${esc(x.text)}">${shIcon("trash")}</button></li>`;
+  const row = (x) => `<li class="${x.done ? "ok" : ""}"><button class="ou-ck" type="button" data-ck="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${x.done ? "Décocher" : "Marquer comme fait"} : ${esc(x.text)}">${shIcon("check")}</button>
+    <span class="t"><span translate="no">${esc(x.text)}</span>${x.note ? `<small translate="no">${esc(x.note)}</small>` : ""}</span><button class="icon-btn" type="button" data-rm="${esc(x.id)}" aria-label="Supprimer ${esc(x.text)}">${shIcon("trash")}</button></li>`;
   const list = (l) => `<ul class="list ou-steps ep-t">${l.map(row).join("")}</ul>`;
   b.innerHTML = `${d.items.length ? `<div class="ou-row"><span class="muted small">${d.done} fait${d.done > 1 ? "s" : ""} sur ${d.items.length}</span></div><div class="bu-bar"><i class="${open.length ? "" : "done"}" style="width:${(d.done / d.items.length) * 100}%"></i></div>` : ""}
     ${open.length ? list(open) : ""}${past.length ? `<details class="bo-rest"><summary>Déjà fait</summary>${list(past)}</details>` : ""}

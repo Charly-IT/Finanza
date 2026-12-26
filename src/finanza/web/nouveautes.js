@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.1.3", art: [["code", "Nouvel appareil signalé"], ["reg", "Journal des connexions"]], go: ["#/reglages/securite", "Ouvrir la sécurité"], parts: [
+    { up: true, cat: "Sécurité", t: "Ton code et tes appareils, mieux gardés",
+      p: "Finanza te dit qui se connecte et refuse les demandes douteuses.",
+      l: [["device", "Nouvel appareil", "Une alerte part dès qu'un appareil inconnu ouvre Finanza."],
+        ["lock", "Changer de code", "Tes autres appareils sont déconnectés : le nouveau code leur est demandé."],
+        ["shield", "Sauvegarde abîmée", "Elle est refusée, et tes données restent en place."]] },
+  ] },
   { v: "2.1.0", art: [["cats", "84 catégories"], ["doss", "Fiches de paye"]], go: ["#/budget/analyse", "Voir l'analyse du mois"], parts: [
     { cat: "Budget", t: "Des catégories précises, trouvées toutes seules",
       p: "Finanza lit le libellé de chaque opération et reconnaît le commerce, le virement ou l'abonnement. Tes catégories, tes budgets et tes choix ne changent pas.",
@@ -135,7 +142,7 @@ function nvOpen(list, first) {
     <div class="nv-head"><h2 id="nv_t">${first ? "Finanza a été mis à jour" : "Nouveautés"}</h2><button class="icon-btn" type="button" data-nv-x aria-label="Fermer">${shIcon("close")}</button></div>
     <div class="nv-body" tabindex="0" role="document">${list.flatMap((x) => x.parts).map((s) => `<section><p class="nv-k"><span class="pill${s.up ? " up" : ""}">${s.up ? "Amélioré" : "Nouveau"}</span><span>${s.cat}</span></p>
       <h3>${s.t}</h3><p>${s.p}</p><ul>${s.l.map(([i, b, t]) => `<li><span class="gd-pi">${shIcon(i)}</span><span><b>${b}</b><small>${t}</small></span></li>`).join("")}</ul></section>`).join("")}</div>
-    <div class="nv-foot">${go ? `<a class="btn secondary" href="${go[0]}" data-nv-x>${go[1]}</a>` : ""}<button class="btn" type="button" data-nv-x>Continuer</button></div></div>`;
+    <div class="nv-foot">${go ? `<a class="btn secondary" href="${esc(go[0])}" data-nv-x>${go[1]}</a>` : ""}<button class="btn" type="button" data-nv-x>Continuer</button></div></div>`;
   const close = () => {
     el.remove(); document.documentElement.classList.remove("gd-on");
     if (first) send("/nouveautes/vu", "POST").catch(() => { /* hors ligne : elle reviendra une fois */ });

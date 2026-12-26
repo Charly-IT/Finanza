@@ -17,7 +17,7 @@ const buFace = (id, none = "Sans catégorie") => { const c = buCat(id); return `
 function buPick(cur, kind = "depense", none = true) {
   return new Promise((done) => {
     const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), back = document.createElement("div");
-    const one = (c, cls) => `<button class="${cls}" type="button" data-c="${c.id}" data-n="${esc(plain(tr(c.name)))}" data-q="${esc(plain([tr(c.name), BU.find[c.key || c.id.slice(2)], BU.find[c.group]].join(" ")))}"${c.id === cur ? ' aria-current="true"' : ""}>${buIcon(c)}<span>${esc(c.name)}</span></button>`;
+    const one = (c, cls) => `<button class="${cls}" type="button" data-c="${esc(c.id)}" data-n="${esc(plain(tr(c.name)))}" data-q="${esc(plain([tr(c.name), BU.find[c.key || c.id.slice(2)], BU.find[c.group]].join(" ")))}"${c.id === cur ? ' aria-current="true"' : ""}>${buIcon(c)}<span>${esc(c.name)}</span></button>`;
     const block = (g, l) => `<li>${g ? one(g, "bu-ph") : `<b class="bu-ph">Autres catégories</b>`}<div class="bu-pk">${l.map((c) => one(c, "bu-po")).join("")}</div></li>`;
     back.className = "gd-back";
     back.innerHTML = `<div class="cd-cat bu-pick" role="dialog" aria-modal="true" aria-labelledby="bu_pt"><header class="gd-head"><h2 id="bu_pt">Catégorie</h2>
@@ -103,13 +103,13 @@ async function buOps(pane, f = {}) {
   pane.innerHTML = `<div class="dash" id="bu_grid"><section class="card" data-k="bu-ops" data-w="8" data-h="7">
       <div class="card-h"><h2>Opérations</h2></div>
       <div class="bu-filters">
-        <select id="bu_m" class="bu-sel"><option value="">Tous les mois</option>${d.months.map((m) => `<option value="${m}" ${m === f.month ? "selected" : ""}>${buMonthName(m)}</option>`).join("")}</select>
+        <select id="bu_m" class="bu-sel"><option value="">Tous les mois</option>${d.months.map((m) => `<option value="${esc(m)}" ${m === f.month ? "selected" : ""}>${buMonthName(m)}</option>`).join("")}</select>
         <select id="bu_c" class="bu-sel"><option value="">Toutes les catégories</option><option value="none" ${f.cat === "none" ? "selected" : ""}>Sans catégorie</option>
-          ${buTops().map((g) => [g, ...buKids(g.id)].map((c) => `<option value="${c.id}" ${c.id === f.cat ? "selected" : ""}>${c.parent ? "\u2003" : ""}${esc(c.name)}</option>`).join("")).join("")}</select>
+          ${buTops().map((g) => [g, ...buKids(g.id)].map((c) => `<option value="${esc(c.id)}" ${c.id === f.cat ? "selected" : ""}>${c.parent ? "\u2003" : ""}${esc(c.name)}</option>`).join("")).join("")}</select>
         <input id="bu_q" type="search" placeholder="Rechercher" value="${esc(f.q || "")}">
       </div>
       <p class="muted small bu-count">${d.count} opération${d.count > 1 ? "s" : ""} · solde ${buSigned(d.total)}${d.count > d.items.length ? ` · ${d.items.length} affichées` : ""}</p>
-      <ul class="list bu-ops">${d.items.map((t) => `<li data-id="${t.id}">
+      <ul class="list bu-ops">${d.items.map((t) => `<li data-id="${esc(t.id)}">
           <span class="t"><span translate="no" title="${esc(t.label)}">${esc(t.name)}</span><small>${cdDate(t.date)}${t.ia && t.cat ? " · classée par l'IA" : ""}</small></span>
           <span class="bu-c"><button class="bu-cb${t.cat ? "" : " none"}" type="button" aria-haspopup="dialog">${buFace(t.cat)}</button></span>
           <span class="r">${buSigned(t.amount)}</span>
@@ -196,7 +196,7 @@ async function buMonth(pane, month) {
   pane.innerHTML = `<div class="dash" id="bm_grid">
     ${card("rythme", 8, "Dépenses", `<div class="cd-big">${cdMoney(d.spent)}</div><p class="cd-sub">${[d.now ? `au ${bmDay(d)}` : "", bmSay(d)].filter(Boolean).join(" · ") || "&nbsp;"}</p>
       <div class="bm-c" id="bm_c"></div><div class="bu-leg"><span><i class="bm-l"></i>Ce mois</span>${d.usual.length ? `<span><i class="bm-l u"></i>D'habitude</span>` : ""}${d.end != null ? `<span><i class="bm-l e"></i>Estimation</span>` : ""}</div>`,
-      `<select id="bm_m" class="bu-sel" aria-label="Mois">${d.months.map((m) => `<option value="${m}" ${m === d.month ? "selected" : ""}>${buMonthName(m)}</option>`).join("")}</select>`)}
+      `<select id="bm_m" class="bu-sel" aria-label="Mois">${d.months.map((m) => `<option value="${esc(m)}" ${m === d.month ? "selected" : ""}>${buMonthName(m)}</option>`).join("")}</select>`)}
     ${card("reperes", 4, "Repères", `<ul class="bm-f">${facts.map(([k, v, c]) => `<li><span>${k}</span><b class="${c || ""}">${v}</b></li>`).join("")}</ul>
       ${d.budgets.length ? `<ul class="bu-cl bm-b">${d.budgets.map((c) => `<li><div class="bu-cl-h"><span>${esc(c.name)}</span><b>${cdMoney(c.spent)}<small class="muted"> / ${cdMoney(c.budget)}</small></b></div>
         <div class="bu-bar"><i class="${c.spent > c.budget ? "over" : ""}" style="width:${Math.min(100, Math.max(0, (c.spent / c.budget) * 100))}%"></i></div>${c.end != null && c.end > c.spent + 1 ? `<small class="muted">Fin de mois estimée : ${bm0(c.end)}</small>` : ""}</li>`).join("")}</ul>` : ""}`)}
@@ -247,7 +247,7 @@ async function buImport(pane) {
       <p class="muted small bu-intro">Dans l'espace client de ta banque, télécharge tes opérations au format <b>CSV, Excel, OFX ou QIF</b>.
         Les colonnes sont reconnues toutes seules ; une opération déjà importée n'est jamais ajoutée deux fois.</p>
       <form class="cd-form bu-imp" id="bu_if">
-        <label>Compte<select id="bu_acc" class="bu-sel"><option value="">Aucun en particulier</option>${accs.map((a) => `<option value="${a.id}" ${main.length === 1 && a === main[0] ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
+        <label>Compte<select id="bu_acc" class="bu-sel"><option value="">Aucun en particulier</option>${accs.map((a) => `<option value="${esc(a.id)}" ${main.length === 1 && a === main[0] ? "selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
         <label class="btn secondary bk-file">${shIcon("up")}<span>Choisir le fichier</span><input type="file" id="bu_file" accept="${BU_FILES}" hidden></label>
       </form>
       <div id="bu_prev"></div></section>
@@ -320,7 +320,7 @@ async function buImports(pane) {
   let box = pane.querySelector("#bu_done");
   if (!d.items.length) { if (box) box.remove(); return; }
   if (!box) { pane.insertAdjacentHTML("beforeend", `<section class="card" id="bu_done"></section>`); box = pane.lastElementChild; }
-  box.innerHTML = `<div class="card-h"><h2>Derniers imports</h2></div><ul class="list bu-wl bu-un">${d.items.slice(0, 8).map((i) => `<li data-id="${i.id}"><span class="t"><span translate="no">${esc(i.name)}</span><small>${i.account_name ? `${esc(i.account_name)} · ` : ""}${new Date(i.at * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
+  box.innerHTML = `<div class="card-h"><h2>Derniers imports</h2></div><ul class="list bu-wl bu-un">${d.items.slice(0, 8).map((i) => `<li data-id="${esc(i.id)}"><span class="t"><span translate="no">${esc(i.name)}</span><small>${i.account_name ? `${esc(i.account_name)} · ` : ""}${new Date(i.at * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
       <span class="r small">${i.added} opération${i.added > 1 ? "s" : ""}</span><button class="btn secondary small" type="button">Retirer</button></li>`).join("")}</ul>`;
   box.querySelectorAll("li").forEach((li) => li.querySelector("button").addEventListener("click", async () => {
     const i = d.items.find((x) => x.id === li.dataset.id);
@@ -332,14 +332,14 @@ async function buImports(pane) {
 /* Catégories : les groupes, et ce que chacun contient */
 const buPlace = (c) => {                                    // une catégorie est soit principale (et d'un type), soit rangée dans une autre
   const tops = buTops().filter((g) => g.id !== (c || {}).id && (!c || g.kind === c.kind)), alone = !c || !buKids(c.id).length;
-  return `<option value="" disabled ${c ? "hidden" : ""}></option><optgroup label="Catégorie principale">${Object.entries(BU.kinds).map(([k, l]) => `<option value="k:${k}" ${(c ? !c.parent && c.kind === k : k === "depense") ? "selected" : ""}>${l}</option>`).join("")}</optgroup>
-    ${alone && tops.length ? `<optgroup label="Rangée dans">${tops.map((g) => `<option value="${g.id}" ${c && c.parent === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</optgroup>` : ""}`;
+  return `<option value="" disabled ${c ? "hidden" : ""}></option><optgroup label="Catégorie principale">${Object.entries(BU.kinds).map(([k, l]) => `<option value="k:${k}" ${(c ? !c.parent && c.kind === k : k === "depense") ? "selected" : ""}>${esc(l)}</option>`).join("")}</optgroup>
+    ${alone && tops.length ? `<optgroup label="Rangée dans">${tops.map((g) => `<option value="${esc(g.id)}" ${c && c.parent === g.id ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</optgroup>` : ""}`;
 };
 const buPlaced = (v) => (v.startsWith("k:") ? { kind: v.slice(2), parent: "" } : { parent: v });
 const buCatRow = (c) => `<span class="gd-pi">${buIcon(c)}</span>
           <input class="bu-name" value="${esc(tr(c.name))}" maxlength="40" aria-label="Nom">
           <select class="bu-sel bu-kind" aria-label="Type">${buPlace(c)}</select>
-          <input class="bu-bud ${c.kind !== "depense" ? "bu-nob" : ""}" inputmode="decimal" placeholder="Budget / mois" value="${c.budget ?? ""}" aria-label="Budget mensuel">
+          <input class="bu-bud ${c.kind !== "depense" ? "bu-nob" : ""}" inputmode="decimal" placeholder="Budget / mois" value="${esc(c.budget ?? "")}" aria-label="Budget mensuel">
           <button class="icon-btn" type="button" data-del aria-label="Supprimer ${esc(c.name)}">${shIcon("trash")}</button>`;
 async function buCategories(pane) {
   const r = await buLoadCats();
@@ -352,10 +352,10 @@ async function buCategories(pane) {
     <section class="card"><div class="card-h"><h2>Catégories</h2><span class="more">${r.items.length}</span></div>
       <p class="muted small bu-intro">Une catégorie détaillée s'ajoute toute seule quand une opération en a besoin. Un <b>mouvement interne</b> (virement vers ton épargne,
         remboursement entre tes comptes) ne compte ni en dépense ni en revenu.</p>
-      ${r.items.length ? `<ul class="list bu-cats">${buTops().map((g) => { const kids = buKids(g.id), more = buMore(g.id); return `<li data-id="${g.id}">${buCatRow(g)}
+      ${r.items.length ? `<ul class="list bu-cats">${buTops().map((g) => { const kids = buKids(g.id), more = buMore(g.id); return `<li data-id="${esc(g.id)}">${buCatRow(g)}
           ${kids.length || more.length ? `<details class="bu-in" ${BU.open.has(g.id) ? "open" : ""}><summary><span>${kids.length ? kids.map((c) => esc(c.name)).join(" · ") : "Ajouter une catégorie détaillée"}</span></summary>
-            ${kids.length ? `<ul>${kids.map((c) => `<li data-id="${c.id}">${buCatRow(c)}</li>`).join("")}</ul>` : ""}
-            ${more.length ? `<div class="bu-pk">${more.map((c) => `<button class="bu-po" type="button" data-key="${c.id.slice(2)}">${shIcon("plus")}<span>${esc(c.name)}</span></button>`).join("")}</div>` : ""}</details>` : ""}</li>`; }).join("")}</ul>` : ""}
+            ${kids.length ? `<ul>${kids.map((c) => `<li data-id="${esc(c.id)}">${buCatRow(c)}</li>`).join("")}</ul>` : ""}
+            ${more.length ? `<div class="bu-pk">${more.map((c) => `<button class="bu-po" type="button" data-key="${esc(c.id.slice(2))}">${shIcon("plus")}<span>${esc(c.name)}</span></button>`).join("")}</div>` : ""}</details>` : ""}</li>`; }).join("")}</ul>` : ""}
       <form class="cd-form" id="bu_cf"><label>Nouvelle catégorie<input id="bu_cn" maxlength="40" required></label>
         <label>Type<select id="bu_ck" class="bu-sel">${buPlace()}</select></label>
         <button class="btn" type="submit">Ajouter</button></form></section>`;
@@ -397,7 +397,7 @@ async function buRules(pane) {
         <label>Catégorie<button class="bu-cb none" id="bu_rc" type="button" aria-haspopup="dialog">${buFace("", "Choisir")}</button></label><button class="btn" type="submit">Ajouter</button></form>`
         : `<p class="empty">Crée d'abord tes <a href="#/budget/categories">catégories</a>.</p>`}
       ${rules.length ? `<ul class="list bu-rules">${rules.map((r) => `<li><span class="t">« ${esc(r.contains)} »</span><span class="r">${buFull(r.cat)}</span>
-        <button class="icon-btn" type="button" data-del="${r.id}" aria-label="Supprimer la règle ${esc(r.contains)}">${shIcon("trash")}</button></li>`).join("")}</ul>
+        <button class="icon-btn" type="button" data-del="${esc(r.id)}" aria-label="Supprimer la règle ${esc(r.contains)}">${shIcon("trash")}</button></li>`).join("")}</ul>
         <div class="actions"><button class="btn secondary" type="button" id="bu_ra">Réappliquer à toutes les opérations</button></div>` : ""}
     </section>`;
   const redraw = () => buRules(pane);
@@ -456,8 +456,8 @@ Object.assign(CD_DRAW, {
     const max = Math.max(...s.by_cat.map((c) => Math.max(c.spent, c.budget || 0)), 1);
     const sum = (c) => `<b>${cdMoney(c.spent)}${c.budget ? `<small class="muted"> / ${cdMoney(c.budget)}</small>` : ""}</b>`;
     const line = (c) => `<div class="bu-cl-h"><span>${esc(c.name)}</span>${sum(c)}</div><div class="bu-bar"><i class="${c.budget && c.spent > c.budget ? "over" : ""}" style="width:${Math.min(100, Math.max(0, (c.spent / (c.budget || max)) * 100))}%"></i></div>`;
-    b.innerHTML = `<ul class="bu-cl">${s.by_cat.slice(0, 8).map((c) => `<li>${c.subs.length ? `<details data-g="${c.id}" ${BU.open.has(`m${c.id}`) ? "open" : ""}><summary>${line(c)}</summary>
-        <ul>${c.subs.map((x) => `<li><a href="#/budget/operations" data-cat="${x.id}">${buIcon(x)}<span>${esc(x.name)}</span>${sum(x)}</a></li>`).join("")}</ul></details>` : line(c)}</li>`).join("")}</ul>
+    b.innerHTML = `<ul class="bu-cl">${s.by_cat.slice(0, 8).map((c) => `<li>${c.subs.length ? `<details data-g="${esc(c.id)}" ${BU.open.has(`m${c.id}`) ? "open" : ""}><summary>${line(c)}</summary>
+        <ul>${c.subs.map((x) => `<li><a href="#/budget/operations" data-cat="${esc(x.id)}">${buIcon(x)}<span>${esc(x.name)}</span>${sum(x)}</a></li>`).join("")}</ul></details>` : line(c)}</li>`).join("")}</ul>
       <p class="small"><a href="#/budget/operations">Voir les opérations</a></p>`;
     b.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => BU.open[d.open ? "add" : "delete"](`m${d.dataset.g}`)));
     b.querySelectorAll("[data-cat]").forEach((a) => a.addEventListener("click", (e) => {
@@ -506,12 +506,12 @@ async function buWatch(box, accs) {
   const has = w.rules.length > 0, again = () => buWatch(box, accs), fmt = (n) => `${n} opération${n > 1 ? "s" : ""}`;
   box.innerHTML = `<div class="card-h"><h2>Relevés de banque</h2>${has && accs.length ? `<button class="btn secondary small" type="button" id="bu_wnew">${shIcon("plus")}<span>Ajouter</span></button>` : ""}</div>
     <p class="muted small">Chaque relevé qui arrive dans le dossier est importé dans les 2 minutes, avec le solde s'il y figure. Les fichiers ne sont ni modifiés ni supprimés.</p>
-    ${has ? `<ul class="rg-l">${w.rules.map((r) => `<li data-id="${r.id}"><div class="rg-r">${shIcon("inbox")}<span class="t"><span translate="no">${esc(r.account_name)}</span>
+    ${has ? `<ul class="rg-l">${w.rules.map((r) => `<li data-id="${esc(r.id)}"><div class="rg-r">${shIcon("inbox")}<span class="t"><span translate="no">${esc(r.account_name)}</span>
         <small><span>Dossier</span> <span title="${esc(r.folder)}">${esc(rgDir(r.folder))}</span>${r.pattern ? ` · <span>fichiers contenant « ${esc(r.pattern)} »</span>` : ""}</small></span>
         <button class="icon-btn" type="button" data-del aria-label="Arrêter la surveillance">${shIcon("trash")}</button></div></li>`).join("")}</ul>` : ""}
     ${!accs.length ? `<p class="muted small">Ajoute d'abord ton compte courant dans <a href="#/reglages/comptes">Réglages › Comptes</a>.</p>` : `
     <form class="rg-f" id="bu_wf" autocomplete="off" ${has ? "hidden" : ""}>
-      <label>Compte<select id="bu_wa" required>${accs.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></label>
+      <label>Compte<select id="bu_wa" required>${accs.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select></label>
       <button class="btn" type="submit">Activer</button>
       ${rgMore("Dossier et fichiers", `<div class="rg-f"><label class="wide">Dossier<input id="bu_wd" value="${esc(w.downloads)}" spellcheck="false" required></label>
         <label>Nom du fichier contient<input id="bu_wp" maxlength="40" placeholder="Facultatif, ex. E0001234"></label></div>`, `<span id="bu_wv">${esc(rgDir(w.downloads))}</span>`)}</form>

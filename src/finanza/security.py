@@ -3,10 +3,10 @@
 Rien de payant, aucune dépendance : PBKDF2 de la bibliothèque standard pour le code, et une vérification WebAuthn
 écrite ici (CBOR minimal, ECDSA P-256 et RSA PKCS#1 v1.5) pour les passkeys.
 
-- Le code n'est jamais stocké : seulement son empreinte PBKDF2-SHA256 (sel aléatoire, 300 000 itérations).
+- Le code n'est jamais stocké : seulement son empreinte PBKDF2-SHA256 (sel aléatoire, 600 000 itérations).
 - Une session = un jeton aléatoire dans un cookie HttpOnly ; seule son empreinte SHA-256 est gardée.
 - Inactivité de 15 min → la session est verrouillée ; durée maximale 30 jours.
-- 5 codes faux → blocage 5 min, puis 30 min, puis 2 h.
+- 5 codes faux → blocage 5 min, puis 30 min, puis 2 h, à l'ouverture comme pour changer de code. Le téléphone et le PC sont prévenus.
 - Le premier code ne peut être créé que depuis le PC lui-même (pas depuis Tailscale).
 - Code oublié : sur le PC, Windows Hello confirme l'identité, puis un nouveau code remplace l'ancien. Rien n'est effacé.
 """
@@ -16,6 +16,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -25,14 +26,20 @@ from .db import atomic
 
 IDLE_S = 15 * 60
 MAX_AGE_S = 30 * 86400
-PIN_ITER = 300_000
+PIN_ITER = 600_000
 CHALLENGE_TTL = 180
+CHALLENGE_MAX = 300                          # demandes en attente gardées en même temps
 RENEW_TTL = 600                              # code oublié : temps laissé pour choisir le nouveau
 LOG_MAX = 60
+REFUS_MAX = 20                               # lignes du journal laissées aux refus : ils ne chassent jamais les connexions réussies
 
 
 class AuthError(Exception):
     """Refus d'authentification (message affichable)."""
+
+
+class Blocked(AuthError):
+    """Le code faux de trop : à partir de là, Finanza refuse tout essai pendant un moment."""
 
 
 # --------------------------------------------------------------------------------------------------- utilitaires
@@ -253,7 +260,7 @@ def pin_check(pin: str, rec: dict) -> bool:
 
 
 def valid_pin(pin: str) -> bool:
-    return isinstance(pin, str) and len(pin) == 6 and pin.isdigit() and len(set(pin)) > 1 \
+    return isinstance(pin, str) and re.fullmatch("[0-9]{6}", pin) is not None and len(set(pin)) > 1 \
         and pin not in ("123456", "654321", "012345", "123123")
 
 
@@ -276,6 +283,7 @@ class Guard:
         self._lock = threading.RLock()
         self._pin_lock = threading.Lock()     # un essai de code à la fois : le compteur d'échecs reste exact
         self._chal: dict[str, tuple[str, float]] = {}
+        self._refus: list[float] = []         # heures des derniers refus notés
         self._sessions: dict[str, dict] = dict(db.kv_get("sec_sessions", {}) or {})
         self._dirty_at = 0.0
 
@@ -293,9 +301,32 @@ class Guard:
 
     @atomic
     def log(self, kind: str, ok: bool, ua: str = "", ip: str = "", note: str = "") -> None:
+        """Journal des connexions. Un refus répété dans la journée tient sur une ligne, avec son nombre."""
+        e = {"t": self.now(), "kind": kind, "ok": ok, "device": device_label(ua), "ip": ip, "note": re.sub(r"[<>\"'`\x00-\x1f]", "", note)[:80]}
+        if not ok:
+            self._refus = [t for t in self._refus if e["t"] - 60 < t <= e["t"]]
+            if len(self._refus) >= 20:                      # une rafale : la suite de la minute n'est pas notée, le disque ne travaille pas pour elle
+                return
+            self._refus.append(e["t"])
         lg = self.db.kv_get("sec_log", []) or []
-        lg.insert(0, {"t": self.now(), "kind": kind, "ok": ok, "device": device_label(ua), "ip": ip, "note": note})
-        self.db.kv_set("sec_log", lg[:LOG_MAX])
+        same = next((x for x in lg if not x["ok"] and e["t"] - x["t"] < 86400 and all(x.get(k) == e[k] for k in ("kind", "device", "ip"))), None) if not ok else None
+        if same:
+            lg.remove(same)
+            e["n"] = same.get("n", 1) + 1
+        lg.insert(0, e)
+        bad = [x for x in lg if not x["ok"]][:REFUS_MAX]
+        self.db.kv_set("sec_log", [x for x in lg if x["ok"] or x in bad][:LOG_MAX])
+
+    @atomic
+    def known(self, ua: str, ip: str) -> bool:
+        """Cet appareil a-t-il déjà ouvert Finanza ? Il est connu à partir de maintenant."""
+        me, seen = f"{device_label(ua)} {ip}", self.db.kv_get("sec_known")
+        if seen is None:                                    # première fois : ceux qui l'ouvraient déjà ne sont pas nouveaux
+            seen = list(dict.fromkeys(f"{x.get('device')} {x.get('ip')}" for x in (*self._sessions.values(), *(self.db.kv_get("sec_log", []) or [])) if x.get("ok", True)))
+        elif me in seen:
+            return True
+        self.db.kv_set("sec_known", ([x for x in seen if x != me] + [me])[-50:])
+        return me in seen
 
     @atomic
     def _fail(self) -> None:
@@ -381,34 +412,36 @@ class Guard:
 
     # ---- PIN
     def set_pin(self, pin: str, current: Optional[str] = None, local: bool = False) -> None:
-        rec = self.db.kv_get("sec_pin")
-        if rec:
-            if current is None or not pin_check(current, rec):
-                self._fail()
-                raise AuthError("Code actuel incorrect.")
-        elif not local:
-            raise AuthError("Le premier code se crée sur le PC lui-même.")
-        if not valid_pin(pin):
-            raise AuthError("Choisis 6 chiffres, pas une suite évidente.")
-        self.db.kv_set("sec_pin", pin_hash(pin))
-        self._ok()
+        with self._pin_lock:
+            if self.configured():                         # avec une session ouverte non plus, le code actuel ne se devine pas
+                self._try(current)
+            elif not local:
+                raise AuthError("Le premier code se crée sur le PC lui-même.")
+            if not valid_pin(pin):
+                raise AuthError("Choisis 6 chiffres, pas une suite évidente.")
+            self.db.kv_set("sec_pin", pin_hash(pin))
+            self._ok()
 
     def login_pin(self, pin: str) -> None:
         with self._pin_lock:
-            self._login_pin(pin)
+            self._try(pin)
 
-    def _login_pin(self, pin: str) -> None:
+    def _try(self, pin: Optional[str]) -> None:
+        """Un essai du code. Il compte dans les cinq avant blocage, d'où qu'il vienne."""
         if self.blocked_until():
             raise AuthError(f"Trop d'essais : réessaie dans {int((self.blocked_until() - self.now()) // 60) + 1} min.")
         rec = self.db.kv_get("sec_pin")
         if not rec:
             raise AuthError("Aucun code créé.")
-        if not (isinstance(pin, str) and pin.isdigit() and pin_check(pin, rec)):
+        if not (isinstance(pin, str) and re.fullmatch("[0-9]{6}", pin) and pin_check(pin, rec)):
             self._fail()
             left = 5 - int((self.db.kv_get("sec_fail", {}) or {}).get("n", 0)) % 5
             if self.blocked_until():
-                raise AuthError("Code incorrect. Trop d'essais : appli bloquée quelques minutes.")
+                raise Blocked("Code incorrect. Trop d'essais : appli bloquée quelques minutes.")
             raise AuthError(f"Code incorrect ({left} essai{'s' if left > 1 else ''} avant blocage).")
+        if int(rec.get("iter", 0)) < PIN_ITER:             # empreinte d'une ancienne version : refaite, plus longue à deviner
+            with self.db.lock:
+                self.db.kv_set("sec_pin", pin_hash(pin))
         self._ok()
 
     # ---- passkeys
@@ -416,7 +449,7 @@ class Guard:
         c = b64u(secrets.token_bytes(32))
         with self._lock:
             t = self.now()
-            self._chal = {k: v for k, v in self._chal.items() if v[1] > t}
+            self._chal = {k: v for k, v in list(self._chal.items())[1 - CHALLENGE_MAX:] if v[1] > t}
             self._chal[c] = (purpose, t + ttl)
         return c
 

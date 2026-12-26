@@ -18,7 +18,7 @@ import urllib.request
 from typing import Callable, Optional
 
 from .security import _G, _N, _affine, _inv, _jmul
-from .sources import SourceError, TIMEOUT, UA, Unreachable
+from .sources import MAX_REPLY, SourceError, TIMEOUT, UA, Unreachable
 
 EXCHANGES = {
     "binance": {"name": "Binance", "check": True, "fields": ["key", "secret"],
@@ -60,10 +60,10 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
     req = urllib.request.Request(url, data=body, method=method, headers={"User-Agent": UA, "Accept": "application/json", **headers})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            return r.status, json.loads(r.read().decode("utf-8") or "{}")
+            return r.status, json.loads(r.read(MAX_REPLY).decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
         try:
-            return e.code, json.loads(e.read().decode("utf-8") or "{}")
+            return e.code, json.loads(e.read(MAX_REPLY).decode("utf-8") or "{}")
         except ValueError:
             return e.code, {}
     except (urllib.error.URLError, TimeoutError, OSError):

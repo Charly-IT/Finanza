@@ -43,7 +43,7 @@ function dmFillOn(b) { b.querySelectorAll("[data-acct]").forEach((x) => x.addEve
 
 function dmHead(k, total, extra = "") {
   const d = DM_DOM[k];
-  return `<div class="dm-h"><a href="${dmHref(k)}"><span class="dm-dot" style="background:${d.color}"></span>${d.label}</a>
+  return `<div class="dm-h"><a href="${dmHref(k)}"><span class="dm-dot" style="background:${esc(d.color)}"></span>${d.label}</a>
     <span><b>${cdMoney(total)}</b>${extra}</span></div>`;
 }
 /* Les plus grosses lignes d'un compte, sans ses espèces */
@@ -89,7 +89,7 @@ const dmCushionRing = (p, c) => `<div class="dm-ring">${dmRing(c.pct)}<span>${c.
 const dmCushionFacts = (p, c) => `<div class="dm-facts dm-cu">${p.reserve >= 1 ? ouFact("Réservé", cdMoney(p.reserve, { dec: 0 })) : ""}${c.full ? ouFact("Plein", c.full) : ""}${c.months == null ? "" : ouFact("Couvre", `${dmNum(c.months)} mois`)}</div>`;
 const dmEmpty = (b, k, txt) => {          /* domaine sans compte : calme, un seul lien discret */
   const d = DM_DOM[k];
-  b.innerHTML = `<div class="dm-h"><a href="${dmHref(k)}"><span class="dm-dot" style="background:${d.color}"></span>${d.label}</a>
+  b.innerHTML = `<div class="dm-h"><a href="${dmHref(k)}"><span class="dm-dot" style="background:${esc(d.color)}"></span>${d.label}</a>
       <a class="dm-add" href="#/reglages/comptes">${shIcon("plus")}<span>Ajouter</span></a></div>
     <div class="dm-none"><p>${esc(txt)}</p></div>`;
 };
@@ -197,7 +197,7 @@ Object.assign(CD_DRAW, {
       b.innerHTML = `<div class="dm-none"><div>${shIcon("cal")}<p>Rien de prévu.</p><a class="dm-add" href="#/objectifs">${shIcon("plus")}<span>Fixer un objectif</span></a></div></div>`;
       return;
     }
-    const list = (l) => `<ul class="dm-ev">${l.map((e) => `<li><a href="${e.href}"><span class="dm-av">${shIcon(SH_ICONS[e.icon] ? e.icon : "target")}</span>
+    const list = (l) => `<ul class="dm-ev">${l.map((e) => `<li><a href="${esc(e.href)}"><span class="dm-av">${shIcon(SH_ICONS[e.icon] ? e.icon : "target")}</span>
       <span class="t"><span title="${esc(e.t)}">${esc(e.t)}</span><small>${esc(e.s)}</small></span><span class="r">${esc(e.r)}<small>${esc(e.rs)}</small></span></a></li>`).join("")}</ul>`;
     const go = leave && leave.date && leave.ready != null && leave.months > 0 ? leave : null, card = b.closest(".card");
     const show = (n) => { b.innerHTML = `${list(ev.slice(0, n))}${ev.length > n ? `<details class="bo-rest"><summary>${ev.length - n} de plus</summary>${list(ev.slice(n))}</details>` : ""}
@@ -350,7 +350,7 @@ Object.assign(CD_DRAW, {
     }).filter((r, _i, all) => r.value !== 0 || !all.some((x) => x.value > 0)).sort((x, y) => (y.value || 0) - (x.value || 0));
     b.innerHTML = `<ul class="list cy-l">${rows.map((r) => {
       const t = r.href ? "a" : "span";
-      return `<li><${t} class="cy-a"${r.href ? ` href="${r.href}"` : ""}>${r.cash ? `<span class="lg dm-cash">${shIcon("wallet")}</span>` : lgIcon(r.kind, r.sym, r.name, r.isin)}<span class="t">${esc(r.name)}${r.sub && r.sub !== r.name ? `<small>${esc(r.sub)}</small>` : ""}</span>
+      return `<li><${t} class="cy-a"${r.href ? ` href="${esc(r.href)}"` : ""}>${r.cash ? `<span class="lg dm-cash">${shIcon("wallet")}</span>` : lgIcon(r.kind, r.sym, r.name, r.isin)}<span class="t">${esc(r.name)}${r.sub && r.sub !== r.name ? `<small>${esc(r.sub)}</small>` : ""}</span>
         <span class="r"><b>${cdMoney(r.value)}</b><small class="${dmCls(r.gain)}">${r.pct != null ? dmPct(r.pct) : ""}</small></span></${t}></li>`; }).join("")}</ul>`;
   },
 

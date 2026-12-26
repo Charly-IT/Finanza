@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 from typing import Optional
 
-from ..sources import Https, SourceError, Unreachable
+from ..sources import MAX_REPLY, OUVRE, SourceError, Unreachable
 from .models import Fundamentals, MarketData, Prices, YearData
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
@@ -73,7 +73,7 @@ class Yahoo:
         self.src = sources
         self._get = get
         self._jar = http.cookiejar.CookieJar()
-        self._op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._jar), Https())
+        self._op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._jar), *OUVRE)
         self._crumb: Optional[str] = None
         self._crumb_at = 0.0
 
@@ -82,7 +82,7 @@ class Yahoo:
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json,text/plain,*/*"})
         try:
             with self._op.open(req, timeout=15) as r:
-                return r.read()
+                return r.read(MAX_REPLY)
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 raise Unreachable("Yahoo reçoit trop de demandes. Réessaie dans quelques minutes.")

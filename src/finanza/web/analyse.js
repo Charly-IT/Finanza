@@ -217,7 +217,7 @@ async function anLine(el, ticker, data) {
       ${ouFact("Quantité", cyQty(x.qty))}${ouFact("Prix moyen", x.pru == null ? "—" : anPx(x.pru, cur))}${ouFact("Part de tes placements", x.weight == null ? "—" : `${anNum(x.weight, 0)} %`)}
       ${x.share ? ouFact("Seuil de sortie", x.stop == null ? "—" : `${anPx(x.stop, cur)}${x.price ? `<small> ${anPct((x.stop / x.price - 1) * 100, 0)}</small>` : ""}`) : ""}</div>
     ${x.share ? `<details class="more" ${open ? "open" : ""}><summary>Date d'achat et seuil</summary><form class="cd-form cy-f" autocomplete="off"><label>Acheté le<input name="d" type="date" max="${cdToday()}" value="${esc(x.since || "")}"></label>
-        <label>Seuil choisi (${esc(cur || "")})<input name="s" inputmode="decimal" value="${x.mine ?? ""}" placeholder="Calculé"></label><button class="btn secondary" type="submit">Enregistrer</button></form>
+        <label>Seuil choisi (${esc(cur || "")})<input name="s" inputmode="decimal" value="${esc(x.mine ?? "")}" placeholder="Calculé"></label><button class="btn secondary" type="submit">Enregistrer</button></form>
       <p class="muted small">Le seuil part du prix moyen et monte avec le cours, d'après l'amplitude habituelle du titre.</p></details>` : ""}`;
   const f = el.querySelector("form");
   if (f) {
@@ -242,7 +242,7 @@ function anHeader(a) {
       <span class="muted small">${esc(a.ticker)}${a.sector ? ` · ${esc(AN_SECTOR[a.sector] || a.sector)}` : ""}${a.country ? ` · ${esc(AN_LAND[a.country] ? exLand(AN_LAND[a.country]) : a.country)}` : ""}</span></div></div>
     <div class="an-hd-q"><div class="an-hd-px"><b class="an-price"${lvAt(a.ticker, "px", px, a.currency)}>${anPx(px, a.currency)}</b><span class="an-chg ${ch >= 0 ? "pos" : "neg"}"${lvAt(a.ticker, "day", px)}>${anPct(ch, 2)}</span></div>
       <div class="lv-s" data-lvs="${esc(a.ticker)}"></div></div>
-    ${a.followed == null ? "" : `<div class="an-hd-btn"><button class="btn ${a.followed ? "secondary" : ""} small" id="an_follow" aria-pressed="${a.followed}">${a.followed ? `${shIcon("check")} Suivie` : `${shIcon("plus")} Suivre`}</button>
+    ${a.followed == null ? "" : `<div class="an-hd-btn"><button class="btn ${a.followed ? "secondary" : ""} small" id="an_follow" aria-pressed="${esc(a.followed)}">${a.followed ? `${shIcon("check")} Suivie` : `${shIcon("plus")} Suivre`}</button>
       <button class="icon-btn" id="an_ref" title="Actualiser l'analyse" aria-label="Actualiser l'analyse">${shIcon("sync")}</button></div>`}</div>`;
   lvSay($("#an_hd [data-lvs]"));
   lvSoon();

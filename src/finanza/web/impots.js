@@ -18,7 +18,7 @@ async function imRender(app, r) {
 
 /* --- Calendrier --- */
 function imRow(x) {
-  return `<li class="${x.done ? "ok" : ""}"><button type="button" class="ou-ck" data-k2="${esc(x.key)}" data-on="${x.done ? "" : "1"}" aria-pressed="${x.done}" aria-label="${x.done ? "Marquer à faire" : "Marquer fait"} : ${esc(x.text)}">${shIcon("check")}</button>
+  return `<li class="${x.done ? "ok" : ""}"><button type="button" class="ou-ck" data-k2="${esc(x.key)}" data-on="${x.done ? "" : "1"}" aria-pressed="${esc(x.done)}" aria-label="${x.done ? "Marquer à faire" : "Marquer fait"} : ${esc(x.text)}">${shIcon("check")}</button>
     <span class="t">${esc(x.text)}<small>${ouDay(x.date)}${x.estimated ? " (date estimée)" : ""}${x.note ? ` · ${esc(x.note)}` : ""}</small></span>
     <span class="r"><span class="${x.days < 0 ? "neg" : x.days <= 14 ? "mid" : "muted"} small">${ouIn(x.days)}</span>${x.custom ? `<button class="icon-btn" type="button" data-rm="${esc(x.key)}" aria-label="Supprimer">${shIcon("trash")}</button>` : ""}</span></li>`;
 }
@@ -46,7 +46,7 @@ async function imReport(pane, data) {
   const d = r.dividends, money = (v, o = {}) => cdMoney(v, { ...o }), any = r.sales.length || d.gross || d.interest || d.withheld;
   const sale = (x) => `<li><span class="t">${esc(x.name)}<small>${ouDay(x.date)}${x.qty ? ` · ${imQty(x.qty)}` : ""}</small><small>Vendu ${money(x.proceeds)}, acheté ${money(x.cost)}</small>
       ${x.missing ? `<small class="mid">Achat inconnu pour ${imQty(x.missing)} : indique le prix de revient de la vente.</small>` : ""}
-      ${x.missing || x.fixed ? `<form class="im-cost" data-cost="${esc(x.id)}" autocomplete="off"><input inputmode="decimal" aria-label="Prix de revient" placeholder="Prix de revient" value="${x.fixed ? x.cost : ""}"><button class="btn secondary small" type="submit">Enregistrer</button></form>` : ""}</span>
+      ${x.missing || x.fixed ? `<form class="im-cost" data-cost="${esc(x.id)}" autocomplete="off"><input inputmode="decimal" aria-label="Prix de revient" placeholder="Prix de revient" value="${x.fixed ? esc(x.cost) : ""}"><button class="btn secondary small" type="submit">Enregistrer</button></form>` : ""}</span>
     <span class="r"><b class="${x.gain < 0 ? "neg" : "pos"}">${cdMoney(x.gain, { sign: true })}</b>${x.hand ? `<button class="icon-btn" type="button" data-del="${esc(x.id)}" aria-label="Supprimer">${shIcon("trash")}</button>` : ""}</span></li>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">
     <section class="card" data-k="im-year" data-w="12"><div class="card-h"><h2>Revenus ${r.year}</h2>${r.years.length > 1 ? `<select class="bu-sel" id="im_y" aria-label="Année">${r.years.map((y) => `<option ${y === r.year ? "selected" : ""}>${y}</option>`).join("")}</select>` : ""}</div>
@@ -66,7 +66,7 @@ async function imReport(pane, data) {
       ${d.by.length || d.hand.length ? `<ul class="list">${d.by.map((x) => `<li><span class="t">${esc(imLand(x.code))}<small>Retenue ${money(x.withheld)}</small></span><b class="r">${money(x.gross)}</b></li>`).join("")}
         ${d.hand.map((x) => `<li><span class="t">${esc(x.name)}<small>${ouDay(x.date)}</small></span><span class="r"><b>${money(x.amount)}</b><button class="icon-btn" type="button" data-del="${esc(x.id)}" aria-label="Supprimer">${shIcon("trash")}</button></span></li>`).join("")}</ul>` : ""}</section>
     ${r.carry === 0 && !r.notes.length && !r.since ? "" : `<section class="card" data-k="im-more" data-w="12">
-      ${r.carry === 0 ? "" : `<form class="cd-form im-loss" id="im_loss" autocomplete="off"><label>Moins-values des années passées à reporter<span class="pj-in"><input name="v" inputmode="decimal" value="${r.prior || ""}" placeholder="0"><em>${esc(cdSym())}</em></span></label><button class="btn secondary" type="submit">Enregistrer</button></form>`}
+      ${r.carry === 0 ? "" : `<form class="cd-form im-loss" id="im_loss" autocomplete="off"><label>Moins-values des années passées à reporter<span class="pj-in"><input name="v" inputmode="decimal" value="${esc(r.prior || "")}" placeholder="0"><em>${esc(cdSym())}</em></span></label><button class="btn secondary" type="submit">Enregistrer</button></form>`}
       ${r.notes.length ? `<ul class="im-notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       ${r.since ? `<p class="muted small"><span>Opérations du courtier connues depuis le ${ouDay(r.since)}.</span>${any ? " <span>Une estimation, à vérifier avant de déclarer.</span>" : ""}</p>` : any ? `<p class="muted small">Une estimation, à vérifier avant de déclarer.</p>` : ""}</section>`}
   </div>`;

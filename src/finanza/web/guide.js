@@ -42,10 +42,10 @@ function gdRail() {
   const s = GD.st;
   return `<div class="gd-rail">
     <div class="gd-brand"><span class="mark">${shIcon("mark")}</span><b>Mise en route</b></div>
-    <div class="gd-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${s.total}" aria-valuenow="${s.done}" aria-label="Progression">
+    <div class="gd-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(s.total)}" aria-valuenow="${esc(s.done)}" aria-label="Progression">
       <i style="width:${Math.round((s.done / s.total) * 100)}%"></i></div>
     <p class="gd-count">${s.done} sur ${s.total} étapes terminées</p>
-    <ol class="gd-steps">${s.steps.map((x, i) => `<li><button type="button" data-gd-go="${x.id}" class="${x.state}" ${x.id === GD.cur ? 'aria-current="step"' : ""}>
+    <ol class="gd-steps">${s.steps.map((x, i) => `<li><button type="button" data-gd-go="${esc(x.id)}" class="${esc(x.state)}" ${x.id === GD.cur ? 'aria-current="step"' : ""}>
       <span class="gd-dot">${x.state === "done" ? shIcon("check") : i + 1}</span>
       <span class="gd-st"><b>${esc(x.title)}</b><small>${x.state === "done" ? `Fait le ${gdWhen(x.at)}` : x.state === "skipped" ? "Passée" : esc(x.desc)}</small></span>
     </button></li>`).join("")}</ol></div>`;
@@ -132,7 +132,7 @@ const GD_STEPS = {
         <p class="gd-lead">Comment t'appeler, ton pays (taux d'épargne et fiscalité appliqués aux calculs) et ta monnaie.</p>
         <form class="gd-form" id="gd_pf" autocomplete="off">
           <label for="gd_n">Prénom</label><input id="gd_n" maxlength="30" value="${esc(pr.name)}" placeholder="Ton prénom">
-          <label for="gd_p">Pays</label><select id="gd_p">${pays.map((c) => `<option value="${c.code}" ${c.code === pr.country ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+          <label for="gd_p">Pays</label><select id="gd_p">${pays.map((c) => `<option value="${esc(c.code)}" ${c.code === pr.country ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
           <label for="gd_c">Devise</label><select id="gd_c">${GD_CURRENCIES.map(([c, n]) => `<option value="${c}" ${c === pr.currency ? "selected" : ""}>${n} (${c})</option>`).join("")}
             ${known ? "" : `<option value="${esc(pr.currency)}" selected>${esc(pr.currency)}</option>`}</select>
         </form>`;
@@ -236,7 +236,7 @@ async function setGuide(pane) {
       <div class="gd-prog" aria-hidden="true"><i style="width:${Math.round((s.done / s.total) * 100)}%"></i></div>
       <ul class="list gd-list">${s.steps.map((x, i) => `<li><span class="gd-n">${i + 1}</span>
         <span class="t">${esc(x.title)}<small>${esc(x.desc)}</small></span>
-        <span class="r">${chip(x)}<button class="btn secondary small" type="button" data-gs="${x.id}">${x.state === "done" ? "Revoir" : "Ouvrir"}</button></span></li>`).join("")}</ul>
+        <span class="r">${chip(x)}<button class="btn secondary small" type="button" data-gs="${esc(x.id)}">${x.state === "done" ? "Revoir" : "Ouvrir"}</button></span></li>`).join("")}</ul>
       ${s.finished ? "" : `<div class="actions"><button class="btn" type="button" id="gs_go">${s.started ? "Continuer" : "Commencer"}</button>
         ${s.hidden ? `<button class="btn secondary" type="button" id="gs_show">Afficher sur l'accueil</button>` : ""}</div>`}
       ${s.journal.length ? rgMore("Historique", `<ul class="list gd-log">${s.journal.map((j) => `<li><span class="t">${esc(j.step ? `${gdTitle(j.step)} : ${GD_ACTIONS[j.action] || j.action}` : GD_ACTIONS[j.action] || j.action)}</span>

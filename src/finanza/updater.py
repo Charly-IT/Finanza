@@ -49,7 +49,7 @@ def newer(remote: str, local: str = __version__) -> bool:
 
 def _get_json(url: str):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))
+        return json.loads(r.read(20_000_000).decode("utf-8"))
 
 
 def installed() -> bool:

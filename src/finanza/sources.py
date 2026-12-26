@@ -119,6 +119,7 @@ SYMBOL_RE = re.compile(r"[A-Za-z0-9.^=\-]{1,20}")
 COIN_RE = re.compile(r"[a-z0-9\-]{1,60}")
 
 
+MAX_REPLY = 20_000_000              # une réponse plus longue n'est pas lue
 STALE_S = 6 * 3600                  # âge maximal d'une réponse gardée quand le service ne répond plus
 STALE_SLOW_S = 30 * 86400           # le même, pour des chiffres qui changent quelques fois par an (taux de la BCE, inflation)
 REST_S = 60                         # pause d'un service qui ne répond plus
@@ -198,7 +199,20 @@ class Https(urllib.request.HTTPSHandler):
         return self.do_open(_Https, req, context=self._context)
 
 
-urllib.request.install_opener(urllib.request.build_opener(Https()))      # toutes les connexions de Finanza passent par là
+class Renvois(urllib.request.HTTPRedirectHandler):
+    """Un service peut renvoyer vers une autre adresse : en https seulement, et sans les clés ni les jetons si ce n'est plus le même site."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and new.host != req.host:
+            new.headers = {k: v for k, v in new.headers.items() if k.lower() in ("user-agent", "accept")}
+        return new
+
+
+OUVRE = (Https, Renvois)
+urllib.request.install_opener(urllib.request.build_opener(*OUVRE))       # toutes les connexions de Finanza passent par là
 
 
 def _http_json(url: str, body: Optional[dict] = None, text: bool = False):
@@ -207,7 +221,7 @@ def _http_json(url: str, body: Optional[dict] = None, text: bool = False):
                                                           **({"Content-Type": "application/json"} if data else {})})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            raw = r.read(20_000_000).decode("utf-8")
+            raw = r.read(MAX_REPLY).decode("utf-8")
             return raw if text else json.loads(raw)
     except urllib.error.HTTPError as e:
         if e.code == 429:

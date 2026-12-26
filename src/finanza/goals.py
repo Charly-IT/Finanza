@@ -141,14 +141,6 @@ class Goals:
         self.db.kv_set("goals", goals)
         return self.list()
 
-    @atomic
-    def order(self, ids: list[str]) -> list[dict]:
-        goals = self._all()
-        pos = {g: i for i, g in enumerate(ids)}
-        goals.sort(key=lambda g: pos.get(g["id"], 999))
-        self.db.kv_set("goals", goals)
-        return self.list()
-
 
 class Todo:
     """À faire : une liste libre, cochée à la main."""

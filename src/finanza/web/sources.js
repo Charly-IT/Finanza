@@ -36,7 +36,7 @@ async function setSources(pane) {
         <dl class="mc-dl sr-dl"><div><dt>Sert à</dt><dd>${s.gives.map((g) => `<span>${esc(g)}</span>`).join("<br>")}</dd></div><div><dt>Envoyé</dt><dd>${esc(s.sends)}</dd></div>
           ${needs.length ? `<div><dt>Utilise aussi</dt><dd>${esc(needs.join(", "))}</dd></div>` : ""}
           ${s.installed ? `<div><dt>Dernier appel réussi</dt><dd>${srAgo(s.last_ok)}</dd></div>` : ""}<div><dt>Site</dt><dd translate="no">${esc(s.site)}</dd></div></dl></details>
-      <input type="checkbox" role="switch" class="sw" data-sr="${s.id}" aria-label="${esc(s.name)}" ${s.installed ? "checked" : ""}></div></li>`;
+      <input type="checkbox" role="switch" class="sw" data-sr="${esc(s.id)}" aria-label="${esc(s.name)}" ${s.installed ? "checked" : ""}></div></li>`;
   };
   pane.innerHTML = `<section class="card"><p class="muted small">Des services gratuits, sans compte ni clé. Tes montants ne sont jamais envoyés, et une source coupée n'est plus contactée.</p>
     <ul class="rg-l">${SR.list.filter((s) => s.category !== "Blockchain").map(row).join("")}</ul>
@@ -75,7 +75,7 @@ async function srCardData(b, what) {
   if (!SR.list) await srLoad();
   if (!srOn(meta.src)) {
     b.innerHTML = `<div class="cd-empty"><p>Cette carte utilise la source ${esc(srName(meta.src))}.</p>
-      <button class="btn secondary small" type="button" data-inst="${meta.src}">Activer ${esc(srName(meta.src))}</button></div>`;
+      <button class="btn secondary small" type="button" data-inst="${esc(meta.src)}">Activer ${esc(srName(meta.src))}</button></div>`;
     b.querySelector("[data-inst]").addEventListener("click", async (e) => { if (await srInstall(meta.src, e.currentTarget)) render(); });
     return null;
   }
@@ -113,7 +113,7 @@ Object.assign(CD_DRAW, {
     const tone = d.value < 25 ? "neg" : d.value < 45 ? "mid" : d.value <= 55 ? "" : "pos";
     const s = d.series || [], ago = (n) => { const p = s[s.length - 1 - n]; return p ? p.value : "—"; };
     b.innerHTML = `<div class="cd-big" data-pub>${d.value}<small class="muted"> / 100</small></div><p class="cd-sub ${tone}">${esc(d.label)}</p>
-      <div class="sr-gauge" aria-hidden="true"><i style="left:${d.value}%"></i></div>
+      <div class="sr-gauge" aria-hidden="true"><i style="left:${esc(d.value)}%"></i></div>
       <div class="sr-gauge-l muted small"><span>Peur</span><span>Avidité</span></div>
       <div class="dm-facts bo-ago" data-pub>${ouFact("Hier", ago(1))}${ouFact("7 jours", ago(7))}${ouFact("1 mois", ago(30))}</div>`;
   },

@@ -28,12 +28,12 @@ def test_alertes(tmp_path):
                  {"kind": "objectif"}, {"kind": "budget", "pct": 100}):
         assert c.post("/api/alerts", json=body).status_code == 200
     assert c.post("/api/alerts", json={"kind": "cours", "symbol": "X", "dir": "?", "price": 1}).status_code == 422
-    r = c.post("/api/alerts/check").json()
-    assert r["fired"] == 2 and r["unread"] == 2                       # solde ancien + cours (100 > 90) ; l'objectif déjà atteint ne compte pas
+    check = c.app.state.alerts.check
+    assert check() == 2 and c.get("/api/alerts").json()["unread"] == 2                       # solde ancien + cours (100 > 90) ; l'objectif déjà atteint ne compte pas
     assert {t for t, _ in SENT} == {"Soldes à mettre à jour", "CW8.PA : 100,00 EUR"}
-    assert c.post("/api/alerts/check").json()["fired"] == 0          # pas deux fois
+    assert check() == 0                                               # pas deux fois
     g = c.post("/api/goals", json={"name": "Voyage", "target": 10, "saved": 20}).json()
-    assert c.post("/api/alerts/check").json()["fired"] == 1
+    assert check() == 1
     assert c.put("/api/alerts", json={"seen": True}).json()["unread"] == 0
     rid = c.get("/api/alerts").json()["rules"][0]["id"]
     assert len(c.delete(f"/api/alerts/{rid}").json()["rules"]) == 8

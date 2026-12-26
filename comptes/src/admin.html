@@ -24,7 +24,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 <div class="outils"><input id="q" type="search" placeholder="Pseudo ou e-mail" aria-label="Chercher un utilisateur"><select id="tri" aria-label="Trier"><option value="recent">Derniers inscrits</option><option value="vu">Dernière activité</option><option value="pseudo">Pseudo</option></select></div>
 <section class="card"><table><thead><tr><th>Utilisateur</th><th>Pays</th><th>Langue</th><th>Version</th><th>Inscription</th><th>Activité</th><th></th></tr></thead><tbody id="liste"></tbody></table><p class="mut" id="vide" hidden></p></section>
 <div class="pages"><button id="av">Précédent</button><span class="mut sm" id="np"></span><button id="ap">Suivant</button></div>
-<p class="mut sm" id="don"></p></main>
+<p class="mut sm" id="don"></p><p class="mut sm" id="ref"></p></main>
 <dialog id="dl"><h2 id="dt"></h2><p id="dm"></p><p><code id="dc"></code></p><div class="act"><button id="dn">Annuler</button><button id="do" class="p"></button></div></dialog>
 <dialog id="dp"><h2>Changer mon mot de passe</h2><form id="fp"><label>Mot de passe actuel<input name="a" type="password" autocomplete="current-password" required></label>
 <label>Nouveau mot de passe<input name="n" type="password" autocomplete="new-password" minlength="12" required></label><label>Encore une fois<input name="n2" type="password" autocomplete="new-password" required></label>
@@ -57,6 +57,7 @@ $("kpi").replaceChildren(...[["Comptes",c.total],["Actifs sur 7 jours",c.actifs7
 lignes($("pays"),d.pays,pays);lignes($("vers"),d.versions,(v)=>v==="?"?"Inconnue":v);
 $("liste").replaceChildren(...d.comptes.map(ligne));$("vide").hidden=d.comptes.length>0;$("vide").textContent=$("q").value?"Aucun utilisateur trouvé.":"Aucun compte pour l'instant.";
 const o=d.donnees||{n:0,octets:0};$("don").textContent=`Seuls ceux qui ont créé un compte apparaissent ici. Leurs données sont chiffrées sur leur appareil : personne ne peut les lire ici. ${o.n?`${o.n.toLocaleString("fr-FR")} paquet${o.n>1?"s":""} chiffré${o.n>1?"s":""}, ${(o.octets/1e6).toLocaleString("fr-FR",{maximumFractionDigits:1})} Mo sur 500.`:""}`;
+const r=d.securite||{refus:0,blocages:0};$("ref").textContent=`Connexions refusées sur 7 jours : ${r.refus.toLocaleString("fr-FR")}${r.blocages?`, dont ${r.blocages.toLocaleString("fr-FR")} blocage${r.blocages>1?"s":""} après trop d'essais`:""}.`;
 const nb=Math.max(1,Math.ceil(d.trouves/50));$("np").textContent=`Page ${page+1} sur ${nb}`;$("av").disabled=page===0;$("ap").disabled=page+1>=nb}
 function ligne(u){const tr=el("tr"),a=el("td");a.append(el("span",u.pseudo,"n"));if(u.statut==="suspendu")a.append(el("small","Suspendu","susp"));if(u.email)a.append(el("small",u.email));
 const td=(l,x)=>{const t=el("td",x);t.dataset.l=l;return t},b=el("td"),z=el("div",null,"act"),bt=(t,f,c)=>{const x=el("button",t,c);x.addEventListener("click",f);z.append(x)};

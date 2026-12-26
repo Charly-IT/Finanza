@@ -66,7 +66,7 @@ async function boPlan(pane, data) {
   const r = d.reserve, acts = d.orders.length, row = (k, v) => `<div class="an-f"><span>${k}</span><b>${v}</b></div>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">
     <section class="card" data-k="bo-acheter" data-w="8"><div class="card-h"><h2>${d.month ? esc(ouMonth(d.month)) : "Ce mois-ci"}</h2><span class="spacer"></span><span class="pill cy-${BO_MOOD[m.level] || "mid"}">${esc(m.label)}</span></div>
-      <form class="cd-form bo-f" id="bo_af" autocomplete="off"><label>À investir<input name="m" data-money inputmode="decimal" value="${d.deposit ? String(d.deposit).replace(".", ",") : ""}" placeholder="300"></label><button class="btn secondary" type="submit">Calculer</button></form>
+      <form class="cd-form bo-f" id="bo_af" autocomplete="off"><label>À investir<input name="m" data-money inputmode="decimal" value="${d.deposit ? esc(String(d.deposit).replace(".", ",")) : ""}" placeholder="300"></label><button class="btn secondary" type="submit">Calculer</button></form>
       ${acts ? `<ul class="list cy-l bo-o">${d.orders.map((o) => boOrder(o, d.names)).join("")}</ul>
         <div class="dm-facts">${ouFact("Total avec frais", cdMoney(d.total))}${ouFact("Reste en espèces", cdMoney(d.cash_after))}</div>` : `<p class="empty">${d.deposit ? "Ce montant ne suffit pas encore pour un achat : il attend en espèces." : "Indique le montant que tu veux placer ce mois-ci."}</p>`}
       ${r ? `<p class="muted small">${r.whole ? `${esc(r.name)} : il manque ${cdMoney(r.missing)} pour une action entière.` : `${esc(r.name)} : il manque ${cdMoney(r.missing)} pour que les frais restent raisonnables.`}</p>` : ""}
@@ -78,9 +78,9 @@ async function boPlan(pane, data) {
       <div class="an-figs bo-figs">${now == null ? "" : row("Part de l'ETF aujourd'hui", `${anNum(now, 0)} %`)}${d.deposit ? `${row("Ce mois-ci vers l'ETF", cdMoney(d.to_core))}${row("Ce mois-ci vers une action", cdMoney(d.to_sat))}
         ${d.transfers.main ? row(`À virer sur ${esc(d.names[d.main])}`, cdMoney(d.transfers.main)) : ""}${d.transfers.cto ? row(`À virer sur ${esc(d.names.cto)}`, cdMoney(d.transfers.cto)) : ""}` : ""}</div>
       <details class="bo-set"><summary>Réglages</summary><form class="cd-form" id="bo_sf" autocomplete="off">
-        <label class="ou-pick">ETF<input name="core" value="${esc(s.core_name || s.core)}" data-sym="${esc(s.core)}" required></label><label class="bo-w">Part de l'ETF (%)<input name="pct" inputmode="decimal" value="${String(s.core_pct).replace(".", ",")}" required></label>
-        ${d.has.pea ? `<label>Frais du PEA (%)<input name="pp" inputmode="decimal" value="${String(f.pea_pct).replace(".", ",")}"></label><label>Minimum par ordre<input name="pm" data-money inputmode="decimal" value="${String(f.pea_min).replace(".", ",")}"></label>` : ""}
-        <label>Frais compte-titres (%)<input name="cp" inputmode="decimal" value="${String(f.cto_pct).replace(".", ",")}"></label><label>Minimum par ordre<input name="cm" data-money inputmode="decimal" value="${String(f.cto_min).replace(".", ",")}"></label>
+        <label class="ou-pick">ETF<input name="core" value="${esc(s.core_name || s.core)}" data-sym="${esc(s.core)}" required></label><label class="bo-w">Part de l'ETF (%)<input name="pct" inputmode="decimal" value="${esc(String(s.core_pct).replace(".", ","))}" required></label>
+        ${d.has.pea ? `<label>Frais du PEA (%)<input name="pp" inputmode="decimal" value="${esc(String(f.pea_pct).replace(".", ","))}"></label><label>Minimum par ordre<input name="pm" data-money inputmode="decimal" value="${esc(String(f.pea_min).replace(".", ","))}"></label>` : ""}
+        <label>Frais compte-titres (%)<input name="cp" inputmode="decimal" value="${esc(String(f.cto_pct).replace(".", ","))}"></label><label>Minimum par ordre<input name="cm" data-money inputmode="decimal" value="${esc(String(f.cto_min).replace(".", ","))}"></label>
         <label class="bo-ck"><input type="checkbox" name="fr" ${f.cto_fractions ? "checked" : ""}>Fractions d'action possibles</label><button class="btn secondary" type="submit">Enregistrer</button></form></details></section>
     ${d.waits.length ? `<section class="card" data-k="bo-attendre" data-w="12"><div class="card-h"><h2>Pas ce mois-ci</h2><a class="more" href="#/analyse/idees">Idées</a></div><ul class="list cy-l">${d.waits.map((w) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(w.ticker)}">${lgIcon("stock", w.ticker, w.name)}
       <span class="t">${esc(w.name)}<small>${ouTxt(w.why)}</small>${w.detail ? `<small translate="no">${esc(w.detail)}</small>` : ""}</span><span class="r"></span></a></li>`).join("")}</ul></section>` : ""}</div>`;
@@ -103,9 +103,9 @@ async function boFear(b) {
   const d = await api("/marches/peur"), row = (k, v) => ouFact(k, v == null ? "—" : v);
   if (!b.isConnected) return;
   b.innerHTML = `<div class="cd-big" data-pub>${d.value}<small class="muted"> / 100</small></div><p class="cd-sub ${BO_FEAR(d.value)}">${esc(d.label)}</p>
-    <div class="sr-gauge" aria-hidden="true"><i style="left:${d.value}%"></i></div><div class="sr-gauge-l muted small"><span>Peur</span><span>Avidité</span></div>
+    <div class="sr-gauge" aria-hidden="true"><i style="left:${esc(d.value)}%"></i></div><div class="sr-gauge-l muted small"><span>Peur</span><span>Avidité</span></div>
     <div class="dm-facts bo-ago" data-pub>${row("Hier", d.day)}${row("7 jours", d.week)}${row("1 mois", d.month)}${row("1 an", d.year)}</div>
-    <details class="bo-set"${window.innerWidth > 1100 && !b.closest(".cd-card") ? " open" : ""}><summary>Détail</summary><ul class="cy-bars bo-parts">${d.parts.map((p) => `<li><span>${esc(p.name)}</span><span class="cy-tr"><i style="width:${p.value}%"></i></span><b>${p.value}</b></li>`).join("")}</ul>
+    <details class="bo-set"${window.innerWidth > 1100 && !b.closest(".cd-card") ? " open" : ""}><summary>Détail</summary><ul class="cy-bars bo-parts">${d.parts.map((p) => `<li><span>${esc(p.name)}</span><span class="cy-tr"><i style="width:${esc(p.value)}%"></i></span><b>${p.value}</b></li>`).join("")}</ul>
       <p class="muted small">Calculé par Finanza d'après la bourse américaine, chaque mesure étant située dans ses douze derniers mois.</p></details>`;
 }
 /* Crypto : la jauge du tableau de bord, puis le dernier mois jour par jour */
@@ -171,7 +171,7 @@ function boDayBox(d, open) {
 async function boAgenda(b) {
   const d = await api(`/marches/agenda${BO.week ? `?semaine=${BO.week}` : ""}`), wide = window.innerWidth > 1100, today = cdToday();
   if (!b.isConnected) return;
-  const go = (k, l, ic) => `<button class="icon-btn" type="button" data-week="${d[k]}" title="${l}" aria-label="${l}">${shIcon(ic)}</button>`;
+  const go = (k, l, ic) => `<button class="icon-btn" type="button" data-week="${esc(d[k])}" title="${l}" aria-label="${l}">${shIcon(ic)}</button>`;
   b.innerHTML = `<div class="bo-nav">${go("prev", "Semaine précédente", "back")}<b>Semaine du ${ouDay(d.week)}</b>${go("next", "Semaine suivante", "next")}${d.current ? "" : `<button class="btn secondary small" type="button" data-week="">Cette semaine</button>`}</div>
     <div class="bo-week">${d.days.map((x) => boDayBox(x, wide || !d.current || x.date >= today)).join("")}</div>`;
   b.querySelectorAll("[data-week]").forEach((x) => x.addEventListener("click", async () => {

@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $code = (Select-String -Path (Join-Path (Split-Path -Parent $PSScriptRoot) "src\finanza\__init__.py") -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
 if (-not $Version) { $Version = $code }
 if ($Version -ne $code) { throw "Version demandée $Version, mais le code est en $code." }
-$PyVer = "3.12.10"                      # Python embarqué (version officielle « embeddable » de python.org)
+$PyVer = "3.14.11"                      # Python embarqué (version officielle « embeddable » de python.org) : une branche qui reçoit encore ses correctifs
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root "build"
 $py = Join-Path $build "moteur"            # tout ce qui fait tourner Finanza, rangé dans un seul dossier
@@ -17,8 +17,14 @@ New-Item -ItemType Directory -Force $py, (Join-Path $build "app") | Out-Null
 # 1. Python embarqué
 $zip = Join-Path $build "python-embed.zip"
 Invoke-WebRequest "https://www.python.org/ftp/python/$PyVer/python-$PyVer-embed-amd64.zip" -OutFile $zip -UseBasicParsing
+$dll = "python$($PyVer.Split(".")[0..1] -join '').dll"
 Expand-Archive $zip -DestinationPath $py
 Remove-Item $zip
+# Le Python reçu est bien celui de la Python Software Foundation : signature vérifiée par Windows
+foreach ($f in "pythonw.exe", $dll) {
+  $s = Get-AuthenticodeSignature (Join-Path $py $f)
+  if ($s.Status -ne "Valid" -or $s.SignerCertificate.Subject -notmatch "O=Python Software Foundation") { throw "$f n'est pas signé par la Python Software Foundation." }
+}
 $tag = ($PyVer.Split(".")[0..1] -join "")
 $pth = "python$tag.zip`r`n.`r`napp`r`nLib\site-packages`r`n"
 Set-Content -Path (Join-Path $py "python$tag._pth") -Encoding ascii -Value ($pth + "import site`r`n")   # lit sitecustomize.py

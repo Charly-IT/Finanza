@@ -251,7 +251,7 @@ class Crypto:
     def watched(self) -> list[str]:
         """Cryptos suivies : celles détenues, puis celles ajoutées à la main."""
         mine = [r["id"] for r in self.wallet()["rows"]]
-        return list(dict.fromkeys(mine + (self.db.kv_get(WATCH, None) or [])))
+        return list(dict.fromkeys(mine + [c for c in self.db.kv_get(WATCH, None) or [] if isinstance(c, str)]))
 
     @atomic
     def watch(self, cid: str, on: bool) -> list[str]:

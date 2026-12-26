@@ -7,7 +7,7 @@ const EX_CUR = { AU: "AUD", BR: "BRL", CA: "CAD", CH: "CHF", CI: "XOF", CN: "CNY
 const exMoney = (v, cur) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v || 0).replace("-", "−");
 const exHK = () => (/^(de|nl)/.test(I18N_LOCALE) ? "Hongkong" : "Hong Kong");                     // le navigateur écrit « R.A.S. chinoise de Hong Kong »
 const exLand = (c, name = "") => { let n = c; try { n = c === "HK" ? exHK() : new Intl.DisplayNames(I18N_LOCALE, { type: "region" }).of(c) || c; } catch { /* code affiché */ } return name && n.toLowerCase().includes(name.toLowerCase()) ? "" : n; };
-const exNum = (v) => (v ? String(v).replace(".", ",") : "");
+const exNum = (v) => (v ? esc(String(v).replace(".", ",")) : "");
 
 async function exRender(app) {
   ouTitle("Expatriation");
@@ -21,7 +21,7 @@ function exDraw(app, s) {
   app.innerHTML = `<div class="topline"><h1>Expatriation</h1><span class="spacer"></span>${ouAct("ex_new", "Ajouter une destination")}</div>
     <div id="ex_add"></div>
     <div class="dash" id="ou_grid"><section class="card" data-k="ex-top" data-w="12"><div class="pj-kpis ex-k">
-        <div><small>Départ prévu</small><input type="month" id="ex_date" min="${s.first}" value="${s.date || ""}" aria-label="Mois du départ"><span class="muted small">${s.date ? wait : "Choisis le mois du départ"}</span></div>
+        <div><small>Départ prévu</small><input type="month" id="ex_date" min="${esc(s.first)}" value="${esc(s.date || "")}" aria-label="Mois du départ"><span class="muted small">${s.date ? wait : "Choisis le mois du départ"}</span></div>
         ${s.ready == null ? "" : `<div><small>Épargne prévue au départ</small><b class="cd-big">${cdMoney(s.ready, { dec: 0 })}</b><a class="small" href="#/projection">Voir la projection</a></div>`}
         ${s.best ? `<div><small>Là où tu épargnerais le plus</small><b class="cd-big" translate="no">${esc(s.best.name)}</b><span class="small pos">${cdMoney(s.best.save, { dec: 0 })} par mois</span></div>` : ""}</div></section>
       ${s.items.map((d) => exCard(d, s)).join("") || `<section class="card" data-k="ex-none" data-w="12"><div class="cd-empty"><p>Ajoute une destination : Finanza calcule le salaire net, ce qu'il te resterait chaque mois et la somme à avoir avant de partir.</p></div></section>`}</div>`;
@@ -38,11 +38,11 @@ const exCard = (d, s) => {
   const eur = (k) => (h ? cdMoney(h[k], { dec: 0 }) : loc(d[k])), two = (k) => `${eur(k)}${local ? `<small>${loc(d[k])}</small>` : ""}`;
   const li = (n, v) => `<li><span class="t">${esc(n)}</span><span class="r">${loc(v)}</span></li>`;
   const w = s.items.length === 1 ? 12 : s.items.length === 2 || s.items.length === 4 ? 6 : 4;
-  return `<section class="card ex-c" data-k="ex-${d.id}" data-w="${w}"><div class="card-h"><h2><span translate="no">${esc(d.name)}</span>${d.country && exLand(d.country, d.name) ? `<small>${esc(exLand(d.country))}</small>` : ""}</h2><button class="btn secondary small" type="button" data-ed="${d.id}">Modifier</button></div>
+  return `<section class="card ex-c" data-k="ex-${esc(d.id)}" data-w="${w}"><div class="card-h"><h2><span translate="no">${esc(d.name)}</span>${d.country && exLand(d.country, d.name) ? `<small>${esc(exLand(d.country))}</small>` : ""}</h2><button class="btn secondary small" type="button" data-ed="${esc(d.id)}">Modifier</button></div>
     ${d.gross ? `<div class="ou-row"><b class="cd-big">${eur("net")}</b><span class="muted small">net par mois${local ? ` · ${loc(d.net)}` : ""}</span></div>` : `<p class="muted small">Ajoute le salaire brut pour savoir ce qu'il te resterait.</p>`}
     <div class="dm-facts">${ouFact("Dépenses", two("spend"))}${d.save == null ? "" : ouFact(`Épargne${d.save_pct > 0 ? ` · ${d.save_pct} %` : ""}`, two("save"), d.save >= 0 ? "pos" : "neg")}${ouFact("Installation", two("install"))}${ouFact("Loyer", two("rent"))}</div>
     <ul class="list ex-l"><li><span class="t">Pour partir tranquille<small>Installation et ${s.calm} mois de dépenses</small></span><b class="r">${eur("calm")}</b></li>
-      ${d.ready ? `<li class="ex-b"><div class="bu-bar"><i class="${d.ready.ok ? "done" : ""}" style="width:${d.ready.pct}%"></i></div><small class="${d.ready.ok ? "pos" : "muted"}">${d.ready.ok ? "Couvert par ton épargne prévue" : `Il manquerait ${cdMoney(d.ready.missing, { dec: 0 })}`}</small></li>` : ""}
+      ${d.ready ? `<li class="ex-b"><div class="bu-bar"><i class="${d.ready.ok ? "done" : ""}" style="width:${esc(d.ready.pct)}%"></i></div><small class="${d.ready.ok ? "pos" : "muted"}">${d.ready.ok ? "Couvert par ton épargne prévue" : `Il manquerait ${cdMoney(d.ready.missing, { dec: 0 })}`}</small></li>` : ""}
       <li><span class="t">Avec un contrat signé<small>Installation et un mois de dépenses</small></span><b class="r">${eur("least")}</b></li></ul>
     <details class="rg-more ex-d"><summary><span class="t">Détail</span></summary><div>
       <h3 class="cd-h3">Dépenses par mois</h3><ul class="list">${d.rent ? li("Loyer", d.rent) : ""}${d.costs.map((c) => li(c.name, c.amount)).join("")}</ul>

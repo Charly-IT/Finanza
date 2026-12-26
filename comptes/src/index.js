@@ -19,7 +19,8 @@ const alea = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 function egal(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
-const SECU = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY", "Strict-Transport-Security": "max-age=31536000" };
+const SECU = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY", "Strict-Transport-Security": "max-age=31536000",
+  "Cross-Origin-Resource-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin", "Permissions-Policy": "camera=(), geolocation=(), microphone=(), payment=()" };
 const json = (o, statut = 200, h = {}) => new Response(JSON.stringify(o), { status: statut, headers: { "Content-Type": "application/json; charset=utf-8", ...SECU, ...h } });
 const txt = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 function page(html, env) {
@@ -28,9 +29,20 @@ function page(html, env) {
     "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${n}'; style-src 'nonce-${n}'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` } });
 }
 
+/* Lit le corps sans jamais dépasser la limite, que sa taille soit annoncée ou non. */
+async function texte(req, max, msg) {
+  const l = req.headers.get("Content-Length"), r = l === null && req.body ? req.body.getReader() : null, d = new TextDecoder();
+  if (Number(l || 0) > max) throw new Refus(413, msg);
+  if (!r) return req.text();
+  for (let t = "", n = 0; ;) {
+    const { done, value } = await r.read();
+    if (done) return t + d.decode();
+    if ((n += value.length) > max) { await r.cancel(); throw new Refus(413, msg); }
+    t += d.decode(value, { stream: true });
+  }
+}
 async function corps(req, permis) {
-  const t = await req.text();
-  if (t.length > 2000) throw new Refus(413, "Demande trop longue.");
+  const t = await texte(req, 2000, "Demande trop longue.");
   let o;
   try { o = JSON.parse(t || "{}"); } catch { throw new Refus(400, "Demande illisible."); }
   if (!o || typeof o !== "object" || Array.isArray(o)) throw new Refus(400, "Demande illisible.");
@@ -62,9 +74,20 @@ async function limite(env, k, max, duree) {
   const t = maintenant();
   const r = await env.DB.prepare("INSERT INTO essais (k, n, fin) VALUES (?1, 1, ?2) ON CONFLICT (k) DO UPDATE SET n = CASE WHEN fin < ?3 THEN 1 ELSE n + 1 END, fin = CASE WHEN fin < ?3 THEN ?2 ELSE fin END RETURNING n")
     .bind(k, t + duree, t).first();
+  if (r.n === max + 1) await noter(env, "blocage");
   if (r.n > max) throw new Refus(429, "Trop d'essais. Réessaie plus tard.");
 }
-const ip = async (req, env) => (await sha(`${env.SECRET}:${jour()}:${req.headers.get("CF-Connecting-IP") || "local"}`)).slice(0, 24);
+/* Une réussite rend son propre essai, jamais ceux qui ont échoué avant : un compte à soi ne remet pas le compteur à zéro pour deviner celui d'un autre. */
+const rendre = (env, ...k) => env.DB.batch(k.map((x) => env.DB.prepare("UPDATE essais SET n = max(0, n - 1) WHERE k = ?").bind(x)));
+/* Trace des refus : combien par jour, sans dire qui ni d'où. */
+const noter = (env, quoi) => env.DB.prepare("INSERT INTO essais (k, n, fin) VALUES (?1, 1, ?2) ON CONFLICT (k) DO UPDATE SET n = n + 1").bind(`vu:${quoi}:${jour()}`, maintenant() + 30 * JOUR).run();
+/* En IPv6, un abonné dispose de milliards d'adresses : c'est son réseau qui compte. */
+function reseau(a) {
+  if (!a.includes(":")) return a;
+  const [g, d] = a.split("::").map((x) => x.split(":").filter(Boolean));
+  return (d ? [...g, ...Array(Math.max(0, 8 - g.length - d.length)).fill("0"), ...d] : g).slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "").toLowerCase()).join(":");
+}
+const ip = async (req, env) => (await sha(`${env.SECRET}:${jour()}:${reseau(req.headers.get("CF-Connecting-IP") || "local")}`)).slice(0, 24);
 
 async function ouvrir(env, compte, genre) {
   const jeton = alea();
@@ -90,7 +113,7 @@ async function verifier(env, req, o) {
   const h = await sha(`${c ? c.sel : "-"}:${o.cle}`);
   if (!c || !egal(h, c.hash)) throw new Refus(401, "Pseudo ou mot de passe incorrect.");
   if (c.statut !== "actif") throw new Refus(403, "Ce compte est suspendu.");
-  await env.DB.prepare("DELETE FROM essais WHERE k IN (?, ?)").bind(`ip:${q}`, `ps:${k}`).run();
+  await rendre(env, `ip:${q}`, `ps:${k}`);
   return c;
 }
 /* Nouveau mot de passe : l'ancien est exigé, tous les appareils sont déconnectés, et la clé des données est enfermée par le nouveau. */
@@ -120,7 +143,9 @@ const APP = {
     const o = await corps(req, ["pseudo", "cle", "email", "accord", ...Object.keys(INFOS)]);
     if (o.accord !== "oui") throw new Refus(400, "Accepte d'abord les règles de confidentialité.");
     identite(o); email(o.email); infos(o);                               // tout est vérifié avant de compter l'essai
-    await limite(env, `new:${await ip(req, env)}`, 5, 3600);
+    const q = await ip(req, env);
+    await limite(env, `new:${q}`, 5, 3600);
+    await limite(env, `jour:${q}`, 15, JOUR);
     const id = await creer(env, o, "membre");
     return json({ jeton: await ouvrir(env, id, "app"), compte: vue(await env.DB.prepare("SELECT * FROM comptes WHERE id = ?").bind(id).first()) }, 201);
   },
@@ -131,6 +156,7 @@ const APP = {
   "POST /v1/nouveau-mot-de-passe": async (req, env) => {
     const o = await corps(req, ["pseudo", "cle", "code"]), { k } = identite(o);
     await limite(env, `ip:${await ip(req, env)}`, 10, 900);
+    await limite(env, `code:${k}`, 50, 3600);                             // et par compte, d'où que viennent les essais
     const c = await env.DB.prepare("SELECT * FROM comptes WHERE pseudo_k = ? AND statut = 'actif'").bind(k).first();
     if (!c || !c.reinit || c.reinit_fin < maintenant() || !egal(c.reinit, await sha((o.code || "").trim().toUpperCase()))) throw new Refus(401, "Code incorrect ou expiré.");
     const sel = alea(16);
@@ -191,10 +217,8 @@ const APP = {
   "PUT /v1/donnees": async (req, env) => {
     const c = await lire(env, porteur(req), "app"), v = parseInt(req.headers.get("X-Version") || "", 10);
     if (!Number.isInteger(v) || v < 0) throw new Refus(400, "Demande invalide.");
-    if (Number(req.headers.get("Content-Length") || 0) > PAQUET_MAX) throw new Refus(413, "Tes données sont trop grosses pour être gardées en ligne.");
     await limite(env, `don:${c.id}`, 60, 3600);
-    const t = await req.text();
-    if (t.length > PAQUET_MAX) throw new Refus(413, "Tes données sont trop grosses pour être gardées en ligne.");
+    const t = await texte(req, PAQUET_MAX, "Tes données sont trop grosses pour être gardées en ligne.");
     if (t.length < 40 || !PAQUET.test(t.slice(0, 400))) throw new Refus(400, "Demande invalide.");
     const marque = alea(12), q = [env.DB.prepare("UPDATE coffres SET version = version + 1, taille = ?, marque = ?, le = ? WHERE compte = ? AND version = ?").bind(t.length, marque, maintenant(), c.id, v)];
     for (let n = 0; n * MORCEAU < t.length; n++)                          // ne s'écrit que si la ligne ci-dessus a changé
@@ -215,18 +239,19 @@ const APP = {
 
 /* ---------- page admin ---------- */
 const COLS = "id, pseudo, email, role, statut, langue, pays, version, systeme, cree_le, vu_le";
-const TRIS = { recent: "cree_le DESC, pseudo_k", vu: "vu_le DESC, pseudo_k", pseudo: "pseudo_k" };
+const TRIS = new Map([["recent", "cree_le DESC, pseudo_k"], ["vu", "vu_le DESC, pseudo_k"], ["pseudo", "pseudo_k"]]);      // seuls ces trois textes entrent dans une requête
 async function liste(env, u) {
   const q = (u.get("q") || "").trim().toLowerCase().slice(0, 60), p = Math.max(0, Math.min(9999, parseInt(u.get("page")) || 0));
   const filtre = "role <> 'admin' AND (?1 = '' OR instr(pseudo_k, ?1) OR instr(lower(coalesce(email, '')), ?1))", il = (n) => jour(Date.now() - n * JOUR * 1000);
-  const [rows, n, s, pays, vers, place] = await env.DB.batch([
-    env.DB.prepare(`SELECT ${COLS} FROM comptes WHERE ${filtre} ORDER BY ${TRIS[u.get("tri")] || TRIS.recent} LIMIT 50 OFFSET ?2`).bind(q, p * 50),
+  const [rows, n, s, pays, vers, place, refus] = await env.DB.batch([
+    env.DB.prepare(`SELECT ${COLS} FROM comptes WHERE ${filtre} ORDER BY ${TRIS.get(u.get("tri")) || TRIS.get("recent")} LIMIT 50 OFFSET ?2`).bind(q, p * 50),
     env.DB.prepare(`SELECT count(*) n FROM comptes WHERE ${filtre}`).bind(q),
     env.DB.prepare("SELECT count(*) total, coalesce(sum(vu_le >= ?1), 0) actifs7, coalesce(sum(vu_le >= ?2), 0) actifs30, coalesce(sum(cree_le >= ?2), 0) nouveaux30, coalesce(sum(statut = 'suspendu'), 0) suspendus FROM comptes WHERE role <> 'admin'").bind(il(7), il(30)),
     env.DB.prepare("SELECT coalesce(pays, '?') k, count(*) n FROM comptes WHERE role <> 'admin' GROUP BY 1 ORDER BY 2 DESC LIMIT 6"),
     env.DB.prepare("SELECT coalesce(version, '?') k, count(*) n FROM comptes WHERE role <> 'admin' GROUP BY 1 ORDER BY 2 DESC LIMIT 6"),
-    env.DB.prepare("SELECT count(*) n, coalesce(sum(taille), 0) octets FROM coffres WHERE taille > 0")]);      // la place prise, jamais ce qu'il y a dedans
-  return { comptes: rows.results, trouves: n.results[0].n, page: p, chiffres: s.results[0], pays: pays.results, versions: vers.results, donnees: place.results[0] };
+    env.DB.prepare("SELECT count(*) n, coalesce(sum(taille), 0) octets FROM coffres WHERE taille > 0"),        // la place prise, jamais ce qu'il y a dedans
+    env.DB.prepare("SELECT coalesce(sum(CASE WHEN k LIKE 'vu:refus:%' THEN n END), 0) refus, coalesce(sum(CASE WHEN k LIKE 'vu:blocage:%' THEN n END), 0) blocages FROM essais WHERE k LIKE 'vu:%' AND substr(k, -10) >= ?").bind(il(6))]);
+  return { comptes: rows.results, trouves: n.results[0].n, page: p, chiffres: s.results[0], pays: pays.results, versions: vers.results, donnees: place.results[0], securite: refus.results[0] };
 }
 const ADM = {
   "GET /admin/api/etat": async (req, env) => json({ pret: !!(await env.DB.prepare("SELECT 1 FROM comptes WHERE role = 'admin'").first()) }),
@@ -279,9 +304,14 @@ const ADM = {
   },
 };
 
+const LOCAL = /^(127\.0\.0\.1|localhost|\[::1\])$/, PAGES = new Set(["GET /", "GET /confidentialite", "GET /admin"]);
+const SENSIBLES = /^POST \/(v1\/(connexion|nouveau-mot-de-passe|mot-de-passe)|admin\/api\/(premier|connexion|mot-de-passe))$/;
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url), cle = `${req.method} ${u.pathname}`;
+    if (u.protocol !== "https:" && !LOCAL.test(u.hostname))               // rien en clair : les pages passent en https, le reste est refusé
+      return PAGES.has(cle) ? Response.redirect(`https://${u.host}${u.pathname}`, 301) : json({ detail: "Connexion chiffrée obligatoire." }, 403);
     try {
       if (cle === "GET /") return Response.redirect(`${u.origin}/confidentialite`, 302);
       if (cle === "GET /confidentialite") return page(CONF, env);
@@ -292,7 +322,10 @@ export default {
       if (ADM[cle] && req.method !== "GET" && req.headers.get("Origin") !== u.origin) throw new Refus(403, "Demande venue d'un autre site : refusée.");
       return await f(req, env);
     } catch (e) {
-      if (e instanceof Refus) return json({ detail: e.message }, e.statut);
+      if (e instanceof Refus) {
+        if (SENSIBLES.test(cle) && (e.statut === 401 || e.statut === 403)) ctx.waitUntil(noter(env, "refus").catch(() => {}));
+        return json({ detail: e.message }, e.statut);
+      }
       console.error(cle.slice(0, 60), e.name);                            // jamais le contenu de la demande
       return json({ detail: "Le serveur a un problème. Réessaie plus tard." }, 500);
     }

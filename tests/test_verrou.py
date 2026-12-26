@@ -2,6 +2,7 @@
 code remplace l'ancien sans rien effacer). L'appareil est simulé : une vraie clé P-256 et un encodage CBOR minimal."""
 import hashlib
 import json
+import threading
 from itertools import count
 
 import pytest
@@ -157,8 +158,8 @@ def test_face_id_de_l_app_iphone(app, ouvert):
 
 def test_code_oublie(app, ouvert):
     """Sur le PC : Windows Hello confirme, un nouveau code remplace l'ancien, les données et les passkeys restent."""
-    told = []
-    app.state.alerts.notify = lambda t, b: told.append((t, b))
+    told, dit = [], threading.Event()                       # les avis partent à part, pour ne pas faire attendre l'écran
+    app.state.alerts.notify = lambda t, b: (told.append(t), dit.set() if t == "Nouveau code" else None)
     ouvert.put("/api/profile", json={"name": "Zoé"})
     t = tel(app)
     t.post("/api/auth/pin", json={"pin": CODE})
@@ -173,7 +174,7 @@ def test_code_oublie(app, ouvert):
     assert c.post("/api/auth/setup", json={"pin": "111111", "token": token}).status_code == 422      # le jeton sert encore après un code refusé
     assert c.post("/api/auth/setup", json={"pin": NEUF, "token": token}).status_code == 200
     assert c.get("/api/profile").json()["name"] == "Zoé"
-    assert told and told[0][0] == "Nouveau code"
+    assert dit.wait(10) and told.count("Nouveau code") == 1
     assert ouvert.get("/api/profile").status_code == 401 and t.get("/api/profile").status_code == 401     # les autres se reconnectent
     assert pc(app).post("/api/auth/pin", json={"pin": CODE}).status_code == 401
     assert pc(app).post("/api/auth/pin", json={"pin": NEUF}).status_code == 200

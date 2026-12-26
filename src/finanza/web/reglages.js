@@ -24,7 +24,7 @@ const RG_POS = { y: 0, back: false, page: "" };              // « ‹ Réglages
 
 /* Une ligne qui ouvre un écran. v : sa valeur du moment et, s'il faut attirer l'œil, « mid » ou « acc » ; raw : un nom propre, jamais traduit */
 const rgLink = (tab, icon, v = [], raw = false) => `<li><a class="rg-r" href="#/reglages/${tab}">${shIcon(icon)}<span class="t">${RG[tab][0]}</span>
-  <span class="rg-v ${v[1] || ""}" data-rg="${tab}" ${raw ? `translate="no"` : ""}>${esc(v[0] || "")}</span>${shIcon("next")}</a></li>`;
+  <span class="rg-v ${esc(v[1] || "")}" data-rg="${tab}" ${raw ? `translate="no"` : ""}>${esc(v[0] || "")}</span>${shIcon("next")}</a></li>`;
 /* Une ligne à interrupteur : elle se touche sur toute sa largeur */
 const rgSwitch = (attrs, name, on, small = "") => `<label class="rg-r"><span class="t">${name}${small ? `<small>${small}</small>` : ""}</span>
   <input type="checkbox" role="switch" class="sw" ${attrs} ${on ? "checked" : ""}></label>`;
@@ -70,7 +70,7 @@ async function rgHome(pane) {
   const many = (n, one, more) => [n ? `${n} ${n > 1 ? more : one}` : "Aucun"];
   pane.classList.add("rg-home");
   pane.innerHTML = `${g.finished ? "" : `<section class="card rg-gd"><b>Mise en route</b>
-      <span class="gd-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}" aria-label="Progression"><i style="width:${Math.round((g.done / g.total) * 100)}%"></i></span>
+      <span class="gd-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${esc(g.total)}" aria-valuenow="${esc(g.done)}" aria-label="Progression"><i style="width:${Math.round((g.done / g.total) * 100)}%"></i></span>
       <span class="muted small">${g.done} sur ${g.total}</span><button class="btn small" type="button" id="rg_go">${g.done ? "Continuer" : "Commencer"}</button></section>`}
     ${card("Général", [
       field("user", "Prénom", "rg_n", `<input id="rg_n" maxlength="30" value="${esc(p.name)}" placeholder="Ton prénom" autocomplete="off">`),
@@ -78,7 +78,7 @@ async function rgHome(pane) {
       field("coins", "Devise", "rg_c", pick("rg_c", curs, p.currency, true)),
       field("lang", "Langue", "rg_la", pick("rg_la", Object.entries(I18N_NAMES), p.lang, true)),
       `<li><div class="rg-r">${shIcon("palette")}<span class="t">Thème</span><span class="rg-th" role="group" aria-label="Thème">${SH_THEMES.map((t) =>
-        `<button type="button" data-theme-pick="${t.id}" aria-pressed="${t.id === th}" title="${t.name}" aria-label="${t.name}" style="background:${t.sw[0]}"><i style="background:${t.sw[2]}"></i></button>`).join("")}</span></div></li>`,
+        `<button type="button" data-theme-pick="${esc(t.id)}" aria-pressed="${t.id === th}" title="${esc(t.name)}" aria-label="${esc(t.name)}" style="background:${esc(t.sw[0])}"><i style="background:${esc(t.sw[2])}"></i></button>`).join("")}</span></div></li>`,
       `<li class="rg-fd"><div class="rg-r">${shIcon("image")}<span class="t">Photo de fond</span><input type="file" id="rg_fi" accept="image/jpeg,image/png,image/webp" hidden>
         <button type="button" class="btn secondary small" id="rg_fd">${state.fond ? "Changer" : "Choisir"}</button><button type="button" class="icon-btn" id="rg_fx" title="Retirer la photo" aria-label="Retirer la photo" ${state.fond ? "" : "hidden"}>${shIcon("trash")}</button></div></li>`])}
     ${card("Finances", [
@@ -256,8 +256,8 @@ async function setSecurity(pane) {
       ${s.sessions.length ? `<ul class="rg-l">${s.sessions.map((x) => `<li><div class="rg-r">${rgDevice(x.device || x.ua || "")}<span class="t"><span translate="no">${esc(x.device || x.ua || "Appareil")}</span><small>${when(x.active || x.created)}</small></span>
         ${x.current ? `<span class="rg-v">Cet appareil</span>` : `<button class="btn secondary small" type="button" data-ss="${esc(x.id)}">Déconnecter</button>`}</div></li>`).join("")}</ul>`
         : `<p class="muted small">Aucun appareil connecté pour l'instant.</p>`}
-      ${s.log.length ? rgMore("Journal des connexions", `<ul class="list sc-log">${s.log.map((l) => `<li><span class="t">${esc(l.kind)}<small>${when(l.t)} · ${esc(l.device || "")}</small></span>
-        <span class="r ${l.ok ? "pos" : "neg"}">${l.ok ? "réussie" : "refusée"}</span></li>`).join("")}</ul>`) : ""}</section>`;
+      ${s.log.length ? rgMore("Journal des connexions", `<ul class="list sc-log">${s.log.map((l) => `<li><span class="t">${esc(l.kind)}<small>${when(l.t)} · ${esc(l.device || "")}</small>${/site|adresse/.test(l.kind) && l.note ? `<small translate="no">${esc(l.note)}</small>` : ""}</span>
+        <span class="r ${l.ok ? "pos" : "neg"}">${l.ok ? "réussie" : "refusée"}${l.n > 1 ? `<small>${l.n} fois</small>` : ""}</span></li>`).join("")}</ul>`) : ""}</section>`;
   const f = $("#sc_pin"), pk = $("#sc_pk");
   $("#sc_open").addEventListener("click", (e) => { f.hidden = !f.hidden; e.currentTarget.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("#sc_cur").focus(); });
   f.addEventListener("submit", async (e) => {

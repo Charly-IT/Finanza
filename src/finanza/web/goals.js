@@ -14,7 +14,7 @@ function goRow(g, full) {
   return `<div class="go-h"><span class="gd-pi">${shIcon(g.icon || "target")}</span>
       <span class="go-t"><b>${esc(g.name)}</b><small>${g.date ? `pour le ${cdDate(g.date)}` : "sans date"}${g.accounts.length ? "" : " · suivi à la main"}</small></span>
       <span class="go-v"><b>${cdMoney(g.current)}</b><small>sur ${cdMoney(g.target)}</small></span></div>
-    <div class="bu-bar go-bar"><i class="${g.reached ? "done" : ""}" style="width:${g.pct}%"></i>${g.expected != null && !g.reached ? `<em style="left:${Math.min(100, (g.expected / g.target) * 100)}%" title="Progression régulière : ${cdMoney(g.expected)}"></em>` : ""}</div>
+    <div class="bu-bar go-bar"><i class="${g.reached ? "done" : ""}" style="width:${esc(g.pct)}%"></i>${g.expected != null && !g.reached ? `<em style="left:${Math.min(100, (g.expected / g.target) * 100)}%" title="Progression régulière : ${cdMoney(g.expected)}"></em>` : ""}</div>
     <div class="go-f"><span>${goStatus(g)}</span>
       <span class="muted">${g.reached ? "" : g.monthly_needed != null ? `${cdMoney(g.monthly_needed)} / mois pendant ${goMonths(g.months_left)}` : `reste ${cdMoney(g.left)}`}</span></div>
     ${full && g.pace != null && !g.reached ? `<p class="muted small go-pace">Rythme des 3 derniers mois : ${g.pace >= 0 ? "+" : "−"}${cdMoney(Math.abs(g.pace))} / mois${g.eta ? `, arrivée probable le ${cdDate(g.eta)}` : ""}.</p>` : ""}`;
@@ -41,7 +41,7 @@ async function goRender(app) {
   app.innerHTML = `<div class="topline"><h1>Objectifs</h1><span class="spacer"></span>
       <button class="btn" type="button" id="go_new">${shIcon("plus")}<span>Nouvel objectif</span></button></div>
     <div id="go_form"></div>
-    ${list.length ? `<div class="dash go-list">${goSummary(list)}${list.map((g) => `<section class="card go-card" data-k="go-${g.id}" data-w="4" data-id="${g.id}">${goRow(g, true)}
+    ${list.length ? `<div class="dash go-list">${goSummary(list)}${list.map((g) => `<section class="card go-card" data-k="go-${esc(g.id)}" data-w="4" data-id="${esc(g.id)}">${goRow(g, true)}
         <div class="actions"><button class="btn secondary small" type="button" data-edit>Modifier</button>
           <button class="btn secondary small" type="button" data-del>Supprimer</button></div></section>`).join("")}</div>`
       : `<section class="card"><div class="cd-empty"><p>Un objectif, c'est un montant à atteindre (un voyage, un apport, un fonds d'urgence), avec ou sans date.
@@ -52,12 +52,12 @@ async function goRender(app) {
     box.innerHTML = `<section class="card go-edit"><div class="card-h"><h2>${g ? "Modifier l'objectif" : "Nouvel objectif"}</h2></div>
       <form id="go_f" autocomplete="off">
         <div class="cd-form go-f1"><label>Nom<input id="go_n" maxlength="40" value="${esc(cur.name)}" placeholder="Ex. Voyage au Japon" required></label>
-          <label>Montant à atteindre<input id="go_t" inputmode="decimal" value="${cur.target}" placeholder="5 000" required></label>
-          <label>Date (facultatif)<input id="go_d" type="date" value="${cur.date || ""}" min="${cdToday()}"></label></div>
+          <label>Montant à atteindre<input id="go_t" inputmode="decimal" value="${esc(cur.target)}" placeholder="5 000" required></label>
+          <label>Date (facultatif)<input id="go_d" type="date" value="${esc(cur.date || "")}" min="${cdToday()}"></label></div>
         <p class="go-lbl">Icône</p><div class="go-icons">${GO_ICONS.map((i) => `<label><input type="radio" name="go_i" value="${i}" ${i === cur.icon ? "checked" : ""}><span>${shIcon(i)}</span></label>`).join("")}</div>
         <p class="go-lbl">Comptes qui servent à cet objectif</p>
-        ${own.length ? `<div class="go-accs">${own.map((a) => `<label class="chip"><input type="checkbox" value="${a.id}" ${cur.accounts.includes(a.id) ? "checked" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""}
-        <div class="cd-form go-saved" ${cur.accounts.length ? "hidden" : ""}><label>Déjà mis de côté (si aucun compte n'est coché)<input id="go_s" inputmode="decimal" value="${cur.saved || ""}" placeholder="0"></label></div>
+        ${own.length ? `<div class="go-accs">${own.map((a) => `<label class="chip"><input type="checkbox" value="${esc(a.id)}" ${cur.accounts.includes(a.id) ? "checked" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""}
+        <div class="cd-form go-saved" ${cur.accounts.length ? "hidden" : ""}><label>Déjà mis de côté (si aucun compte n'est coché)<input id="go_s" inputmode="decimal" value="${esc(cur.saved || "")}" placeholder="0"></label></div>
         <div class="actions"><button class="btn" type="submit">${g ? "Enregistrer" : "Créer l'objectif"}</button><button class="btn secondary" type="button" id="go_x">Annuler</button></div>
       </form></section>`;
     const sv = box.querySelector(".go-saved");

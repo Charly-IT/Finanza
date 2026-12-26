@@ -37,7 +37,7 @@ async function setAlerts(pane) {
       ${s.log.length > 4 ? rgMore("Voir les précédentes", log(s.log.slice(4))) : ""}</section>` : ""}
     <section class="card"><div class="card-h"><h2>Me prévenir</h2></div><ul class="rg-l">${AL_KINDS.map(one).join("")}</ul></section>
     <section class="card"><div class="card-h"><h2>Cours</h2><button class="btn secondary small" type="button" id="al_new" aria-expanded="false" aria-controls="al_f">${shIcon("plus")}<span>Ajouter</span></button></div>
-      ${px.length ? `<ul class="rg-l">${px.map((r) => `<li data-id="${r.id}"><div class="rg-r">${lgIcon(r.source === "crypto" ? "crypto" : "stock", r.symbol, r.symbol)}<span class="t"><span translate="no">${esc(r.symbol)}</span>
+      ${px.length ? `<ul class="rg-l">${px.map((r) => `<li data-id="${esc(r.id)}"><div class="rg-r">${lgIcon(r.source === "crypto" ? "crypto" : "stock", r.symbol, r.symbol)}<span class="t"><span translate="no">${esc(r.symbol)}</span>
           <small><span>${r.dir === "above" ? "au-dessus de" : "en dessous de"}</span> <span>${alNum(r.price)}</span>${r.last_price != null ? ` · <span>dernier cours ${alNum(r.last_price)}</span>` : ""}</small>${err(r)}</span>
           <button class="icon-btn" type="button" data-del aria-label="Supprimer l'alerte">${shIcon("trash")}</button><input type="checkbox" role="switch" class="sw" data-px aria-label="Activer" ${r.on ? "checked" : ""}></div></li>`).join("")}</ul>` : `<p class="muted small">Une notification quand une action ou une crypto passe le prix de ton choix.</p>`}
       <form class="rg-f al-f" id="al_f" autocomplete="off" hidden>

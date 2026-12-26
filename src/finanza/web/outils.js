@@ -92,9 +92,9 @@ async function ouPay(app, _r, data) {
     <section class="card" data-k="ou-aid" data-w="12" id="ou_aid" hidden></section>
     <section class="card" data-k="ou-auto" data-w="12"><div class="card-h"><h2>Dossier des fiches de paye</h2></div>${ouBox(s)}</section>
     ${s.years.length ? `<section class="card" data-k="ou-years" data-w="12"><div class="card-h"><h2>Par année</h2></div><div class="ou-tw"><table class="ou-tab"><thead><tr><th>Année</th><th>Mois</th><th>Brut</th><th>Impôt retenu</th><th>Net versé</th></tr></thead>
-      <tbody>${s.years.map((y) => `<tr><td>${y.year}</td><td>${y.months}</td><td>${cdMoney(y.gross || null, { dec: 0 })}</td><td>${cdMoney(y.tax || null, { dec: 0 })}</td><td><b>${cdMoney(y.paid, { dec: 0 })}</b></td></tr>`).join("")}</tbody></table></div></section>
+      <tbody>${s.years.map((y) => `<tr><td>${esc(y.year)}</td><td>${y.months}</td><td>${cdMoney(y.gross || null, { dec: 0 })}</td><td>${cdMoney(y.tax || null, { dec: 0 })}</td><td><b>${cdMoney(y.paid, { dec: 0 })}</b></td></tr>`).join("")}</tbody></table></div></section>
     <section class="card" data-k="ou-slips" data-w="12"><div class="card-h"><h2>Fiches</h2><span class="more">${s.slips.length}</span></div><ul class="list ou-sl">${s.slips.map((x) => `<li><span class="t">${esc(ouMonth(x.month))}<small>${x.employer ? `${esc(x.employer)} · ` : ""}${x.gross ? `brut ${cdMoney(x.gross)}` : "brut non noté"}${x.auto ? " · lue toute seule" : ""}</small></span>
-      <span class="r"><b>${cdMoney(x.paid)}</b>${x.pdf ? `<button class="icon-btn" type="button" data-pdf="${x.id}" title="Ouvrir la fiche" aria-label="Ouvrir la fiche">${shIcon("receipt")}</button>` : ""}<button class="icon-btn" type="button" data-e="${x.id}" title="Modifier" aria-label="Modifier">${shIcon("edit")}</button><button class="icon-btn" type="button" data-d="${x.id}" aria-label="Supprimer">${shIcon("trash")}</button></span></li>`).join("")}</ul>
+      <span class="r"><b>${cdMoney(x.paid)}</b>${x.pdf ? `<button class="icon-btn" type="button" data-pdf="${esc(x.id)}" title="Ouvrir la fiche" aria-label="Ouvrir la fiche">${shIcon("receipt")}</button>` : ""}<button class="icon-btn" type="button" data-e="${esc(x.id)}" title="Modifier" aria-label="Modifier">${shIcon("edit")}</button><button class="icon-btn" type="button" data-d="${esc(x.id)}" aria-label="Supprimer">${shIcon("trash")}</button></span></li>`).join("")}</ul>
       <div class="actions"><button class="btn secondary small" type="button" id="ou_man">Saisir à la main</button></div></section>` : ""}</div>`;
   if (s.series.length > 1) fzChart($("#ou_pc"), { points: s.series.map((p) => ({ t: `${p.month}-15T12:00:00`, c: p.paid })), key: "paie", money: true, color: "accent", candles: false, height: 190, fmt: (v) => cdMoney(v, { dec: 0 }) });
   const form = (v, id, from) => new Promise((done) => {
@@ -158,8 +158,8 @@ async function ouPay(app, _r, data) {
 const ouBox = ({ box: b, watch: w }) => `<p class="muted small">Les fiches en PDF que tu y déposes s'ajoutent toutes seules. Finanza ne modifie jamais tes fichiers.</p>
   <div class="ou-box">${shIcon("folder")}<span class="t" title="${esc(b.path)}">${b.path.split(/[\\/]/).filter(Boolean).slice(-3).map((x) => `<span translate="no">${esc(x)}</span>`).join(" › ")}</span>
     ${b.ready ? (ouPay.open ? `<button class="btn secondary small" type="button" id="ou_bo">Ouvrir</button>` : `<button class="btn secondary small w-pc" type="button" id="ou_bc">Copier le chemin</button>`) : `<button class="btn small" type="button" id="ou_bn">Créer le dossier</button>`}</div>
-  ${b.wait.length ? `<h3 class="ou-bh">À vérifier</h3><ul class="list ou-sl">${b.wait.map((x) => `<li><span class="t"><span translate="no">${esc(x.name)}</span><small>${esc(x.why)}</small></span><span class="r">${x.pdf ? `<button class="btn secondary small" type="button" data-look="${x.id}">Vérifier</button>` : ""}
-    <button class="icon-btn" type="button" data-skip="${x.id}" title="Ignorer" aria-label="Ignorer">${shIcon("close")}</button></span></li>`).join("")}</ul>` : ""}
+  ${b.wait.length ? `<h3 class="ou-bh">À vérifier</h3><ul class="list ou-sl">${b.wait.map((x) => `<li><span class="t"><span translate="no">${esc(x.name)}</span><small>${esc(x.why)}</small></span><span class="r">${x.pdf ? `<button class="btn secondary small" type="button" data-look="${esc(x.id)}">Vérifier</button>` : ""}
+    <button class="icon-btn" type="button" data-skip="${esc(x.id)}" title="Ignorer" aria-label="Ignorer">${shIcon("close")}</button></span></li>`).join("")}</ul>` : ""}
   <ul class="rg-l"><li>${rgSwitch('id="ou_pw"', `Lire aussi le dossier ${esc(rgDir(w.folder))}`, w.on, "Les autres fichiers sont ignorés.")}</li></ul>`;
 /* La fiche d'origine, ouverte par-dessus la page */
 function ouPdf(x) {
@@ -213,7 +213,7 @@ TOOLS.paie = { title: "Paie", icon: "brief", render: ouPay };
 const ouAct = (id, label) => `<button class="btn" type="button" id="${id}" aria-label="${label}">${shIcon("plus")}<span class="w-pc">${label}</span><span class="w-tel">Ajouter</span></button>`;
 const ouAgo = (t) => { const h = Math.round((Date.now() / 1000 - t) / 3600); return h < 1 ? "à l'instant" : h < 24 ? `il y a ${h} h` : `il y a ${Math.round(h / 24)} j`; };
 const ouNews = (l) => `<ul class="list ou-news">${l.map((x) => `<li><a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer"><span class="t"><span translate="no">${esc(x.title)}</span><small>${esc(x.source)} · ${ouAgo(x.at)}</small></span>
-    ${x.company ? `<span class="chip">${esc(x.company)}</span>` : ""}${x.tone ? `<span class="ou-dot ${x.tone}" title="${x.tone === "good" ? "Titre plutôt positif" : "Titre plutôt négatif"}"></span>` : ""}</a></li>`).join("")}</ul>`;
+    ${x.company ? `<span class="chip">${esc(x.company)}</span>` : ""}${x.tone ? `<span class="ou-dot ${esc(x.tone)}" title="${x.tone === "good" ? "Titre plutôt positif" : "Titre plutôt négatif"}"></span>` : ""}</a></li>`).join("")}</ul>`;
 const ouNewsTop = (l, n = 12) => ouNews(l.slice(0, n)) + (l.length > n ? `<details class="bo-rest"><summary>${l.length - n} de plus</summary>${ouNews(l.slice(n))}</details>` : "");
 async function ouWatch(app) {
   ouTitle("Veille");
@@ -251,10 +251,10 @@ async function ouDca(app, _r, data) {
   if (!app.isConnected) return;
   const inv = accs.filter((a) => a.group === "placements"), px = (v, c) => anPx(v, c);
   app.innerHTML = `<div class="topline"><h1>Achats réguliers</h1></div><div class="dash" id="ou_grid">
-    ${L.map((p) => `<section class="card" data-k="dca-${p.id}" data-w="6" data-id="${p.id}"><div class="card-h">${lgIcon("stock", p.ticker, p.name)}<h2>${esc(p.name)}</h2>${p.on ? "" : `<span class="pill gd-sk">En pause</span>`}</div>
+    ${L.map((p) => `<section class="card" data-k="dca-${esc(p.id)}" data-w="6" data-id="${esc(p.id)}"><div class="card-h">${lgIcon("stock", p.ticker, p.name)}<h2>${esc(p.name)}</h2>${p.on ? "" : `<span class="pill gd-sk">En pause</span>`}</div>
       <p class="muted small">${px(p.amount, p.currency)} ${esc(p.every_label)}${p.account_name ? ` · ${esc(p.account_name)}` : ""}${p.next ? ` · prochain le ${ouDay(p.next)}` : ""}</p>
       <div class="dm-facts">${ouFact("Investi", px(p.invested, p.currency))}${ouFact("Valeur", px(p.value, p.currency))}${ouFact("Gain", p.gain == null ? "—" : `${px(p.gain, p.currency)}<small>${anPct(p.gain_pct)}</small>`, p.gain >= 0 ? "pos" : "neg")}${ouFact("Prix moyen", px(p.avg, p.currency))}</div>
-      <details class="an-flows"><summary>${p.count} achat${p.count > 1 ? "s" : ""}</summary><ul class="an-fl">${p.buys.map((b) => `<li><span>${ouDay(b.d)} · ${px(b.px, p.currency)}</span><b>${px(b.amount, p.currency)}</b><button class="icon-btn sm" type="button" data-sk="${b.d}" title="Achat non fait" aria-label="Retirer l'achat du ${ouDay(b.d)}">${shIcon("trash")}</button></li>`).join("")}</ul></details>
+      <details class="an-flows"><summary>${p.count} achat${p.count > 1 ? "s" : ""}</summary><ul class="an-fl">${p.buys.map((b) => `<li><span>${ouDay(b.d)} · ${px(b.px, p.currency)}</span><b>${px(b.amount, p.currency)}</b><button class="icon-btn sm" type="button" data-sk="${esc(b.d)}" title="Achat non fait" aria-label="Retirer l'achat du ${ouDay(b.d)}">${shIcon("trash")}</button></li>`).join("")}</ul></details>
       <div class="actions"><button class="btn secondary small" type="button" data-pause="${p.on ? "" : "1"}">${p.on ? "Mettre en pause" : "Reprendre"}</button><button class="btn secondary small" type="button" data-del>Supprimer</button></div></section>`).join("")}
     <section class="card" data-k="dca-new" data-w="6"><div class="card-h"><h2>Nouveau plan</h2></div>
       <form class="cd-form ou-df" id="ou_dn" autocomplete="off"><label class="ou-pick">Titre ou crypto<input name="s" placeholder="CW8.PA, Bitcoin EUR…" required></label><label>Montant<input name="a" inputmode="decimal" placeholder="100" required></label>
@@ -303,7 +303,7 @@ CD_ORDER.push("impots", "paie", "veille", "dca");
 const OU_JOB = { download: "Téléchargement d'Ollama", verify: "Vérification de la signature", setup: "Installation", model: "Téléchargement du modèle" };
 function ouAiBox(s) {
   const j = s.job, run = !!OU_JOB[j.state];
-  return `${run ? `<p>${OU_JOB[j.state]}${j.pct != null ? ` : ${j.pct} %` : "…"}</p><div class="bu-bar"><i style="width:${j.pct ?? 100}%"></i></div><p class="muted small">Tu peux continuer à te servir de Finanza.</p>`
+  return `${run ? `<p>${OU_JOB[j.state]}${j.pct != null ? ` : ${j.pct} %` : "…"}</p><div class="bu-bar"><i style="width:${esc(j.pct ?? 100)}%"></i></div><p class="muted small">Tu peux continuer à te servir de Finanza.</p>`
     : s.ready ? `<p class="ou-fine">${shIcon("check")} Prête : modèle ${esc(s.model)}.</p>`
       : `${j.state === "error" ? `<p class="neg small">${esc(j.error)}</p>` : ""}${s.installable || s.running ? `<button class="btn" type="button" data-ia-go>${shIcon("download")}<span>${s.running ? `Télécharger le modèle (${anNum(s.size_gb, 1)} Go)` : "Installer l'IA locale"}</span></button>
         ${s.running ? "" : `<p class="muted small">Environ ${anNum(2 + s.size_gb, 0)} Go à télécharger et 12 Go libres. Finanza vérifie la signature du programme et choisit le modèle adapté à ce PC (${s.memory_gb} Go de mémoire).</p>`}`
@@ -321,7 +321,7 @@ async function setAI(pane) {
       <div data-st>${ouAiBox(s)}</div>
       ${s.ready ? `<ul class="rg-l rg-sep"><li>${rgSwitch('id="ou_ion"', "Travailler en arrière-plan", s.enabled)}</li></ul>
         <div class="actions"><button class="btn secondary small" type="button" id="ou_ic">Classer les opérations maintenant</button></div>` : ""}
-      ${s.ready || s.running ? rgMore("Changer de modèle", `<label class="ou-sel">Modèle utilisé<select id="ou_im">${s.choices.map((m) => `<option value="${m.id}" ${m.id === (s.model || s.recommended) ? "selected" : ""}>${[m.id, m.here ? "installé" : `${anNum(m.gb, 1)} Go`, m.id === s.recommended ? "conseillé pour ce PC" : m.heavy ? "lourd pour ce PC" : ""].filter(Boolean).join(" · ")}</option>`).join("")}</select></label>
+      ${s.ready || s.running ? rgMore("Changer de modèle", `<label class="ou-sel">Modèle utilisé<select id="ou_im">${s.choices.map((m) => `<option value="${esc(m.id)}" ${m.id === (s.model || s.recommended) ? "selected" : ""}>${[m.id, m.here ? "installé" : `${anNum(m.gb, 1)} Go`, m.id === s.recommended ? "conseillé pour ce PC" : m.heavy ? "lourd pour ce PC" : ""].filter(Boolean).join(" · ")}</option>`).join("")}</select></label>
         <div class="actions" hidden><button class="btn small" type="button" id="ou_ig">${shIcon("download")}<span></span></button></div>
         <p class="muted small">Un modèle plus gros comprend mieux mais demande plus de mémoire.</p>`) : ""}</section>`;
   ouAiWire(pane, () => setAI(pane));
@@ -394,7 +394,7 @@ async function ouPhone(box) {
   let m;
   try { m = await api("/mobile"); } catch { box.remove(); return; }
   const can = "serviceWorker" in navigator && "PushManager" in window && location.protocol === "https:";
-  box.innerHTML = `${m.devices.length ? `<ul class="rg-l">${m.devices.map((d) => `<li><div class="rg-r">${shIcon("device")}<span class="t"><span translate="no">${esc(d.name)}</span><small>Ajouté le ${new Date(d.at * 1000).toLocaleDateString("fr-FR")}</small></span><button class="icon-btn" type="button" data-f="${d.id}" aria-label="Retirer">${shIcon("trash")}</button></div></li>`).join("")}</ul>` : ""}
+  box.innerHTML = `${m.devices.length ? `<ul class="rg-l">${m.devices.map((d) => `<li><div class="rg-r">${shIcon("device")}<span class="t"><span translate="no">${esc(d.name)}</span><small>Ajouté le ${new Date(d.at * 1000).toLocaleDateString("fr-FR")}</small></span><button class="icon-btn" type="button" data-f="${esc(d.id)}" aria-label="Retirer">${shIcon("trash")}</button></div></li>`).join("")}</ul>` : ""}
     ${can ? `<button class="btn secondary small" type="button" id="ou_ps2">Activer sur cet appareil</button>` : lkNat() ? "" : `<p class="muted small">Ouvre Finanza depuis ton téléphone à son adresse sécurisée (<a href="#/reglages/appareils">Téléphone et autres PC</a>), puis reviens ici pour l'activer.</p>`}
     <ul class="rg-l rg-sep"><li>${rgSwitch('id="ou_nt"', "Passer par l'app ntfy", !!m.ntfy, "Sans adresse sécurisée ni compte. Les messages passent par le serveur ntfy.sh, montants masqués.")}</li>
       ${m.ntfy ? `<li>${rgSwitch('id="ou_nh"', "Masquer les montants", m.hide)}</li>` : ""}</ul>

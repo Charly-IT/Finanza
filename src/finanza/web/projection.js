@@ -1,7 +1,7 @@
 /* Finanza : projection du patrimoine, « Et si… », dates clés, paliers et règles de calcul. Préfixe pj. */
 
 const PJ_YEARS = [5, 10, 15, 20, 30, 40];
-const pjNum = (v) => (v == null ? "" : String(v).replace(".", ","));
+const pjNum = (v) => (v == null ? "" : esc(String(v).replace(".", ",")));
 const pjM = (m) => ouMonth(m, { month: "long", year: "numeric" });
 /* Montant court, pour l'axe et la fourchette : 54 k€ */
 function pjK(v) {
@@ -118,8 +118,8 @@ async function pjRender(app) {
   const invested = p.accounts.filter((a) => PJ_INVEST.includes(a.type)).sort((a, b) => b.monthly - a.monthly || b.balance - a.balance)[0];
   const placed = p.accounts.filter((a) => a.group === "placements"), miles = `<section class="card" data-k="pj-miles" data-w="4" data-h="${on ? 3 : 8}" ${p.milestones.length ? "" : "hidden"}><div class="card-h"><h2>Paliers</h2></div><div id="pj_miles"></div></section>`;
   app.innerHTML = `<div class="topline"><h1>Projection</h1><span class="spacer"></span>
-      <label class="pj-h">Horizon <select id="pj_y" class="bu-sel">${aims.map((g, i) => `<option value="${g.date.slice(0, 7)}" translate="no" ${dated && aims.findIndex((x) => x.date.slice(0, 7) === p.until) === i ? "selected" : ""}>${esc(g.name)}</option>`).join("")}
-        ${dated && !aims.some((g) => g.date.slice(0, 7) === p.until) ? `<option value="${p.until}" selected>${esc(pjM(p.until))}</option>` : ""}${PJ_YEARS.concat(p.years && !PJ_YEARS.includes(p.years) ? p.years : []).sort((a, b) => a - b).map((y) => `<option value="${y}" ${y === p.years ? "selected" : ""}>${y} ans</option>`).join("")}</select></label></div>
+      <label class="pj-h">Horizon <select id="pj_y" class="bu-sel">${aims.map((g, i) => `<option value="${esc(g.date.slice(0, 7))}" translate="no" ${dated && aims.findIndex((x) => x.date.slice(0, 7) === p.until) === i ? "selected" : ""}>${esc(g.name)}</option>`).join("")}
+        ${dated && !aims.some((g) => g.date.slice(0, 7) === p.until) ? `<option value="${esc(p.until)}" selected>${esc(pjM(p.until))}</option>` : ""}${PJ_YEARS.concat(p.years && !PJ_YEARS.includes(p.years) ? p.years : []).sort((a, b) => a - b).map((y) => `<option value="${y}" ${y === p.years ? "selected" : ""}>${y} ans</option>`).join("")}</select></label></div>
     <div class="dash" id="pj_grid"><section class="card pj-top" data-k="pj-top" data-w="${on || p.milestones.length ? 8 : 12}" data-h="8">
       <div class="card-h"><h2>Patrimoine projeté</h2></div>
       <div class="pj-kpis" id="pj_kpis"></div><div id="pj_chart"></div>
@@ -132,7 +132,7 @@ async function pjRender(app) {
     <section class="card pj-side" data-k="pj-accs" data-w="6"><div class="card-h"><h2>Tes comptes</h2></div>
       ${p.plan.known ? `<label class="rg-r pj-sw"><span class="t">Suivre le plan du mois<small>Paye, prime, salaires à venir et dépenses planifiées</small></span><input type="checkbox" role="switch" class="sw" id="pj_follow" ${on ? "checked" : ""}></label>`
         : `<p class="muted small bu-intro">La projection suivra ta paye, tes hausses de salaire et ta prime une fois notées dans <a href="#/plan/revenus">Revenus et charges</a>.</p>`}
-      <ul class="list pj-accs${on && placed.length < 2 && !p.accounts.some((a) => a.debt) ? " one" : ""}"><li class="pj-h" aria-hidden="true"><span></span><span>Rendement</span>${on && placed.length > 1 ? "<span>Part à placer</span>" : on ? "" : "<span>Versement</span>"}</li>${p.accounts.filter((a) => a.id !== "~").map((a) => `<li data-id="${a.id}"><span class="t">${esc(a.name)}<small>${esc(a.type_label)} · ${cdMoney(a.debt ? -a.balance : a.balance)}${on && !a.debt && a.monthly >= 1 ? ` · ${cdMoney(a.monthly, { dec: 0 })} / mois` : ""}</small></span>
+      <ul class="list pj-accs${on && placed.length < 2 && !p.accounts.some((a) => a.debt) ? " one" : ""}"><li class="pj-h" aria-hidden="true"><span></span><span>Rendement</span>${on && placed.length > 1 ? "<span>Part à placer</span>" : on ? "" : "<span>Versement</span>"}</li>${p.accounts.filter((a) => a.id !== "~").map((a) => `<li data-id="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${esc(a.type_label)} · ${cdMoney(a.debt ? -a.balance : a.balance)}${on && !a.debt && a.monthly >= 1 ? ` · ${cdMoney(a.monthly, { dec: 0 })} / mois` : ""}</small></span>
         <label>Rendement<span class="pj-in"><input data-k="rate" inputmode="decimal" value="${a.own_rate ? pjNum(a.rate) : ""}" placeholder="${pjNum(a.own_rate ? s.rates[a.type] : a.rate)}"><em>% / an</em></span></label>
         ${!on || a.debt ? `<label${a.debt ? ' class="own"' : ""}>${a.debt ? "Mensualité" : "Versement"}<span class="pj-in"><input data-k="monthly" inputmode="decimal" value="${a.monthly ? pjNum(a.monthly) : ""}" placeholder="0"><em>${esc(cdSym())} / mois</em></span></label>`
           : placed.length > 1 && a.group === "placements" ? `<label>Part à placer<span class="pj-in"><input data-k="share" inputmode="decimal" value="${a.share ? pjNum(a.share) : ""}" placeholder="${invested && a.id === invested.id && !placed.some((x) => x.share) ? 100 : 0}"><em>%</em></span></label>` : ""}</li>`).join("")}</ul>
@@ -140,7 +140,7 @@ async function pjRender(app) {
     <section class="card" data-k="pj-rules" data-w="${p.dates.length ? 12 : 6}"><div class="card-h"><h2>Règles de calcul</h2><span class="more">${esc(s.country.name)}</span></div>
       <p class="muted small bu-intro">Taux automatiques : épargne réglementée de ton pays, rendement réel des marchés. Écris un taux pour le remplacer ; efface-le pour revenir à l'automatique.</p>
       <div class="pj-rates">${p.types.map((t) => { const own = s.own_rates.includes(t.id), a = s.auto[t.id];
-        return `<label>${esc(t.label)}<span class="pj-in"><input data-rate="${t.id}" inputmode="decimal" value="${own ? pjNum(s.rates[t.id]) : ""}" placeholder="${pjNum(a ? a.rate : s.rates[t.id])}"><em>%</em></span>
+        return `<label>${esc(t.label)}<span class="pj-in"><input data-rate="${esc(t.id)}" inputmode="decimal" value="${own ? pjNum(s.rates[t.id]) : ""}" placeholder="${pjNum(a ? a.rate : s.rates[t.id])}"><em>%</em></span>
           <small class="pj-src ${own ? "" : "auto"}">${own ? "choisi" : `auto · ${esc(a ? a.source : "")}`}</small></label>`; }).join("")}</div>
       <div class="cd-form pj-infl"><label>Inflation<select id="pj_im" class="bu-sel">
           <option value="auto" ${s.inflation.mode === "auto" ? "selected" : ""}>Officielle (Eurostat), sinon le taux choisi</option>

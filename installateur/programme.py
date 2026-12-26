@@ -1,8 +1,8 @@
 """Fabrique Finanza.exe à partir du pythonw.exe officiel de Python : son nom, son icône, et ses bibliothèques rangées dans le dossier « moteur ».
 
 Rien n'est compilé. Seules les ressources du fichier changent : l'icône, la description et le manifeste, qui dit à Windows de chercher
-python312.dll dans moteur\\ (« assembly privé »). Le code reste celui de Python ; la signature de la Python Software Foundation est retirée,
-elle ne correspond plus. Le résultat est toujours le même, à l'octet près.
+la bibliothèque de Python (python314.dll) dans moteur\\ (« assembly privé »). Le code reste celui de Python ; la signature de la Python
+Software Foundation est retirée, elle ne correspond plus. Le résultat est toujours le même, à l'octet près.
 
 Usage : python programme.py <dossier moteur, avec pythonw.exe> <finanza.ico> <Finanza.exe à écrire>"""
 from __future__ import annotations

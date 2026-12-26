@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { registerHooks } from "node:module";
 const B = process.argv[2] || "http://127.0.0.1:8797", CODE = readFileSync(new URL(".dev.vars", import.meta.url), "utf8").match(/CODE_ADMIN=(\w+)/)[1];
 let n = 0;
 const cle = () => randomBytes(32).toString("hex"), adresse = () => `10.0.${++n >> 8}.${n & 255}`;
@@ -71,6 +72,18 @@ await q("PUT", "/v1/donnees/cles", { action: "creer", mdp: E1, secours: E2 }, { 
 assert.equal((await q("GET", "/v1/utilisateurs", null, { j: jr })).s, 403);          // la liste est réservée à l'admin
 // limite d'essais
 let s; for (let i = 0; i < 12; i++) s = (await q("POST", "/v1/connexion", { ...A, cle: cle() }, { ip: "9.9.9.9" })).s; assert.equal(s, 429);
+s = []; for (let i = 0; i < 14; i++) { s.push((await q("POST", "/v1/connexion", { ...A, cle: cle() }, { ip: "9.9.9.8" })).s); await q("POST", "/v1/connexion", A, { ip: "9.9.9.8" }); }
+assert.deepEqual([s.slice(0, 10).every((x) => x === 401), s.at(-1)], [true, 429]);                                       // réussir avec son compte ne remet pas le compteur à zéro
+for (let i = 0; i < 25; i++) assert.equal((await q("POST", "/v1/connexion", A, { ip: "9.9.9.7" })).s, 200);              // et des connexions réussies ne bloquent personne
+s = 0; for (let i = 0; i < 12; i++) s = (await q("POST", "/v1/connexion", { ...A, cle: cle() }, { ip: `2001:db8:7:9:${i}::${i + 1}` })).s; assert.equal(s, 429);      // tout un réseau IPv6 compte pour un
+s = await Promise.all(Array.from({ length: 30 }, () => q("POST", "/v1/connexion", { ...A, cle: cle() }, { ip: "9.9.9.6" }))); assert.equal(s.filter((x) => x.s === 401).length, 10);     // ni en même temps
+s = []; for (let i = 0; i < 52; i++) s.push((await q("POST", "/v1/nouveau-mot-de-passe", { pseudo: `cible-${suf}`, cle: cle(), code: "0000" })).s); assert.deepEqual([s[49], s[51]], [401, 429]);      // code de remplacement : par compte aussi
+// demandes trop grosses ou en clair
+const brut = (p, h, body, m = "POST") => fetch(B + p, { method: m, redirect: "manual", headers: { "CF-Connecting-IP": adresse(), ...h }, body, duplex: "half" });
+const flux = (t, n) => new ReadableStream({ start(c) { for (let i = 0; i < n; i++) c.enqueue(new TextEncoder().encode(t)); c.close(); } });
+assert.equal((await brut("/v1/connexion", {}, "x".repeat(2001))).status, 413); assert.equal((await brut("/v1/connexion", {}, flux("x".repeat(1000), 40))).status, 413);      // taille annoncée, ou tue
+assert.equal((await brut("/v1/connexion", {}, flux(JSON.stringify({ ...A }), 1))).status, 200);
+for (const t of ["[]", "null", "{", '"x"', '{"pseudo":{"a":1}}', '{"__proto__":{"role":"admin"}}', '{"pseudo":"a","role":"admin"}']) assert.equal((await brut("/v1/connexion", {}, t)).status, 400, t);
 // admin
 for (const p of ["comptes"]) { assert.equal((await q("GET", `/admin/api/${p}`)).s, 401); assert.equal((await q("GET", `/admin/api/${p}`, null, { c: `fz_admin=${j}` })).s, 401); }
 const P = { pseudo: "patron", cle: cle() };
@@ -84,9 +97,11 @@ assert.match(set, /HttpOnly; SameSite=Strict/);
 assert.equal((await q("POST", "/admin/api/connexion", A)).s, 401);                   // un membre n'entre pas
 r = await q("GET", `/admin/api/comptes?q=${suf}`, null, { c }); assert.equal(r.d.trouves, 1);
 assert.ok(!/hash|"sel"|jeton|reinit|secours|marque/.test(JSON.stringify(r.d)) && !JSON.stringify(r.d).includes(p1)); const id = r.d.comptes[0].id;
+assert.ok(r.d.securite.refus > 60 && r.d.securite.blocages >= 4); assert.deepEqual(Object.keys(r.d.securite).sort(), ["blocages", "refus"]);      // combien, jamais qui
 assert.deepEqual(Object.keys(r.d.donnees).sort(), ["n", "octets"]); assert.ok(r.d.donnees.n >= 1);                               // la place prise, rien d'autre
 assert.equal((await q("GET", `/admin/api/comptes?q=${encodeURIComponent("' OR 1=1 --")}&tri=x;drop`, null, { c })).d.trouves, 0);
 assert.equal((await q("GET", "/admin/api/comptes?q=patron", null, { c })).d.trouves, 0);
+for (const tri of ["constructor", "__proto__", "toString", ""]) assert.equal((await q("GET", `/admin/api/comptes?tri=${tri}`, null, { c })).s, 200, tri);      // un mot du langage n'est pas un tri
 assert.equal((await q("POST", "/admin/api/compte", { id, action: "suspendre" }, { o: "https://ailleurs.example", c })).s, 403);
 // mot de passe oublié : seulement pour un compte avec e-mail
 assert.equal((await q("POST", "/admin/api/compte", { id, action: "code" }, { c })).s, 409);
@@ -123,4 +138,9 @@ if (patron) {
 await q("POST", "/admin/api/deconnexion", {}, { c }); assert.equal((await q("GET", "/admin/api/comptes", null, { c })).s, 401);
 assert.equal((await fetch(`${B}/__scheduled?cron=*`)).status, 200);
 for (const p of ["/admin", "/confidentialite"]) { const x = await fetch(B + p); assert.equal(x.status, 200); assert.match(x.headers.get("content-security-policy"), /frame-ancestors 'none'/); assert.ok(!(await x.text()).includes("__NONCE__")); }
+// rien ne passe en clair (le code lui-même : l'outil local réécrit les adresses de renvoi)
+registerHooks({ load: (u, c, next) => u.endsWith(".html") ? { format: "module", source: `export default ${JSON.stringify(readFileSync(new URL(u), "utf8"))}`, shortCircuit: true } : next(u, c) });
+const { default: W } = await import("./src/index.js"), clair = async (m, p) => { const r = await W.fetch(new Request(`http://comptes.exemple.org${p}`, { method: m }), { SECRET: "x".repeat(40) }, { waitUntil() {} }); return [r.status, r.headers.get("location")]; };
+for (const p of ["/", "/admin", "/confidentialite"]) assert.deepEqual(await clair("GET", p), [301, `https://comptes.exemple.org${p}`]);
+for (const [m, p] of [["POST", "/v1/connexion"], ["GET", "/v1/moi"], ["GET", "/admin/api/comptes"], ["PUT", "/v1/donnees"]]) assert.deepEqual(await clair(m, p), [403, null], p);
 console.log("Serveur de comptes : tout est bon.");

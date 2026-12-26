@@ -9,10 +9,10 @@ import json
 import re
 import sqlite3
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
-from . import __version__
-from .db import PRIVATE, Database
+from . import __version__, support
+from .db import PRIVATE, Database, to_json
 
 KEEP_AUTO = 30
 NAME_RE = re.compile(r"finanza-\d{4}-\d{2}-\d{2}(-\d{6})?(-manuel|-avant-restauration)?\.db")
@@ -27,6 +27,7 @@ class Backups:
     def __init__(self, db: Database, folder: Optional[Path] = None):
         self.db = db
         self.folder = Path(folder) if folder else (Path(db.path).parent / "sauvegardes" if db.path != ":memory:" else None)
+        self.essai: Optional[Callable[[dict], None]] = None      # ouvre un export reçu à part, avant qu'il ne remplace quoi que ce soit
 
     def _dir(self) -> Path:
         if not self.folder:
@@ -104,7 +105,7 @@ class Backups:
                     c.execute("DELETE FROM kv WHERE key=?", (k,))
             for k, v in data.items():
                 if isinstance(k, str) and not _private(k):
-                    c.execute("INSERT INTO kv(key,value) VALUES(?,?)", (k, json.dumps(v)))
+                    c.execute("INSERT INTO kv(key,value) VALUES(?,?)", (k, to_json(v)))
             c.execute("DELETE FROM cache")
         return len(data)
 
@@ -113,6 +114,12 @@ class Backups:
             raise ValueError("Ce fichier n'est pas un export Finanza.")
         if int(doc.get("format", 0)) > 1:
             raise ValueError("Cet export vient d'une version plus récente de Finanza : mets Finanza à jour d'abord.")
+        if self.essai and doc["data"]:
+            try:
+                self.essai({k: v for k, v in doc["data"].items() if not _private(k)})
+            except Exception as e:                 # noqa: BLE001  abîmé, ou préparé pour bloquer une page
+                support.note("demande refusée", e)
+                raise ValueError("Ce fichier est abîmé : rien n'a été changé.")
         n = self._replace(doc["data"])
         return {"restored": n, "from": doc.get("exported")}
 

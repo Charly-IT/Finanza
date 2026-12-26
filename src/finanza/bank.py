@@ -139,6 +139,8 @@ class Client:
         until = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=days, hours=-1)).replace(microsecond=0)     # l'horloge du PC peut avancer un peu
         d = self._req("POST", "/auth", body={"access": {"valid_until": until.isoformat()}, "aspsp": {"name": bank, "country": country},
                                               "state": state, "redirect_url": back, "psu_type": "personal"})
+        if not str(d.get("url")).startswith("https://"):       # l'interface en fait un lien : jamais autre chose qu'un site
+            raise ValueError("Réponse inattendue d'Enable Banking : recommence dans quelques minutes.")
         return d["url"]
 
     def session(self, code: str) -> dict:
@@ -376,7 +378,7 @@ class Bank:
 
     def finish(self, code: str, state: str) -> dict:
         pend = self._st().get("pending") or {}
-        if not code or not state or not secrets.compare_digest(state, pend.get("state", "")) or time.time() - pend.get("at", 0) > 3600:
+        if not code or not state or not secrets.compare_digest(state.encode(), pend.get("state", "").encode()) or time.time() - pend.get("at", 0) > 3600:
             raise ValueError("Lien de retour de la banque invalide ou expiré : recommence la connexion.")
         s = self._client().session(code)
         self._link(s.get("session_id"), pend["bank"], pend.get("country", "FR"), ((s.get("access") or {}).get("valid_until") or "")[:10], s.get("accounts") or [])

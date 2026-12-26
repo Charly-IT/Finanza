@@ -17,13 +17,14 @@ const CD_ORDER = ["patrimoine", "repartition", "evolution", "comptes", "a-jour"]
 const CD = { types: null };
 
 /* ---------- montants ---------- */
-function cdBase() { return (state.profile && state.profile.currency) || "EUR"; }
+const cdIso = (c) => (/^[A-Z]{3}$/.test(c || "") ? c : "EUR");         // trois lettres, rien d'autre : ce code s'écrit tel quel dans les pages
+function cdBase() { return cdIso(state.profile && state.profile.currency); }
 /* Affichage dans une autre devise (bouton € / $ en haut) : les montants sont convertis au cours BCE du jour */
 const CD_VIEW = { cur: null, fx: 1 };
 try { const v = JSON.parse(localStorage.getItem("fzView") || "null"); if (v && v.cur && v.fx > 0) Object.assign(CD_VIEW, v); } catch { /* rien */ }
 /* Symbole de la monnaie des comptes : celle où les montants se saisissent */
 const cdSym = () => new Intl.NumberFormat("fr-FR", { style: "currency", currency: cdBase(), currencyDisplay: "narrowSymbol" }).formatToParts(0).find((x) => x.type === "currency").value;
-function cdCur() { return CD_VIEW.cur && CD_VIEW.cur !== cdBase() ? CD_VIEW.cur : cdBase(); }
+function cdCur() { return CD_VIEW.cur && CD_VIEW.cur !== cdBase() ? cdIso(CD_VIEW.cur) : cdBase(); }
 const cdOther = () => (cdBase() === "USD" ? "EUR" : "USD");
 const CD_SYM = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF", JPY: "¥", CAD: "C$" };
 const cdViewSym = () => CD_SYM[cdCur()] || cdCur();
@@ -74,17 +75,24 @@ function lgOn(img) {
     if (seen && seen < n * n * 0.95 && pale > seen * 0.92) img.classList.add("dk");
   } catch { /* image illisible : elle garde la pastille blanche */ }
 }
+/* Logo arrivé, ou absent : écouté ici pour toute l'app, car le navigateur refuse tout script écrit dans une page (en-têtes de sécurité d'api.py) */
+const lgImg = (e) => (e.target instanceof HTMLImageElement && e.target.closest(".lg") ? e.target : null);
+document.addEventListener("load", (e) => { const i = lgImg(e); if (i) lgOn(i); }, true);
+document.addEventListener("error", (e) => {
+  const i = lgImg(e);
+  if (!i) return;
+  if (i.dataset.alt) { i.src = i.dataset.alt; i.removeAttribute("data-alt"); } else i.remove();
+}, true);
 function lgIcon(kind, id, name, isin) {
   if (kind === "crypto" && !id) id = LG_COIN[String(name || "").trim().toLowerCase()];
   const dw = kind === "stock" && LG_DRAW[id];
-  if (dw) return `<span class="lg lg-dw" style="background:${dw[0]};color:${dw[1]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">${dw[2]}</svg></span>`;
+  if (dw) return `<span class="lg lg-dw" style="background:${esc(dw[0])};color:${esc(dw[1])}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">${dw[2]}</svg></span>`;
   const t = String(name || id || "?").replace(/^[^A-Za-zÀ-ÿ0-9]+/, "");
   const hue = [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const ok = (x) => x && /^\^?[A-Za-z0-9.\-]+$/.test(x);
   const first = ok(id) ? `/api/logo/${kind}/${encodeURIComponent(id)}` : ok(isin) ? `/api/logo/isin/${encodeURIComponent(isin)}` : "";
   const alt = ok(id) && ok(isin) ? `/api/logo/isin/${encodeURIComponent(isin)}` : "";
-  const img = first ? `<img src="${first}" alt="" loading="lazy" ${alt ? `data-alt="${alt}"` : ""} onload="lgOn(this)"
-    onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.removeAttribute('data-alt')}else this.remove()">` : "";
+  const img = first ? `<img src="${first}" alt="" loading="lazy" ${alt ? `data-alt="${alt}"` : ""}>` : "";
   return `<span class="lg" style="--lg-h:${hue}" aria-hidden="true"><b>${esc(t.slice(0, 1).toUpperCase())}</b>${img}</span>`;
 }
 /* Décimales d'un cours : assez pour que même une crypto à 0,0000066 € ne s'affiche jamais à zéro */
@@ -151,7 +159,7 @@ async function cdRenderPage(app, p) {
   const ctx = await cdCtx(p, list);
   grid.innerHTML = list.map((c, i) => {
     const m = CD_CATALOG[c.type];
-    return `<section class="card cd-card" data-k="${esc(c.id)}" data-w="${c.w || m.w}"${c.h ? ` data-h="${+c.h}"` : ""} data-o="${i}" data-type="${c.type}"${m.own ? " data-own" : ""}>
+    return `<section class="card cd-card" data-k="${esc(c.id)}" data-w="${c.w || m.w}"${c.h ? ` data-h="${+c.h}"` : ""} data-o="${i}" data-type="${esc(c.type)}"${m.own ? " data-own" : ""}>
       <div class="card-h"><h2>${esc(m.title)}</h2>
         <button class="icon-btn cd-x" type="button" data-cd-rm="${esc(c.id)}" title="Retirer la carte" aria-label="Retirer la carte ${esc(m.title)}">${shIcon("close")}</button></div>
       <div class="cd-b"></div></section>`;
@@ -183,8 +191,8 @@ const CD_DRAW = {
     const g = w.groups.filter((x) => x.id !== "dettes" && x.value > 0);
     if (!g.length) return cdNoAccount(b, "La répartition apparaît dès que tes comptes ont un solde.");
     const tot = g.reduce((s, x) => s + x.value, 0);
-    b.innerHTML = `<div class="cd-stack" aria-hidden="true">${g.map((x, i) => `<i class="cd-g-${x.id}" style="width:${(x.value / tot) * 100}%"></i>`).join("")}</div>
-      <ul class="cd-rep">${g.map((x, i) => `<li><span class="cd-sw cd-g-${x.id}"></span><span class="t">${esc(x.label)}</span>
+    b.innerHTML = `<div class="cd-stack" aria-hidden="true">${g.map((x, i) => `<i class="cd-g-${esc(x.id)}" style="width:${(x.value / tot) * 100}%"></i>`).join("")}</div>
+      <ul class="cd-rep">${g.map((x, i) => `<li><span class="cd-sw cd-g-${esc(x.id)}"></span><span class="t">${esc(x.label)}</span>
         <span class="p">${Math.round((x.value / tot) * 100)} %</span><b>${cdMoney(x.value)}</b></li>`).join("")}</ul>`;
   },
   evolution(b, { w }) {
@@ -248,7 +256,7 @@ async function cdCatalog(p) {
 function cdTypeSelect(id, cur, T) {
   const groups = Object.entries(T.groups);
   return `<select id="${id}">${groups.map(([g, gl]) => `<optgroup label="${esc(gl)}">${T.types.filter((t) => t.group === g)
-    .map((t) => `<option value="${t.id}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+    .map((t) => `<option value="${esc(t.id)}" ${t.id === cur ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
 }
 function cdAddForm(T, idp = "ac") {
   return `<form class="cd-form" id="${idp}_f" autocomplete="off">
@@ -314,13 +322,13 @@ async function cdAccount(id, done) {
         <div id="ca_link"></div>
         <h3 class="cd-h3">Historique</h3>
         ${a.history.length ? `<ul class="list cd-hist">${a.history.map((h) => `<li><span class="t">${cdDate(h.date)}</span><span class="r"><b>${cdMoney(h.amount)}</b>
-          <button class="icon-btn" type="button" data-del="${h.date}" aria-label="Supprimer le solde du ${cdDate(h.date)}">${shIcon("trash")}</button></span></li>`).join("")}</ul>`
+          <button class="icon-btn" type="button" data-del="${esc(h.date)}" aria-label="Supprimer le solde du ${cdDate(h.date)}">${shIcon("trash")}</button></span></li>`).join("")}</ul>`
           : `<p class="empty">Aucun solde noté.</p>`}
         <h3 class="cd-h3">Compte</h3>
         <form class="cd-form" id="ca_ed"><label>Nom<input id="ca_n" maxlength="40" value="${esc(a.name)}" required></label>
           <label>Type${cdTypeSelect("ca_t", a.type, T)}</label>
           <label>Banque<input id="ca_i" maxlength="40" value="${esc(a.institution || "")}" placeholder="Facultatif"></label>
-          ${a.group !== "dettes" && a.group !== "liquidites" && !a.linked ? `<label>Montant versé<input id="ca_iv" inputmode="decimal" value="${a.invested ?? ""}" placeholder="Pour la plus-value"></label>` : ""}
+          ${a.group !== "dettes" && a.group !== "liquidites" && !a.linked ? `<label>Montant versé<input id="ca_iv" inputmode="decimal" value="${esc(a.invested ?? "")}" placeholder="Pour la plus-value"></label>` : ""}
           ${fr && (a.type === "assurance_vie" || a.type === "bourse" && /\bPEA\b/i.test(a.name)) ? `<label>Ouvert le<input id="ca_op" type="date" value="${esc(a.opened || "")}" max="${cdToday()}"></label>` : ""}
           <button class="btn secondary" type="submit">Enregistrer</button></form>
         <div class="actions"><button class="btn secondary" type="button" id="ca_arch">${a.archived ? "Désarchiver" : "Archiver"}</button>

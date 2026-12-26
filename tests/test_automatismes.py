@@ -475,9 +475,10 @@ def test_alertes_impots_et_achats(tmp_path):
     c.put("/api/alerts", json={"windows": False})
     c.put("/api/impots", json={"add": {"date": (dt.date.today() + dt.timedelta(days=2)).isoformat(), "text": "Payer la taxe"}})
     c.post("/api/alerts", json={"kind": "fiscal", "days": 7})
-    log = c.post("/api/alerts/check").json()["log"]
+    c.app.state.alerts.check()
+    log = c.get("/api/alerts").json()["log"]
     assert any(x["title"] == "Impôts : dans 2 jours" and "taxe" in x["body"] for x in log)
-    assert c.post("/api/alerts/check").json()["fired"] == 0
+    assert c.app.state.alerts.check() == 0
 
 
 def test_cartes_et_outils(tmp_path):

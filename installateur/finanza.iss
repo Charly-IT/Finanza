@@ -319,6 +319,8 @@ Type: filesandordirs; Name: "{app}\moteur\app"; Check: not Chaud
 Type: filesandordirs; Name: "{app}\moteur\app-avant"; Check: not Chaud
 Type: filesandordirs; Name: "{app}\moteur\app-ko"; Check: not Chaud
 Type: filesandordirs; Name: "{app}\moteur\Lib"; Check: not Chaud
+Type: files; Name: "{app}\moteur\python3??.*"; Check: not Chaud
+Type: files; Name: "{app}\moteur\*.pyd"; Check: not Chaud
 ; restes d'une installation coupée en route (PC éteint)
 Type: files; Name: "{app}\is-*.tmp"; Check: not Chaud
 Type: files; Name: "{app}\moteur\is-*.tmp"; Check: not Chaud

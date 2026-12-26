@@ -38,7 +38,7 @@ async function cyWallet(pane) {
   const day = w.rows.reduce((s, x) => s + (x.change_pct == null ? 0 : x.value - x.value / (1 + x.change_pct / 100)), 0), bad = w.accounts.filter((a) => a.error);
   pane.innerHTML = `<div class="dash" id="ou_grid">
     <section class="card" data-k="cy-valeur" data-w="4"><div class="card-h"><h2>Valeur</h2>${w.at ? `<span class="muted small">${srAgo(w.at)}</span>` : ""}</div>
-      <div class="cd-big" data-lvt="${w.total}">${cdMoney(w.total)}</div>
+      <div class="cd-big" data-lvt="${esc(w.total)}">${cdMoney(w.total)}</div>
       <div class="dm-facts">${ouFact("Plus-value", w.gain == null ? "—" : `${cdMoney(w.gain, { sign: true })}<small> ${anPct(w.gain_pct)}</small>`, cyCls(w.gain))}${ouFact("Sur 24 h", cdMoney(day, { sign: true }), cyCls(day))}${ouFact("Investi", w.cost == null ? "—" : cdMoney(w.cost))}</div>
       ${w.gain == null ? `<p class="muted small">Le prix payé manque : ouvre une crypto pour l'indiquer.</p>` : ""}${bad.map((a) => `<p class="neg small">${esc(a.name)} : ${esc(a.error)}</p>`).join("")}</section>
     ${past.length > 1 ? `<section class="card" data-k="cy-evolution" data-w="8"><div class="card-h"><h2>Évolution</h2></div><div id="cy_ev"></div></section>` : ""}
@@ -100,7 +100,7 @@ async function cyCoin(app, id) {
   app.innerHTML = `<section id="cy_hd" class="card an-hd"></section><div class="dash" id="ou_grid">
     <section class="card" data-k="cy-cours" data-w="8" data-h="5" data-pub><div class="card-h"><h2>Cours</h2><span class="spacer"></span>
       <div class="seg cy-rng" role="group" aria-label="Période">${CY_RANGES.map(([k, l]) => `<button type="button" data-rng="${k}" aria-pressed="${k === rng()}">${l}</button>`).join("")}</div></div><div class="an-chart" id="cy_ch"></div></section>
-    <section class="card" data-k="cy-reperes" data-w="4" data-h="5" data-pub><div class="card-h"><h2>Repères</h2>${tr ? `<span class="pill cy-${tr[1]}">${tr[0]}</span>` : ""}</div><div class="an-figs">
+    <section class="card" data-k="cy-reperes" data-w="4" data-h="5" data-pub><div class="card-h"><h2>Repères</h2>${tr ? `<span class="pill cy-${esc(tr[1])}">${tr[0]}</span>` : ""}</div><div class="an-figs">
       ${[["7 jours", d.d7], ["30 jours", d.d30], ["1 an", d.y1]].map(([l, v]) => (v == null ? "" : row(l, anPct(v), cyCls(v, 1)))).join("")}
       ${row("Moyenne 50 jours", gap(t.ma50))}${row("Moyenne 200 jours", gap(t.ma200))}${row("Sous son plus haut d'un an", anPct(t.from_high, 0))}${row("Sous son record", d.from_ath == null ? "—" : anPct(d.from_ath, 0))}
       ${row("Variations par an", t.vol == null ? "—" : `${anNum(t.vol, 0)} %`)}${row("Capitalisation", d.cap ? `${d.rank ? `<small>n° ${d.rank}</small> · ` : ""}${anBig(d.cap, d.currency)}` : "—")}${row("Échangé en 24 h", anBig(d.volume, d.currency))}
@@ -111,7 +111,7 @@ async function cyCoin(app, id) {
     $("#cy_hd").innerHTML = `<div class="an-hd-in" data-pub><div class="an-hd-id">${lgIcon("crypto", d.id, d.name)}<div><h1>${esc(d.name)}</h1><span class="muted small">${esc(d.symbol)}</span></div></div>
       <div class="an-hd-q"><div class="an-hd-px"><b class="an-price"${lvAt(code, "cx", d.price)}>${cyPx(d.price)}</b><span class="an-chg ${cyCls(d.d1)}"${lvAt(code, "pct2", d.price, d.d1)}>${anPct(d.d1, 2)}</span><small class="muted">sur 24 h</small></div>
         <div class="lv-s" data-lvs="${esc(code)}"></div></div>
-      <div class="an-hd-btn">${d.mine.length ? "" : `<button class="btn ${d.on ? "secondary" : ""} small" type="button" id="cy_fol" aria-pressed="${d.on}">${d.on ? `${shIcon("check")} Suivie` : `${shIcon("plus")} Suivre`}</button>`}</div></div>`;
+      <div class="an-hd-btn">${d.mine.length ? "" : `<button class="btn ${d.on ? "secondary" : ""} small" type="button" id="cy_fol" aria-pressed="${esc(d.on)}">${d.on ? `${shIcon("check")} Suivie` : `${shIcon("plus")} Suivre`}</button>`}</div></div>`;
     const b = $("#cy_fol");
     if (b) b.addEventListener("click", async () => { try { await send(`/crypto/suivi/${encodeURIComponent(d.id)}`, "PUT", { on: !d.on }); d.on = !d.on; head(); toast(d.on ? "Ajoutée à ta liste de suivi." : "Retirée de ta liste de suivi."); } catch (e) { toast(e.message); } });
   };
@@ -146,9 +146,9 @@ async function cyPosition(box, x, d) {
   const url = `/crypto/entrees/${encodeURIComponent(x.key)}`, name = (l) => (l.kind === "depart" ? "Au départ" : l.q < 0 ? "Sortie" : l.auto ? "Arrivée" : "Achat");
   const draw = (L) => {
     const open = !!box.querySelector("details[open]");
-    box.innerHTML = `${facts(L)}<h3 class="cd-h3">Entrées et sorties</h3><ul class="list cy-lots">${L.lots.map((l) => `<li data-n="${l.n}"><span class="t">${name(l)} · ${ouDay(l.d)}${l.q > 0 && l.auto && !l.ok ? ` <span class="pill gd-sk">À confirmer</span>` : ""}
+    box.innerHTML = `${facts(L)}<h3 class="cd-h3">Entrées et sorties</h3><ul class="list cy-lots">${L.lots.map((l) => `<li data-n="${esc(l.n)}"><span class="t">${name(l)} · ${ouDay(l.d)}${l.q > 0 && l.auto && !l.ok ? ` <span class="pill gd-sk">À confirmer</span>` : ""}
         <small>${l.q < 0 ? "−" : "+"}${cyQty(Math.abs(l.q))}${l.note ? ` · ${esc(l.note)}` : ""}</small></span>
-        <span class="r">${l.q > 0 ? `<label class="cy-paid"><span>Payé</span><input inputmode="decimal" value="${l.cost ?? ""}" placeholder="0" aria-label="Montant payé, frais compris"><em>${esc(cdSym())}</em></label>
+        <span class="r">${l.q > 0 ? `<label class="cy-paid"><span>Payé</span><input inputmode="decimal" value="${esc(l.cost ?? "")}" placeholder="0" aria-label="Montant payé, frais compris"><em>${esc(cdSym())}</em></label>
           ${l.auto ? (l.ok ? "" : `<button class="icon-btn" type="button" data-ok title="Confirmer" aria-label="Confirmer ce montant">${shIcon("check")}</button>`) : `<button class="icon-btn" type="button" data-del title="Supprimer" aria-label="Supprimer cet achat">${shIcon("trash")}</button>`}` : ""}</span></li>`).join("")}</ul>
       <p class="muted small">Montant total payé, frais compris. Une arrivée est d'abord comptée au cours du moment.</p>
       <details class="more" ${open ? "open" : ""}><summary>Détailler un achat</summary><form class="cd-form cy-f" autocomplete="off"><label>Date<input name="d" type="date" max="${cdToday()}" value="${cdToday()}" required></label><label>Quantité<input name="q" inputmode="decimal" placeholder="0" required></label>
@@ -210,7 +210,7 @@ const cySel = (n, l, o, cur) => `<label>${l}<select name="${n}" class="bu-sel">$
 
 function cyForm(d) {
   return `<section class="card" data-k="cy-reglages" data-w="12" data-pub><div class="card-h"><h2>Nouvelle simulation</h2></div>
-    <form class="cd-form cy-sf" id="cy_f" autocomplete="off"><label>Capital fictif ($)<input name="capital" inputmode="decimal" value="${d.capital || 1000}" required></label>${cySel("bougie", "Rythme", CY_BG, d.bougie || "15m")}
+    <form class="cd-form cy-sf" id="cy_f" autocomplete="off"><label>Capital fictif ($)<input name="capital" inputmode="decimal" value="${esc(d.capital || 1000)}" required></label>${cySel("bougie", "Rythme", CY_BG, d.bougie || "15m")}
       ${cySel("mise", "Mise par position", { fixe: "20 % du capital", kelly: "Selon les résultats passés" }, d.mise || "fixe")}<button class="btn" type="submit">Démarrer</button>${d.actif ? `<button class="btn secondary" type="button" id="cy_x">Annuler</button>` : ""}</form>
     <p class="muted small">Argent fictif et cours réels d'Hyperliquid : aucun ordre n'est envoyé.${d.actif ? " La simulation en cours sera remplacée." : ""}</p></section>`;
 }
