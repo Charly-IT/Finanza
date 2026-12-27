@@ -1,5 +1,6 @@
 """Alertes : règles, déclenchement une seule fois, réarmement, journal."""
 import datetime as dt
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -117,3 +118,13 @@ def test_avis_change_sur_un_titre_detenu(tmp_path):
     avis["decision"] = "Alléger"
     al.check()
     assert sent == [("Acme : Alléger", "L'avis passe de « Garder » à « Alléger ».")]
+
+
+def test_la_cloche_ouvre_les_alertes_pas_leurs_reglages():
+    """La page Alertes ne montre que ce qui est arrivé ; les réglages ne marquent rien comme lu."""
+    web = Path(__file__).parents[1] / "src" / "finanza" / "web"
+    app, js = (web / "app.js").read_text(encoding="utf-8"), (web / "alerts.js").read_text(encoding="utf-8")
+    assert 'id="sh-bell" href="#/alertes"' in app
+    page, reglages = js[js.index("async function renderAlerts"):js.index("async function setAlerts")], js[js.index("async function setAlerts"):]
+    assert "data-al" not in page and "seen: true" in page
+    assert "seen: true" not in reglages and ".log" not in reglages

@@ -11,6 +11,8 @@ Des modèles pour les pages vides, un nouveau thème et une veille qui s'affiche
 - **Thème Topazzël** : un dégradé du rouge à l'orange, avec des cartes claires. Dans Réglages.
 - **Veille** : les derniers titres s'affichent dès l'ouverture, les nouveaux arrivent à côté sans vider la page.
 - **Liste de suivi** : sur un grand écran, les avis ne sortent plus de leur case.
+- **Alertes** : la cloche ouvre une page qui ne montre que tes alertes. Leurs réglages restent dans Réglages, Alertes.
+- **Budget plaisir** : une barre à la place du rond, avec le dépassement en rouge au bout.
 
 ## 2.2.0
 

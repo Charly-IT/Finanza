@@ -1,4 +1,4 @@
-/* Finanza : Réglages › Alertes et cloche du bandeau. Préfixe al. */
+/* Finanza : la page Alertes (ce que la cloche ouvre), son compteur, et Réglages › Alertes. Préfixe al. */
 
 /* Une ligne par alerte : son genre, son réglage s'il y en a un (nom, valeur d'origine), puis ce qu'elle surveille */
 const AL_KINDS = [
@@ -18,10 +18,28 @@ async function alBell() {
   try { const s = await api("/alerts"); b.querySelector("em").textContent = s.unread || ""; b.querySelector("em").hidden = !s.unread; } catch { /* verrouillé */ }
 }
 
+/* La page Alertes : seulement ce qui est arrivé. Ce qui prévient, et où, se choisit dans les Réglages. */
+const alWhen = (at) => new Date(at * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function alRow(n, fresh) {
+  const link = /^#\//.test(n.link || ""), tag = link ? "a" : "div";
+  return `<li><${tag} class="al-r${fresh ? " new" : ""}" ${link ? `href="${esc(n.link)}"` : ""}><span class="t"><b>${esc(n.title)}</b><small>${esc(n.body.replace(/(\d) (?=\d{3}(?!\d)|€)/g, "$1\u00a0"))}</small></span>
+    <time>${alWhen(n.at)}</time>${link ? shIcon("next") : ""}</${tag}></li>`;
+}
+async function renderAlerts(app) {
+  ouTitle("Alertes");
+  const s = await api("/alerts"), rows = s.log.map((n, i) => alRow(n, i < s.unread)), first = Math.max(8, s.unread);      // les plus récentes d'abord : les non lues sont en tête
+  if (!app.isConnected) return;
+  app.innerHTML = `<div class="topline al-top"><h1>Alertes</h1><span class="spacer"></span><a class="btn secondary small" href="#/reglages/alertes">${shIcon("gear")}<span>Réglages</span></a></div>
+    <div class="rg">${rows.length ? `<section class="card"><ul class="al-l">${rows.slice(0, first).join("")}</ul>${rows.length > first ? rgMore("Voir les précédentes", `<ul class="al-l">${rows.slice(first).join("")}</ul>`) : ""}</section>`
+      : `<section class="card al-none">${shIcon("bell")}<p>Aucune alerte</p></section>`}</div>`;
+  if (!s.unread) return;
+  try { await send("/alerts", "PUT", { seen: true }); } catch { return; }
+  alBell();
+}
+
 async function setAlerts(pane) {
   let s;
-  try { s = await send("/alerts", "PUT", { seen: true }); } catch (e) { rgFail(pane, e); return; }
-  alBell();
+  try { s = await api("/alerts"); } catch (e) { rgFail(pane, e); return; }
   if (!pane.isConnected) return;
   const rule = (k) => s.rules.find((r) => r.kind === k), px = s.rules.filter((r) => r.kind === "cours");
   const err = (r) => (r && r.error ? `<small class="neg">${esc(r.error)}</small>` : "");
@@ -31,11 +49,7 @@ async function setAlerts(pane) {
     return `<li><div class="rg-r"><span class="t"><label for="al_${k}">${esc(s.kinds[k])}</label><small><input class="rg-n" inputmode="numeric" maxlength="3" data-n="${k}" value="${(r || {})[key] || def}" aria-label="${esc(s.kinds[k])}"> <span>${txt}</span></small>${err(r)}</span>
       <input type="checkbox" role="switch" class="sw" id="al_${k}" data-al="${k}" ${on ? "checked" : ""}></div></li>`;
   };
-  const log = (l) => `<ul class="list al-log">${l.map((n) => `<li><span class="t">${/^#\//.test(n.link || "") ? `<a href="${esc(n.link)}">${esc(n.title)}</a>` : esc(n.title)}<small>${esc(n.body)}</small></span>
-    <span class="r muted small">${new Date(n.at * 1000).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></li>`).join("")}</ul>`;
-  pane.innerHTML = `${s.log.length ? `<section class="card"><div class="card-h"><h2>Dernières notifications</h2></div>${log(s.log.slice(0, 4))}
-      ${s.log.length > 4 ? rgMore("Voir les précédentes", log(s.log.slice(4))) : ""}</section>` : ""}
-    <section class="card"><div class="card-h"><h2>Me prévenir</h2></div><ul class="rg-l">${AL_KINDS.map(one).join("")}</ul></section>
+  pane.innerHTML = `<section class="card"><div class="card-h"><h2>Me prévenir</h2></div><ul class="rg-l">${AL_KINDS.map(one).join("")}</ul></section>
     <section class="card"><div class="card-h"><h2>Cours</h2><button class="btn secondary small" type="button" id="al_new" aria-expanded="false" aria-controls="al_f">${shIcon("plus")}<span>Ajouter</span></button></div>
       ${px.length ? `<ul class="rg-l">${px.map((r) => `<li data-id="${esc(r.id)}"><div class="rg-r">${lgIcon(r.source === "crypto" ? "crypto" : "stock", r.symbol, r.symbol)}<span class="t"><span translate="no">${esc(r.symbol)}</span>
           <small><span>${r.dir === "above" ? "au-dessus de" : "en dessous de"}</span> <span>${alNum(r.price)}</span>${r.last_price != null ? ` · <span>dernier cours ${alNum(r.last_price)}</span>` : ""}</small>${err(r)}</span>

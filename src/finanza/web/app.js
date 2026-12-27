@@ -199,6 +199,7 @@ function shFond(f) {
 /* ---------- navigation : construite à partir des pages de l'utilisateur ---------- */
 function route() {
   const [a, b] = location.hash.replace(/^#\/?/, "").split("/");
+  if (a === "alertes") return { name: "alerts" };
   if (a === "reglages") return { name: "settings", tab: b || "" };
   if (TOOLS[a]) return { name: `t-${a}`, tool: a, tab: b || "" };
   const pid = a === "p" && b ? b : (state.pages[0] || {}).id;
@@ -219,7 +220,7 @@ function shBuild() {
       <a class="logo" href="#/"><span class="mark">${shIcon("mark")}</span><span class="logo-t" id="sh-title">Finanza</span></a>
       <span class="spacer"></span>
       <div class="tb-acc" role="group" aria-label="Affichage">
-        <a class="icon-btn sh-bell" id="sh-bell" href="#/reglages/alertes" title="Alertes" aria-label="Alertes">${shIcon("bell")}<em hidden></em></a>
+        <a class="icon-btn sh-bell" id="sh-bell" href="#/alertes" title="Alertes" aria-label="Alertes">${shIcon("bell")}<em hidden></em></a>
         <button class="icon-btn" id="sh-eye" type="button" title="Masquer les montants" aria-label="Masquer les montants">${shIcon("eye")}</button>
         <button class="icon-btn sh-cur" id="sh-cur" type="button" title="Afficher en dollars" aria-label="Afficher en dollars">${esc(cdViewSym())}</button>
         <button class="icon-btn" id="sh-lock" type="button" title="Verrouiller" aria-label="Verrouiller Finanza" hidden>${shIcon("lock")}</button>
@@ -316,6 +317,7 @@ async function render(nav = false) {
     shHighlight(r.name);
     if (typeof alBell === "function") alBell();
     if (r.name === "settings") await renderSettings(app, r);
+    else if (r.name === "alerts") await renderAlerts(app);
     else if (r.tool) await TOOLS[r.tool].render(app, r);
     else renderPage(app, r);
     if (app.isConnected) app.focus({ preventScroll: true });
@@ -353,7 +355,7 @@ async function liveDraw() {
     const [pages, tools] = await Promise.all([api("/pages"), api("/outils")]);
     if (JSON.stringify([pages, tools]) !== JSON.stringify([state.pages, state.tools])) { state.pages = pages; state.tools = tools; shBuild(); shHighlight(route().name); }
     const r = route(), p = pages.find((x) => x.id === r.pid);
-    if (p) await cdLive($("#app"), p); else if (r.pid || LIVE_TOOLS.includes(r.tool)) await render();
+    if (p) await cdLive($("#app"), p); else if (r.pid || r.name === "alerts" || LIVE_TOOLS.includes(r.tool)) await render();
   } catch { /* serveur arrêté ou verrouillé : au prochain passage */ }
   setTimeout(() => { LIVE.busy = FX.calm = false; document.body.style.minHeight = ""; }, 400);
 }

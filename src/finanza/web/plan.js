@@ -57,10 +57,13 @@ const plMix = (p) => {
   return `<div class="cd-stack" aria-hidden="true">${p.split.map((x) => `<i class="pl-c-${esc(x.id)}" style="width:${(x.amount / tot) * 100}%"></i>`).join("")}</div>
     <ul class="cd-rep">${p.split.map((x) => `<li><span class="cd-sw pl-c-${esc(x.id)}"></span><span class="t">${PL_SPLIT[x.id]}</span><span class="p">${Math.round((x.amount / tot) * 100)} %</span><b>${cdMoney(x.amount, { dec: 0 })}</b></li>`).join("")}</ul>`;
 };
+/* Le budget plaisir : ce qu'il reste, et une barre. Dépassé, elle s'allonge : le budget d'abord, le dépassement en rouge au bout. */
 function plFun(f, full) {
-  const pct = f.budget ? Math.max(0, Math.round((f.left / f.budget) * 100)) : 0, over = f.left < 0;
-  return `<div class="pl-funs${full ? " full" : ""}"><div class="dm-ring ${over ? "pl-over" : ""}">${dmRing(over ? 100 : pct)}<span>${over ? (f.budget ? Math.round((f.spent / f.budget) * 100) : 100) : pct} %</span>
-      <div><small class="muted">${over ? "Dépassé de" : "Il reste"}</small><b>${cdMoney(Math.abs(f.left), { dec: 0 })}</b><small class="muted">${over ? `sur ${cdMoney(f.budget, { dec: 0 })}` : `${cdMoney(f.per_day)} par jour pendant ${f.days} jour${f.days > 1 ? "s" : ""}`}</small></div></div>
+  const over = f.left < 0, spent = Math.max(0, f.spent), used = f.budget ? Math.min(100, (spent / f.budget) * 100) : 0, base = over && spent ? (f.budget / spent) * 100 : used;
+  return `<div class="pl-funs${full ? " full" : ""}"><div class="pl-fg"><small class="muted">${over ? "Dépassé de" : "Il reste"}</small><b class="${over ? "neg" : ""}">${cdMoney(Math.abs(f.left), { dec: 0 })}</b>
+      <div class="pl-fb" aria-hidden="true">${base ? `<i style="width:${base}%"></i>` : ""}${over ? `<i class="over"></i>` : ""}</div>
+      <div class="pl-fl"><span>${cdMoney(spent, { dec: 0 })} dépensés</span><span>sur ${cdMoney(f.budget, { dec: 0 })}</span></div>
+      ${over ? "" : `<small class="muted">${cdMoney(f.per_day)} par jour pendant ${f.days} jour${f.days > 1 ? "s" : ""}</small>`}</div>
     ${full && f.items.length ? `<ul class="list pl-fun">${f.items.slice(0, 4).map((x) => `<li><span class="t"><span translate="no">${esc(x.name)}</span><small>${esc(plDay(x.date))}</small></span><span class="r">${buSigned(x.amount)}</span></li>`).join("")}</ul>` : ""}</div>`;
 }
 async function plMonth(pane, data) {

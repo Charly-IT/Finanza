@@ -1420,7 +1420,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     @app.post("/api/mobile/essai")
     def mobile_test():
-        return {"sent": mobile.send("Finanza", tr("Les notifications fonctionnent.", ws.profile()["lang"]), "#/reglages/alertes")}
+        return {"sent": mobile.send("Finanza", tr("Les notifications fonctionnent.", ws.profile()["lang"]), "#/alertes")}
 
     @app.delete("/api/mobile/{did}")
     def mobile_del(did: str):

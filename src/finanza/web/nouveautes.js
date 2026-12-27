@@ -13,6 +13,11 @@ const NV = [
       l: [["palette", "Thème Topazzël", "Dans Réglages, à côté des quatre autres."],
         ["news", "Veille immédiate", "Les derniers titres s'affichent dès l'ouverture."],
         ["sync", "Nouveautés à côté", "Les nouveaux titres prennent leur place quand ils arrivent."]] },
+    { cat: "Alertes et budget", t: "La cloche ne montre que tes alertes",
+      p: "Ce qui te prévient se choisit toujours dans Réglages, Alertes.",
+      l: [["bell", "Page Alertes", "Les alertes non lues sont en tête, avec un point."],
+        ["sun", "Budget plaisir", "Une barre montre ce qui est dépensé, et le dépassement en rouge."],
+        ["grid", "Liste de suivi", "Sur un grand écran, les avis restent dans leur case."]] },
   ] },
   { v: "2.2.0", art: [["role", "Rôle accordé"], ["maj", "Versions d'essai"]], go: ["#/reglages/moncompte", "Ouvrir mon compte"], parts: [
     { cat: "Compte", t: "Un rôle pour ton compte",
