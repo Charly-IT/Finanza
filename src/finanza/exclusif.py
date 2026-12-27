@@ -35,7 +35,7 @@ def coupe_bot(v: dict) -> dict:
     tous = v.get("historique") or v["ordres"]
     jour, passes = _recents(tous, v["vu"])
     der = max((o["t"] for o in tous), default="")
-    return {"bot_valeur": {k: v[k] for k in ("depuis", "vu", "capital", "valeur", "bitcoin", "chute", "courbe", "essai")},
+    return {"bot_valeur": {k: v[k] for k in ("depuis", "vu", "capital", "valeur", "bitcoin", "chute", "courbe", "courbe_btc", "essai") if k in v},
             "bot_bilan": {"bilan": v["bilan"]},
             "bot_passe": {"passes": passes[:40]},
             "bot_jour": {"valeur": v["valeur"], "dollars": v["dollars"], "lignes": v["lignes"], "recents": jour},

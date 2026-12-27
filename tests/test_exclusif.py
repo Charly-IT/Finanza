@@ -158,3 +158,16 @@ def test_l_installation_qui_les_a(app, monkeypatch):
         raise ValueError
     monkeypatch.setitem(ex.SOURCES, "bot", casse)
     assert "bot" not in c.get("/api/simulateur").json() and c.get("/api/exclusif").json()["pepites"]
+
+
+def test_courbe_du_bitcoin():
+    """La courbe du bitcoin accompagne celle du bot ; une vue d'avant, sans elle, passe encore."""
+    assert "courbe_btc" not in ex.coupe_bot(BOT)["bot_valeur"]
+    p = ex.coupe_bot({**BOT, "courbe_btc": [10000.0, 10200.0]})
+    assert p["bot_valeur"]["courbe_btc"] == [10000.0, 10200.0]
+    assert ex.recolle({"bot_valeur": p["bot_valeur"]}, "bot_")["courbe_btc"] == [10000.0, 10200.0]
+
+
+def test_sigle_sans_logo(tmp_path):
+    with TestClient(create_app(str(tmp_path / "a.db"))) as c:
+        assert c.get("/api/logo/sigle/a-b").status_code == 204

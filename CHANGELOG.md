@@ -2,6 +2,12 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.5.2
+
+- Crypto › Simulateur : la page du bot est refaite. Chiffres clés en haut, courbe face au bitcoin, anneau de répartition, logos des cryptos et prévisions en barres.
+- Le bot et ta propre simulation ont chacun leur onglet.
+- Graphiques : une variation minuscule ne ressemble plus à une chute.
+
 ## 2.5.1
 
 Bot crypto en argent fictif et pépites, pour les comptes abonnés et développeurs. Rien ne change pour les autres.

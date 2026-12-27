@@ -248,6 +248,8 @@ class FzChart {
     const items = candle ? this.candles(Math.floor((x1 - x0) / 6)) : pts;
     const n = items.length;
     let lo = lo0, hi = hi0;
+    const less = ((this.d.minSpan || 0) - (hi - lo)) / 2;          // une variation minuscule ne doit pas ressembler à une chute
+    if (less > 0) { lo -= less; hi += less; }
     const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.01 || 1;
     lo -= pad; hi += pad;
     // transition douce de l'échelle quand le cours sort du cadre (direct)

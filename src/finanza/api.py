@@ -914,7 +914,12 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     @app.get("/api/logo/{kind}/{ident}")
     def logo(kind: str, ident: str):
+        sigle = kind == "sigle"
+        if sigle:                                  # crypto connue par son seul sigle (BTC)
+            kind, ident = "crypto", (src._coin_id(ident.upper()) if logos.enabled() and re.fullmatch(r"[A-Za-z0-9]{2,12}", ident) else "") or "-"
         r = logos.get(kind, ident.upper() if kind in ("stock", "isin") else ident.lower())
+        if not r and sigle:                                  # souvent sans logo connu : l'initiale s'affiche, sans erreur
+            return Response(status_code=204)
         if not r:
             raise HTTPException(404, "Pas de logo.")
         return Response(content=r[0], media_type=r[1], headers={"Cache-Control": "private, max-age=604800", **IMAGE})
