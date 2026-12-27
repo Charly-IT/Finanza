@@ -340,7 +340,7 @@ async function anChart(ticker, day) {
   } catch (e) { box.innerHTML = `<p class="muted small">${esc(e.message)}</p>`; }
 }
 
-const AN_TABS = [["suivi", "Suivi"], ["idees", "Idées"], ["plan", "Plan d'achat"], ["marches", "Marchés"]];
+const AN_TABS = [["suivi", "Suivi"], ["idees", "Idées"], ["secteurs", "Secteurs"], ["etf", "ETF"], ["plan", "Plan d'achat"], ["marches", "Marchés"]];
 async function anRender(app, r) {
   clearTimeout(BO.t);
   ouTitle("Analyse");
@@ -351,7 +351,7 @@ async function anRender(app, r) {
   app.innerHTML = `<div class="topline"><h1>Analyse</h1></div><nav class="seg" role="tablist">${tabs.map(([k, l]) => `<a href="#/analyse/${k}" role="tab" aria-selected="${k === t}">${l}</a>`).join("")}</nav>
     <div id="an_pane"><p class="loading">Chargement…</p></div>`;
   const pane = $("#an_pane");
-  try { await { suivi: anHome, idees: boIdeas, pepites: (p) => boPep(p, plus.pepites), plan: boPlan, marches: boMarkets }[t](pane); }
+  try { await { suivi: anHome, idees: boIdeas, secteurs: boSect, etf: boFunds, pepites: (p) => boPep(p, plus.pepites), plan: boPlan, marches: boMarkets }[t](pane); }
   catch (e) { if (!pane.isConnected) return; pane.innerHTML = `<section class="card" id="ou_e"></section>`; ouErr($("#ou_e"), e); }
 }
 

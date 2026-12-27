@@ -2,6 +2,18 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.6.0", art: [["vif", "Secteurs en tête"], ["mois", "ETF"]], go: ["#/analyse/secteurs", "Voir les secteurs"], parts: [
+    { cat: "Analyse", t: "Les secteurs en tête, sans IA à installer",
+      p: "Finanza classe chaque jour 46 secteurs, d'après les cours de 1 500 sociétés.",
+      l: [["trend", "Leurs grandes sociétés", "Avec l'avis de Finanza sur chacune, et l'ETF le plus proche."],
+        ["target", "Pour le long terme", "Les grandes sociétés très rentables, réunies à part."],
+        ["bars", "Le résultat de l'essai", "Ce que la méthode a donné depuis 1990, face au marché entier."]] },
+    { cat: "Analyse", t: "Une sélection d'ETF comparés",
+      p: "Du monde entier à un seul secteur, du mieux noté au moins bien noté.",
+      l: [["list", "Frais et résultats", "Lus chaque jour, avec le gain par an sur 5 ans."],
+        ["globe", "Selon ton pays", "Des ETF européens ou américains, et la mention PEA."],
+        ["coins", "Page du bot crypto", "Refaite pour les comptes abonnés : chiffres clés, anneau et prévisions en barres."]] },
+  ] },
   { v: "2.5.1", art: [["vif", "Bot crypto"], ["mois", "Pépites"]], go: ["#/reglages/moncompte", "Ouvrir mon compte"], parts: [
     { cat: "Crypto", t: "Un bot crypto en argent fictif",
       p: "Pour les comptes abonnés et développeurs. Aucun ordre réel n'est envoyé.",

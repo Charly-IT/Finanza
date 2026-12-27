@@ -188,10 +188,10 @@ class Yahoo:
         return out
 
     def weekly(self, tickers: list[str]) -> dict[str, list[float]]:
-        """Clôtures hebdomadaires d'un an, par paquets de 20 titres (la limite de Yahoo). Un titre inconnu est simplement absent."""
+        """Clôtures hebdomadaires de deux ans, par paquets de 20 titres (la limite de Yahoo). Un titre inconnu est simplement absent."""
         if not self.src.installed("yahoo"):
             raise SourceError("La source Yahoo Finance est désactivée.")
-        url = SPARK + urllib.parse.quote(",".join(tickers[:20])) + "&range=1y&interval=1wk"
+        url = SPARK + urllib.parse.quote(",".join(tickers[:20])) + "&range=2y&interval=1wk"
         d = self.src.ask(url, lambda: self._fetch(url))
         return {t: [c for c in (v or {}).get("close") or [] if c] for t, v in (d or {}).items() if isinstance(v, dict)}
 

@@ -51,6 +51,50 @@ async function boIdeas(pane, data) {
 }
 
 /* ================= Plan d'achat ================= */
+/* ================= Secteurs, ETF ================= */
+const BO_D = ["3 mois", "6 mois", "1 an"];
+const boPc = (v, d = 1) => `<span class="${cyCls(v, d)}">${anPct(v, d)}</span>`;
+/* Tant que la première recherche tourne, ou si elle a échoué */
+function boWait(pane, d, again) {
+  if (d.job) boSoon(pane, again);
+  if (d.at) return false;
+  pane.innerHTML = `<section class="card">${d.job ? boJob(d.job) : `<p class="empty">${esc(d.error || "La source Yahoo Finance est désactivée.")}</p>`}</section>`;
+  return true;
+}
+const boEtf = (n) => String(n || "").replace(/\s+(UCITS )?ETF\b.*$/, "");            // « iShares Core MSCI World », sans la suite de sigles
+const boMini = (x) => `<a class="bo-mi" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span translate="no">${esc(x.name)}</span>${anBadge(x)}</a>`;
+async function boSect(pane) {
+  const d = await api("/secteurs"), h = BO.dur ?? 1;
+  if (!pane.isConnected || boWait(pane, d, () => boSect(pane).catch((e) => toast(e.message)))) return;
+  const R = [...d.rang].sort((a, b) => b.gains[h] - a.gains[h]), top = Math.max(1, ...R.map((r) => Math.abs(r.gains[h]))), on = new Set(d.tete.map((x) => x.nom)), p = d.passe;
+  const bar = (t, v, c) => `<div><span>${t}</span><span class="cy-tr"><i class="${c}" style="width:${(v / 16 * 100).toFixed(0)}%"></i></span><b>${anPct(v)}</b></div>`;
+  pane.innerHTML = `<div class="dash" id="ou_grid">
+    <section class="card" data-k="bo-sect-tete" data-w="8" data-pub><div class="card-h"><h2>Secteurs en tête</h2><span class="muted small">${srAgo(d.at)}</span></div>
+      <ul class="bo-se">${d.tete.map((s) => `<li><div class="bo-se-h"><div><b>${esc(s.nom)}</b><small>Depuis ${esc(ouMonth(s.depuis).toLowerCase())}</small></div>${anSpark(s.mini, s.mini[s.mini.length - 1] >= s.mini[0])}
+        ${BO_D.map((t, i) => `<div class="bo-se-g"><small>${t}</small><b>${boPc(s.gains[i])}</b></div>`).join("")}</div>
+        <div class="bo-se-c">${s.chefs.map(boMini).join("")}</div>${s.etf ? `<a class="bo-se-e" href="#/analyse/${encodeURIComponent(s.etf.ticker)}"><span>ETF le plus proche</span><span translate="no">${esc(boEtf(s.etf.name))}</span></a>` : ""}</li>`).join("")}</ul></section>
+    <section class="card" data-k="bo-sect-rang" data-w="4" data-pub><div class="card-h"><h2>Tous les secteurs</h2></div>
+      <div class="seg" role="group" aria-label="Durée">${BO_D.map((t, i) => `<button type="button" data-bd="${i}" aria-pressed="${i === h}">${t}</button>`).join("")}</div>
+      <ul class="bo-sr">${R.map((r) => `<li class="${on.has(r.nom) ? "on" : ""}"><span>${esc(r.nom)}</span><b>${boPc(r.gains[h])}</b><span class="cy-tr"><i class="${r.gains[h] >= 0 ? "cy-good" : "cy-bad"}" style="width:${(Math.abs(r.gains[h]) / top * 100).toFixed(1)}%"></i></span></li>`).join("")}</ul></section>
+    ${d.solides.length ? `<section class="card" data-k="bo-sect-solides" data-w="12" data-pub><div class="card-h"><h2>Grandes sociétés très rentables</h2><span class="muted small">Long terme</span></div><div class="an-tiles">${d.solides.map(boIdea).join("")}</div></section>` : ""}
+    <section class="card" data-k="bo-sect-passe" data-w="12" data-pub><div class="card-h"><h2>Essai sur le passé</h2><span class="muted small">${p.debut}-${p.fin}</span></div>
+      <div class="bo-past bo-p3"><h3>Gain par an, aux États-Unis</h3>${bar("Secteurs en tête", p.secteurs, "cy-good")}${bar("Grandes très rentables", p.rentables[0], "cy-good")}${bar("Marché entier", p.marche, "")}</div>
+      <p class="muted small">L'avance des secteurs en tête est trop petite pour écarter le hasard, et ils ont déjà perdu la moitié de leur valeur. Un ETF Monde reste la base.</p></section></div>
+    <p class="muted small bo-foot">Une idée n'est pas une garantie de gain.</p>`;
+  pane.querySelectorAll("[data-bd]").forEach((b) => b.addEventListener("click", () => { BO.dur = +b.dataset.bd; boSect(pane).catch((e) => toast(e.message)); }));
+  ouGrid(pane);
+}
+async function boFunds(pane) {
+  const d = await api("/etf");
+  if (!pane.isConnected || boWait(pane, d, () => boFunds(pane).catch((e) => toast(e.message)))) return;
+  const row = (x) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span class="t"><span translate="no">${esc(boEtf(x.name))}</span><small>${esc(x.ticker)}${x.pea ? " · PEA" : ""}${x.fees_pct == null ? "" : ` · <span>Frais ${anNum(x.fees_pct, 2)} %</span>`}</small></span>
+      <span class="r">${x.cagr_pct == null ? "—" : boPc(x.cagr_pct)}<small>${x.cagr_pct == null ? "" : x.cagr_years > 1 ? `par an sur ${x.cagr_years} ans` : "sur un an"}</small></span>${anBadge(x)}</a></li>`;
+  pane.innerHTML = `<div class="dash" id="ou_grid">${d.familles.map((f, i) => `<section class="card" data-k="bo-etf-${i}" data-w="${i > 3 ? 12 : 6}" data-pub><div class="card-h"><h2>${esc(f.nom)}</h2><span class="muted small">${f.etf.length}</span></div>
+      <ul class="list cy-l bo-ef${i > 3 ? " two" : ""}">${f.etf.map(row).join("")}</ul></section>`).join("")}</div>
+    <p class="muted small bo-foot">Classés par note : résultats passés, frais, tendance et risque. Les gains passés ne se répètent pas forcément.</p>`;
+  ouGrid(pane);
+}
+
 /* ================= Pépites (onglet ouvert par le compte) ================= */
 const BO_H = [["court", "3 mois"], ["moyen", "1 an"], ["long", "3 ans"]];
 function boPep(pane, d, h = "court") {

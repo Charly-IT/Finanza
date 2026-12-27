@@ -2,6 +2,14 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.6.0
+
+Deux nouveaux onglets dans Analyse, calculés sans IA et sans rien à installer.
+
+- **Secteurs** : 46 secteurs classés chaque jour d'après les cours de 1 500 sociétés, les cinq en tête avec leurs grandes sociétés, l'avis de Finanza sur chacune et l'ETF le plus proche. Le résultat de l'essai depuis 1990 est affiché, sans promesse.
+- **Grandes sociétés très rentables** : une sélection pour le long terme.
+- **ETF** : une sélection comparée (monde, pays, styles, secteurs), avec les frais, les résultats passés et une note.
+
 ## 2.5.2
 
 - Crypto › Simulateur : la page du bot est refaite. Chiffres clés en haut, courbe face au bitcoin, anneau de répartition, logos des cryptos et prévisions en barres.

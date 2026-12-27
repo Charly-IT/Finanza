@@ -55,7 +55,7 @@ def _hostname(h: str) -> str:
     return (m[1] or m[2]) if m else ""
 
 
-ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "plan-achat", "crypto", "simulateur", "exclusif",
+ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "secteurs", "etf", "plan-achat", "crypto", "simulateur", "exclusif",
          "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
          "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
          "bank", "finary", "ibkr", "courtiers", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
@@ -145,7 +145,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .analyse.service import Analyse
     from .direct import Direct
     ana, direct = Analyse(db, src), Direct(src)
-    ideas = Ideas(db, ana, acc)
+    ideas = Ideas(db, ana, acc, country=lambda: ws.profile()["country"])
     from .compte import Compte, serveur as serveur_comptes
     from .crypto import Crypto
     from .dca import Dca
@@ -812,6 +812,24 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def ideas_get():
         s = ideas.state(opened=True)
         return ideas.start() if not s["at"] and not s["job"] and not s["error"] and src.installed("yahoo") else s
+
+    def _ideas_first(lire):
+        """Première visite : la recherche part toute seule, la page montre où elle en est."""
+        d = lire()
+        if not d["at"] and not d["job"] and not d["error"] and src.installed("yahoo"):
+            ideas.start()
+            d = lire()
+        return d
+
+    @app.get("/api/secteurs")
+    def sectors_get():
+        ideas.state(opened=True)
+        return _ideas_first(ideas.sectors)
+
+    @app.get("/api/etf")
+    def funds_get():
+        ideas.state(opened=True)
+        return _ideas_first(ideas.funds)
 
     @app.post("/api/idees")
     def ideas_start():

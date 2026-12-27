@@ -1,9 +1,10 @@
 """Idées d'investissement : les grandes sociétés cotées passées au crible, puis l'avis complet de Finanza sur les meilleures.
 
-1. Un an de cours pour 1 700 sociétés (États-Unis au-dessus de 10 milliards de dollars, grands indices européens).
+1. Deux ans de cours pour 1 700 sociétés (États-Unis au-dessus de 10 milliards de dollars, grands indices européens).
 2. Premier tri sur les cours, région par région, de trois façons : solidité, élan sur un an, mouvement récent. Comparer un titre à son
    propre marché évite que les États-Unis évincent l'Europe.
 3. Avis complet sur les meilleures, les plus grosses, et ce que l'utilisateur détient ou suit.
+4. Les secteurs en tête et leurs grandes sociétés, puis une sélection d'ETF (tendances.py).
 La recherche se fait seule, une fois par jour, par petits paquets. Une idée n'est pas un ordre, et aucune règle ne garantit un gain."""
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from ..sources import SourceError
+from . import tendances as td
 from .avis import BUY, NO, UNKNOWN, WAIT
 
 KEY = "idees"                       # résultat propre à ce PC : un autre appareil fait sa propre recherche
@@ -23,6 +25,7 @@ LIST = Path(__file__).with_name("societes.json")
 EVERY_S = 20 * 3600                 # une recherche par jour
 START_S = 240                       # jamais dans les premières minutes : l'ouverture de l'app passe d'abord
 RETRY_S = 1800
+AN = 53                             # semaines regardées pour les idées
 KEEP, BIG = 18, 25                  # retenues par façon de chercher ; plus grosses sociétés toujours regardées
 SHARE = {"US": 0.7, "EU": 0.3}
 BENCH = {"US": "^GSPC", "EU": "^STOXX"}
@@ -76,8 +79,8 @@ def sift(sigs: dict[str, dict], region: dict[str, str], keep: int = KEEP) -> lis
 
 
 class Ideas:
-    def __init__(self, db, analyse, accounts, pause: float = PAUSE_S):
-        self.db, self.ana, self.acc, self.pause = db, analyse, accounts, pause
+    def __init__(self, db, analyse, accounts, pause: float = PAUSE_S, country=lambda: "FR"):
+        self.db, self.ana, self.acc, self.pause, self.country = db, analyse, accounts, pause, country
         self.job: Optional[dict] = None                       # recherche en cours : {step, done, total}
         self.error: Optional[str] = None
         self._born, self._tried = time.monotonic(), 0.0
@@ -145,6 +148,24 @@ class Ideas:
             return None
         return {"ticker": ticker, **{k: a.get(k) for k in FIELDS}} if a.get("quote_type") == "EQUITY" else None
 
+    def _fund(self, ticker: str) -> Optional[dict]:
+        try:
+            a = self.ana.avis(ticker)
+        except (SourceError, ValueError, KeyError, ZeroDivisionError):
+            return None
+        f = a.get("figures") or {}
+        return {"ticker": ticker, **{k: a.get(k) for k in FIELDS}, "pea": bool(td.PEA.search(a.get("name") or "")),
+                **{k: f.get(k) for k in ("fees_pct", "cagr_pct", "cagr_years", "drawdown_pct")}} if a.get("quote_type") == "ETF" else None
+
+    def _sectors(self) -> dict:
+        return self.db.kv_get(td.KEY, None) or {}
+
+    def sectors(self) -> dict:
+        return {**td.vue(self._sectors(), {r["ticker"]: r for r in self.rows()}, self.country()), "job": self.job, "error": self.error}
+
+    def funds(self) -> dict:
+        return {**td.vue_etf(self._sectors(), self.country()), "job": self.job, "error": self.error}
+
     def run(self) -> dict:
         if not self._gate.acquire(blocking=False):
             return self.state()
@@ -152,15 +173,25 @@ class Ideas:
             known = companies()
             closes = self._closes(list(known) + sorted(BENCH.values()))
             region = {t: r for t, (_, r) in known.items()}
-            sigs = {t: s for t in known if (s := signals(closes.get(t) or [], closes.get(BENCH[region[t]])))}
+            an = {t: c[-AN:] for t, c in closes.items()}
+            sigs = {t: s for t in known if (s := signals(an.get(t) or [], an.get(BENCH[region[t]])))}
+            avant = self._sectors()
+            sect = td.etudie(closes, avant)
             mine = [h["ticker"] for h in self.ana.held(self.acc.list())] + [w["ticker"] for w in self.ana._watch()]
-            todo = list(dict.fromkeys(sift(sigs, region) + list(known)[:BIG] + mine))
+            todo = list(dict.fromkeys(sift(sigs, region) + list(known)[:BIG] + mine + td.a_juger(sect or avant)))
+            fonds = [t for l in td.ETF[td.zone(self.country())].values() for t in l] if sect else []
             rows: list[dict] = []
-            self.job = {"step": "avis", "done": 0, "total": len(todo)}
+            etf: list[dict] = []
+            self.job = {"step": "avis", "done": 0, "total": len(todo) + len(fonds)}
             with ThreadPoolExecutor(PACK) as ex:
                 for i in range(0, len(todo), PACK):
                     part = todo[i:i + PACK]
                     rows += [r for r in ex.map(self._judge, part) if r]
+                    self.job["done"] += len(part)
+                    time.sleep(self.pause)
+                for i in range(0, len(fonds), PACK):
+                    part = fonds[i:i + PACK]
+                    etf += [r for r in ex.map(self._fund, part) if r]
                     self.job["done"] += len(part)
                     time.sleep(self.pause)
             if not rows:
@@ -169,6 +200,8 @@ class Ideas:
                 r["name"] = known.get(r["ticker"], (r["name"],))[0] or r["name"]
             with self.db.lock:
                 self.db.kv_set(KEY, {"on": True, "at": int(time.time()), "read": len(sigs), "items": rows})
+                if sect:
+                    self.db.kv_set(td.KEY, {**sect, "at": int(time.time()), "etf": etf or avant.get("etf") or []})
             return self.state()
         finally:
             self._gate.release()
