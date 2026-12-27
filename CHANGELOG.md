@@ -2,6 +2,13 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.4.0
+
+Topazzël devient un vrai verre liquide.
+
+- **Thème Topazzël** : les panneaux sont en verre clair. Leurs bords dévient ce qui passe derrière et la lumière suit les arêtes. Le dégradé du rouge à l'orange reste, avec des coulées.
+- **Sur iPhone et dans Firefox** : le verre est translucide avec des arêtes brillantes, sans la déviation des bords, que ces navigateurs ne savent pas afficher.
+
 ## 2.3.0
 
 Plus de banques et de courtiers à relier, des modèles pour les pages vides, un nouveau thème et une veille qui s'affiche tout de suite.

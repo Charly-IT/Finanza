@@ -1624,80 +1624,89 @@ html:not([data-theme="glass"]) .rg-fd { display: none; }
   }
 }
 
-/* ---------- thème Topazzël ----------
-   Un dégradé fixe, du rouge sombre à la crème. Deux jeux de couleurs : texte clair sur le dégradé, texte sombre dans les cartes. */
-[data-theme="topazzel"], [data-theme="topazzel"] :is(.app, .topline) :is(.card, .tool, .lt, .row, .j-card, .order, .u-row, .oc, details.sec, .set-pane > section, input, select, textarea, .an-sugg), [data-theme="topazzel"] #fzg-bar.on {
-  --card: #fffaf8;
-  --card-2: #fbefea;
-  --card-hi: #ffffff;
-  --line: rgba(96, 22, 8, .1);
-  --line-2: rgba(96, 22, 8, .2);
-  --ink: #2a100b;
-  --ink-2: #55342b;
-  --muted: #7d5a50;
-  --accent: #bf360c;
-  --accent-2: #e4551f;
-  --accent-soft: rgba(191, 54, 12, .1);
-  --on-accent: #ffffff;
-  --good: #1f7a4d;  --good-bg: rgba(31, 122, 77, .12);
-  --mid: #8f5a00;   --mid-bg: rgba(143, 90, 0, .13);
-  --bad: #b3122f;   --bad-bg: rgba(179, 18, 47, .1);
-  --unk: #7d5a50;   --unk-bg: rgba(125, 90, 80, .12);
-  --chart-grid: rgba(96, 22, 8, .09);
-}
+/* ---------- thème Topazzël (Liquid Glass) ----------
+   Des coulées du rouge à l'orange sous un verre clair : peu de flou, la réfraction de liquide.js (--lq) et la lumière sur l'arête. */
+@property --lq { syntax: "*"; inherits: false; }
+.lq-svg { position: absolute; width: 0; height: 0; pointer-events: none; }
 [data-theme="topazzel"] {
-  color-scheme: light;
-  --bg-0: #7a060c;
-  --bg-1: #fbefea;
-  --card-shadow: 0 14px 34px -18px rgba(70, 8, 0, .55);
-  --pop-shadow: 0 24px 60px -18px rgba(60, 6, 0, .6);
-  --r-l: 20px; --r-m: 14px;
-}
-[data-theme="topazzel"] :is(.app, .topline, .side, .top, .tabbar, .lk) {
-  --card: rgba(255, 255, 255, .14);
-  --card-2: rgba(255, 255, 255, .13);
-  --card-hi: rgba(255, 255, 255, .24);
-  --line: rgba(255, 255, 255, .16);
-  --line-2: rgba(255, 255, 255, .32);
+  color-scheme: dark;
+  --bg-0: #4d060a;
+  --bg-1: #4d060a;
+  --card: rgba(255, 255, 255, .1);
+  --card-2: rgba(255, 255, 255, .1);
+  --card-hi: rgba(255, 255, 255, .2);
+  --line: rgba(255, 255, 255, .15);
+  --line-2: rgba(255, 255, 255, .28);
   --ink: #ffffff;
-  --ink-2: rgba(255, 255, 255, .94);
-  --muted: rgba(255, 240, 234, .84);
-  --accent: #ffffff;
-  --accent-soft: rgba(255, 255, 255, .18);
-  --on-accent: #7a1208;
-  --good: #c9f5d9; --mid: #ffe6ad; --bad: #ffd9d6; --unk: rgba(255, 240, 234, .84);
-  --good-bg: rgba(255, 255, 255, .16); --mid-bg: rgba(255, 255, 255, .16); --bad-bg: rgba(255, 255, 255, .16); --unk-bg: rgba(255, 255, 255, .14);
-  color: var(--ink);
+  --ink-2: rgba(255, 250, 247, .95);
+  --muted: rgba(255, 243, 237, .93);
+  --accent: #ffdcc2;
+  --accent-2: #ffb585;
+  --accent-soft: rgba(255, 220, 194, .18);
+  --on-accent: #5c0d08;
+  --good: #b9f6cf; --good-bg: rgba(185, 246, 207, .16);
+  --mid: #ffe39c;  --mid-bg: rgba(255, 227, 156, .16);
+  --bad: #ffd0cb;  --bad-bg: rgba(255, 208, 203, .18);
+  --unk: rgba(255, 240, 233, .88); --unk-bg: rgba(255, 255, 255, .12);
+  --chart-grid: rgba(255, 255, 255, .12);
+  --lq-rim: inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, .9), inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, .42), inset 0 0 0 .5px rgba(255, 255, 255, .14), inset 5px 5px 12px -7px rgba(255, 255, 255, .4), inset -5px -5px 12px -8px rgba(255, 255, 255, .28);
+  --card-shadow: var(--lq-rim), 0 14px 34px -20px rgba(50, 2, 0, .75);
+  --pop-shadow: var(--lq-rim), 0 20px 50px -18px rgba(50, 2, 0, .8);
+  --r-l: 26px; --r-m: 18px;
 }
-[data-theme="topazzel"] :is(.app, .topline) :is(.card, .tool, .lt, .row, .j-card, .order, .u-row, .oc, details.sec, .set-pane > section, input, select, textarea, .an-sugg) { color: var(--ink); }
 [data-theme="topazzel"] body { background: transparent; }
-[data-theme="topazzel"] body::before, [data-theme="topazzel"] .lk {
-  background: linear-gradient(180deg, #6d050b 0%, #8e0d0d 24%, #b5260f 50%, #cf4614 74%, #df6f35 90%, #f0b58f 100%);
-}
+[data-theme="topazzel"] body::before, [data-theme="topazzel"] .lk { background: #8e0d0d url(topazzel.svg) center / 100% 100% no-repeat; }
 [data-theme="topazzel"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-[data-theme="topazzel"] .app #pg_grid > .cd-card:first-child { background: linear-gradient(160deg, #ffe9e3, #fff6f2); }
-[data-theme="topazzel"] .top { background: rgba(96, 6, 10, .72); border-bottom-color: rgba(255, 255, 255, .12); }
-[data-theme="topazzel"] .tabbar { background: rgba(96, 10, 10, .9); border-top-color: rgba(255, 255, 255, .14); }
-[data-theme="topazzel"] .tabbar a[aria-current="page"] { background: rgba(255, 255, 255, .18); border-radius: 14px; margin: 6px 0; }
-[data-theme="topazzel"] .mark { background: #fff; }
-[data-theme="topazzel"] .btn { border-radius: 999px; }
-[data-theme="topazzel"] .btn.secondary { background: var(--card-2); }
-[data-theme="topazzel"] #fzg-bar.on { background: #fffaf8; color: var(--ink); }
-[data-theme="topazzel"] .fzg-toggle { opacity: 1; color: #fff; background: rgba(96, 6, 10, .42); border-color: rgba(255, 255, 255, .34); }
-[data-theme="topazzel"] .fzc-mode { background: #fff; opacity: 1; color: var(--ink-2); }
-[data-theme="topazzel"] .topline .btn { background: #fffaf8; color: #55140a; border-color: transparent; }
-[data-theme="topazzel"] :is(.seg, .space-seg) { border-radius: 999px; }
-[data-theme="topazzel"] :is(.seg button, .seg a, .space-seg a, .seg .fx-pill) { border-radius: 999px; }
-[data-theme="topazzel"] #app > .seg { border-radius: 20px; background: rgba(96, 6, 10, .42); }
-[data-theme="topazzel"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { background-color: #fff; }
+/* cartes : verre clair, teinté juste assez pour que le texte reste lisible */
+[data-theme="topazzel"] :is(.row, .j-card, .order, .head, details.sec, .u-row, .card, .tool, .lt, .oc, .fact, .wk-ev, .set-pane > .j-card, .set-pane > section:not(.card)) {
+  --card-2: rgba(40, 2, 5, .24);
+  background: rgba(44, 3, 6, .38); border-color: transparent; box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(118%); backdrop-filter: blur(2px) var(--lq, blur(4px)) saturate(112%);
+}
+[data-theme="topazzel"] .fz-scroll > :is(.row, .j-card, .order, .u-row, .card, .lt, .oc, .fact), [data-theme="topazzel"] .fz-scroll :is(.lt-grid, .list) > :is(.lt, .card) { background: rgba(94, 12, 9, .86); }
+[data-theme="topazzel"] :is(.card, .j-card) :is(.card, .fact, .tool, .lt, .row, .u-row, .j-card) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(40, 2, 5, .24); box-shadow: none; }
+/* menu, boutons du haut, onglets, fenêtres : verre épais posé au-dessus de la page */
+[data-theme="topazzel"] :is(.tabbar, .sheet, .toast, #app > .seg, .gd-back > *, .upd-banner, #fzg-bar.on) {
+  background: rgba(44, 3, 6, .34); border-color: transparent; box-shadow: var(--pop-shadow); color: var(--ink);
+  -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%);
+}
+[data-theme="topazzel"] :is(.sheet, .toast, .gd-back > *, .upd-banner, #fzg-bar.on) { background: rgba(78, 7, 7, .74); }
+[data-theme="topazzel"] .gd-back { background: rgba(60, 4, 6, .45); }
+[data-theme="topazzel"] .gd-rail { background: rgba(255, 255, 255, .06); }
+[data-theme="topazzel"] .top { background: rgba(84, 6, 9, .5); border-bottom-color: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
+[data-theme="topazzel"] .tabbar { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); height: var(--tab-h); padding: 0 .4rem; border-radius: 30px; border: 1px solid transparent; }
+[data-theme="topazzel"] .tabbar a[aria-current="page"] { color: var(--ink); background: rgba(255, 255, 255, .2); border-radius: 22px; margin: 6px 0; box-shadow: var(--lq-rim); }
+[data-theme="topazzel"] .mark { background: #fff; color: #7a1208; }
+[data-theme="topazzel"] .btn { border-radius: 999px; transition: transform .35s var(--fx-spring), background-color .2s; }
+[data-theme="topazzel"] .btn:active { transform: scale(.95); }
+[data-theme="topazzel"] .btn:not(.secondary) { background: rgba(255, 252, 250, .92); color: #5c0d08; box-shadow: inset 0 1px 0 #fff, 0 6px 18px -8px rgba(50, 2, 0, .6); }
+[data-theme="topazzel"] .btn.secondary { background: rgba(255, 255, 255, .12); border-color: transparent; box-shadow: var(--lq-rim); }
+[data-theme="topazzel"] .btn.secondary:hover { background: rgba(255, 255, 255, .2); }
+[data-theme="topazzel"] :is(.fzg-toggle, .fzc-mode) { opacity: 1; color: #fff; background: rgba(44, 3, 6, .34); border-color: transparent; border-radius: 999px; box-shadow: var(--lq-rim); }
+[data-theme="topazzel"] :is(.seg, .space-seg) { border-radius: 999px; background: rgba(50, 2, 3, .28); }
+[data-theme="topazzel"] :is(.seg button, .seg a, .space-seg a) { border-radius: 999px; }
+[data-theme="topazzel"] :is(.seg button[aria-pressed="true"], .seg:not(.space-seg) a.on, .space-seg a[aria-pressed="true"]), [data-theme="topazzel"] .seg .fx-pill { border-radius: 999px; background: rgba(255, 255, 255, .22); color: var(--ink); box-shadow: var(--lq-rim); }
+[data-theme="topazzel"] #app > .seg { border-radius: 22px; }
+[data-theme="topazzel"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { background-color: rgba(50, 2, 3, .34); border-color: rgba(255, 255, 255, .22); color: var(--ink); }
+[data-theme="topazzel"] .an-search input { background-color: rgba(66, 4, 5, .6); }
+[data-theme="topazzel"] .an-sugg { background: rgba(84, 9, 8, .96); }
+[data-theme="topazzel"] :is(.cr-tbl th, .fz-tbox.fz-scroll thead th) { background: rgba(104, 16, 11, .95); }
 @media (min-width: 1024px) {
   [data-theme="topazzel"] .side {
-    top: 12px; bottom: 12px; left: 12px; width: calc(var(--side-w) - 18px); border-radius: 24px;
-    background: rgba(84, 4, 8, .5); border: 1px solid rgba(255, 255, 255, .14);
+    top: 12px; bottom: 12px; left: 12px; width: calc(var(--side-w) - 18px); border-radius: 28px;
+    background: rgba(44, 3, 6, .28); border: 1px solid transparent; box-shadow: var(--pop-shadow);
+    -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%);
   }
-  [data-theme="topazzel"] .top { background: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  [data-theme="topazzel"] .top.top { background: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+  [data-theme="topazzel"] .tb-acc { pointer-events: auto; padding: 3px; border-radius: 999px; border: 1px solid transparent; background: rgba(66, 4, 5, .46); box-shadow: var(--pop-shadow);
+    -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%); }
+  [data-theme="topazzel"] .tb-acc .icon-btn { border-radius: 999px; width: 34px; height: 34px; }
 }
-[data-theme="topazzel"] :is(.sd-sp[aria-current="page"]:not(:has(+ .sd-sub)), .sd-sub a.it[aria-current="page"]) { background: rgba(255, 255, 255, .2); }
+[data-theme="topazzel"] :is(.sd-sp[aria-current="page"]:not(:has(+ .sd-sub)), .sd-sub a.it[aria-current="page"]) { background: rgba(255, 255, 255, .2); box-shadow: var(--lq-rim); }
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme="topazzel"][data-theme] :is(.row, .j-card, .order, .head, details.sec, .u-row, .card, .tool, .lt, .oc, .fact, .tabbar, .side, .sheet, .toast, .tb-acc, #app > .seg, .gd-back > *) { background: #5f0c0b; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { [data-theme="topazzel"] .btn { transition: none; } [data-theme="topazzel"] .btn:active { transform: none; } }
 
 #app:focus { outline: none; }
 .seg a[aria-selected="true"] { background: var(--card-hi); color: var(--ink); }
@@ -2682,6 +2691,7 @@ select option, select optgroup { background: var(--bg-0); color: var(--ink); }
   select optgroup { background: transparent; color: var(--muted); font-size: .76rem; font-weight: 600; }
   select optgroup + optgroup { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid var(--line); }
   [data-theme="glass"] ::picker(select) { background: #25282d; }
+  [data-theme="topazzel"] ::picker(select) { background: #5f0c0b; }
 }
 @media (prefers-reduced-motion: reduce) { select::picker-icon { transition: none; } ::picker(select) { transition: none; } }
 

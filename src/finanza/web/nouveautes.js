@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.4.0", art: [["theme", "Thème Topazzël"], ["modele", "Cartes en verre"]], go: ["#/reglages", "Choisir un thème"], parts: [
+    { cat: "Apparence", t: "Topazzël en verre liquide",
+      p: "Des panneaux de verre clair, posés sur des coulées du rouge à l'orange.",
+      l: [["palette", "Réfraction", "Les bords du verre dévient ce qui passe derrière, sur PC avec Edge, Chrome ou l'app."],
+        ["sun", "Lumière", "Elle suit les arêtes des cartes, du menu et des boutons."],
+        ["device", "Sur iPhone", "Le verre est translucide, avec les mêmes arêtes brillantes."]] },
+  ] },
   { v: "2.3.0", art: [["modele", "Modèles de pages"], ["theme", "Thème Topazzël"]], go: ["#/reglages/liaisons", "Relier un compte"], parts: [
     { cat: "Comptes", t: "Plus de banques et de courtiers à relier",
       p: "Tout ce qui se relie est réuni sur une page, avec une recherche par nom et par pays.",
