@@ -294,7 +294,7 @@ code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .86
 .topline > .muted, .topline > span.small { font-size: .82rem; }
 .topline > h1 { margin-right: auto; }
 .toast {
-  position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; max-width: 90vw;
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 95; max-width: 90vw;
   bottom: calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));
   background: var(--card-hi); color: var(--ink); border: 1px solid var(--line-2);
   padding: .65rem 1.05rem; border-radius: var(--r-m); font-weight: 600; font-size: .9rem; box-shadow: var(--pop-shadow);
@@ -2797,6 +2797,26 @@ input.sw[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .pg-ics button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); color: var(--muted); cursor: pointer; }
 .pg-ics button:hover { color: var(--ink); }
 .pg-ics button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+/* banques et courtiers : guides pas à pas, une étape ouverte à la fois */
+.li-g { margin: .8rem -1.25rem 0; padding: 0; list-style: none; counter-reset: li; }
+.li-g > li { border-top: 1px solid var(--line); counter-increment: li; }
+.li-g summary { display: flex; align-items: center; gap: .75rem; min-height: 52px; padding: .3rem 1.25rem; font-size: .92rem; font-weight: 600; list-style: none; cursor: pointer; }
+.li-g summary::-webkit-details-marker { display: none; }
+.li-g summary::before { content: counter(li); flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 600; }
+.li-g > .ok summary::before { content: "✓"; } .li-g > .ok summary { color: var(--muted); }
+.li-g details > div { padding: 0 1.25rem 1.2rem calc(1.25rem + 26px + .75rem); }
+.li-g details > div > * { margin: 0 0 .8rem; } .li-g details > div > :last-child { margin-bottom: 0; } .li-g p { color: var(--ink-2); font-size: .9rem; line-height: 1.55; }
+.li-g details > div > .btn { margin-right: .5rem; }
+.li-do { display: grid; gap: .45rem; padding: 0 0 0 1.1rem; list-style: disc; color: var(--ink-2); font-size: .9rem; line-height: 1.55; } .li-do li::marker { color: var(--muted); }
+.li-c { display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem .8rem; border-radius: 10px; background: var(--card-2); }
+.li-g details > div > .li-c:has(+ .li-c) { margin-bottom: .4rem; }
+.li-c .t { flex: 1 1 auto; min-width: 0; } .li-c small { display: block; color: var(--muted); font-size: .76rem; } .li-c code { padding: 0; border: 0; background: none; font-size: .82rem; overflow-wrap: anywhere; } .li-c .btn { flex: none; margin: 0; }
+.li-tags { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; list-style: none; } .li-tags li { padding: .3rem .65rem; border-radius: 8px; background: var(--card-2); color: var(--ink); font-size: .82rem; font-weight: 500; }
+.li-q { margin: 0; font-size: .9rem; line-height: 1.55; } .li-q dt { font-weight: 600; } .li-q dd { margin: .15rem 0 .9rem; color: var(--ink-2); } .li-q dd:last-child { margin-bottom: 0; }
+.li-p > .rg-f { margin-bottom: 1rem; } .li-p > .rg-f > label:last-child { flex: 0 1 12rem; } #li_l > .rg-more:first-child { margin-top: 0; border-top: 1px solid var(--line); } #li_l > .rg-more { margin-top: 0; } #li_l .rg-more > div { padding-bottom: 0; }
+#li_l .rg-more .rg-l, #li_l > .rg-l { margin: 0 -1.25rem; } #li_l > .rg-l { border-top: 1px solid var(--line); } #li_l > .muted { margin: 0 0 .8rem; }
+.li-b { padding-bottom: 1.4rem; } .li-b .li-g { margin: 0 -24px; } .li-b .li-g > li:first-child { border-top: 0; } .li-b > .li-do { margin: .4rem 0 0; } .li-b .rg-f textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: .8rem; }
+.rg-f > label.al-sw:not(.btn) { display: flex; gap: .5rem; align-items: center; margin: 0; font-size: .9rem; } .li-b .rg-more { margin-inline: -24px; } .li-b > .rg-l { margin-inline: -24px; } .li-b > .rg-l:first-child { margin-top: 0; }
 /* sources : le nom ouvre le détail */
 .sr-r { align-items: flex-start; }
 .sr-r details { flex: 1; min-width: 0; }
@@ -2813,6 +2833,7 @@ input.sw[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   .rg-th button { width: 34px; height: 34px; }
   .rg-f > .btn { flex: 1 1 100%; }
   .rg-copy { flex-wrap: wrap; }
+  .li-g details > div { padding-left: 1.25rem; } .li-g details > div > .btn { width: 100%; margin-right: 0; } .li-p > .rg-f > label:last-child { flex: 1 1 100%; }
   .al-f { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-f > :first-child, .al-f > .btn { grid-column: 1 / -1; }
 }
 /* crypto : portefeuille, fiche, simulateur */

@@ -1,12 +1,13 @@
 /* Finanza : les Réglages. Une seule page : ce qui se change souvent s'y change, le reste y montre sa valeur du moment et s'ouvre d'un clic.
-   Un écran par sujet, jamais plus d'un niveau. Préfixe rg. */
+   Un écran par sujet ; ce qui se relie part de « Banques et courtiers ». Préfixe rg. */
 
 /* Les écrans : leur nom, et ce qui les dessine (alertes, banque, sources… sont dans leur propre fichier) */
 const RG = {
   comptes: ["Comptes", (p) => setAccounts(p)],
-  banque: ["Banque", (p) => setBank(p)],
-  finary: ["Finary", (p) => setFinary(p)],
-  ibkr: ["Interactive Brokers", (p) => setIbkr(p)],
+  liaisons: ["Banques et courtiers", (p) => setLinks(p)],
+  banque: ["Banque", (p) => setBank(p), "liaisons"],
+  finary: ["Finary", (p) => setFinary(p), "liaisons"],
+  ibkr: ["Interactive Brokers", (p) => setIbkr(p), "liaisons"],
   imports: ["Imports automatiques", (p) => setImports(p)],
   alertes: ["Alertes", (p) => setAlerts(p)],
   sources: ["Sources de données", (p) => setSources(p)],
@@ -42,15 +43,15 @@ const rgDay = (t) => {
   const day = (d) => Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) / 864e5), n = day(new Date()) - day(new Date(t * 1000));
   return n < 1 ? ["Aujourd'hui"] : n === 1 ? ["Hier"] : [`Il y a ${n} jours`, n > 3 ? "mid" : ""];
 };
-const rgBank = (s) => (s.bank_check ? ["À vérifier", "mid"] : !s.banks.length ? ["Non reliée"] : [s.banks.length > 1 ? `${s.banks.length} banques` : s.banks[0]]);
+const rgBank = (s) => { const n = s.banks.length + s.links; return s.bank_check ? ["À vérifier", "mid"] : !n ? ["Aucune liaison"] : [n > 1 ? `${n} liaisons` : s.banks[0] || "1 liaison"]; };
 
 async function renderSettings(app, r) {
-  const sub = Object.hasOwn(RG, r.tab || ""), [title, draw] = sub ? RG[r.tab] : ["Réglages", rgHome];
+  const sub = Object.hasOwn(RG, r.tab || ""), [title, draw, up] = sub ? RG[r.tab] : ["Réglages", rgHome];
   ouTitle(title);
-  app.innerHTML = `<div class="topline rg-top">${sub ? `<a class="rg-back" href="#/reglages">${shIcon("back")}<span>Réglages</span></a>` : ""}<h1>${title}</h1></div>
+  app.innerHTML = `<div class="topline rg-top">${sub ? `<a class="rg-back" href="#/reglages${up ? `/${up}` : ""}">${shIcon("back")}<span>${up ? RG[up][0] : "Réglages"}</span></a>` : ""}<h1>${title}</h1></div>
     <div id="set_pane" class="rg"></div>`;
   const back = app.querySelector(".rg-back");
-  if (back) back.addEventListener("click", () => { RG_POS.back = true; });
+  if (back) back.addEventListener("click", () => { RG_POS.back = !up; });
   return draw($("#set_pane"));
 }
 
@@ -83,7 +84,7 @@ async function rgHome(pane) {
         <button type="button" class="btn secondary small" id="rg_fd">${state.fond ? "Changer" : "Choisir"}</button><button type="button" class="icon-btn" id="rg_fx" title="Retirer la photo" aria-label="Retirer la photo" ${state.fond ? "" : "hidden"}>${shIcon("trash")}</button></div></li>`])}
     ${card("Finances", [
       rgLink("comptes", "wallet", many(s.accounts, "compte", "comptes")),
-      rgLink("banque", "bank", rgBank(s), !s.bank_check && s.banks.length === 1),
+      rgLink("liaisons", "bank", rgBank(s), !s.bank_check && s.banks.length === 1 && !s.links),
       rgLink("imports", "inbox", [s.imports ? "Activés" : "Désactivés"]),
       rgLink("alertes", "bell", [s.alerts ? "Activées" : "Désactivées"]),
       rgLink("sources", "globe", [s.sources ? `${s.sources} activée${s.sources > 1 ? "s" : ""}` : "Désactivées"])])}

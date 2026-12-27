@@ -148,3 +148,15 @@ budget.js | Une catégorie détaillée s'ajoute toute seule
 budget.js | (virement vers ton épargne
 outils.js | Le dossier de la page
 outils.js | est lu tout seul.
+bank.js | Application name
+bank.js | Redirect URL
+bank.js | Description
+bank.js | Privacy policy URL
+bank.js | Terms of service URL
+services.js | Account Information
+services.js | Cash Report
+services.js | Cash Transactions
+services.js | Open Positions
+services.js | Trades
+liaisons.js | FR|BNP Paribas
+liaisons.js | BoursoBank:FR|

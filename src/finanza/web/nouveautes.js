@@ -2,7 +2,12 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
-  { v: "2.3.0", art: [["modele", "Modèles de pages"], ["theme", "Thème Topazzël"]], go: ["#/reglages", "Choisir un thème"], parts: [
+  { v: "2.3.0", art: [["modele", "Modèles de pages"], ["theme", "Thème Topazzël"]], go: ["#/reglages/liaisons", "Relier un compte"], parts: [
+    { cat: "Comptes", t: "Plus de banques et de courtiers à relier",
+      p: "Tout ce qui se relie est réuni sur une page, avec une recherche par nom et par pays.",
+      l: [["bank", "Banques", "Douze pays de plus en Europe, et des banques britanniques, australiennes et néo-zélandaises."],
+        ["trend", "Courtiers et cryptos", "Trading 212, eToro et sept plateformes crypto de plus, en lecture seule."],
+        ["check", "Guides pas à pas", "Enable Banking et Interactive Brokers, du premier clic à la liaison."]] },
     { cat: "Pages", t: "Des modèles pour les pages vides",
       p: "Une page vide te propose huit modèles, celui qui correspond à son nom en premier.",
       l: [["grid", "Un modèle", "Les cartes se posent d'un coup, déjà bien rangées."],

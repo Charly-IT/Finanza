@@ -1,6 +1,7 @@
 /* Finanza : Réglages › Finary et Interactive Brokers, deux services qui tiennent des comptes à jour, en lecture seule. Préfixe se. */
 
-const SE_FEED = { finary: "Tenu à jour par Finary.", ibkr: "Tenu à jour par Interactive Brokers." };
+const SE_FEED = { finary: "Tenu à jour par Finary.", ibkr: "Tenu à jour par Interactive Brokers.", trading212: "Tenu à jour par Trading 212.", etoro: "Tenu à jour par eToro.",
+  starling: "Tenu à jour par Starling Bank.", up: "Tenu à jour par Up.", akahu: "Tenu à jour par Akahu." };
 const seWhen = (t) => new Date(t * 1000).toLocaleString(I18N_LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const seState = (v) => (v === "check" ? ["À vérifier", "mid"] : [v ? "Relié" : "Non relié"]);
 
@@ -76,11 +77,23 @@ async function setIbkr(pane) {
     ${rgMore("Remplacer le jeton", form)}${rgMore("Importer un relevé", file)}`
     : `<p>Positions, espèces, opérations et dividendes, en lecture seule : le jeton ne permet que de télécharger des relevés, ni ordre ni virement.</p>
       ${s.lost ? `<p class="neg small">Le jeton enregistré n'est pas lisible sur ce PC : saisis-le à nouveau.</p>` : ""}${seRows(s.accounts)}
-      <ol class="rg-steps">
-        <li><b>Crée la requête</b><p>Dans ton espace client, menu « Performance et rapports », puis « Flex Queries » : ajoute une « Activity Flex Query » au format XML, sur les 365 derniers jours, avec les sections Account Information, Cash Report, Cash Transactions, Open Positions et Trades. Note son numéro.</p></li>
-        <li><b>Crée le jeton</b><p>Menu « Paramètres », puis « Flex Web Service » : coche le service et génère un jeton valable un an.</p></li>
-        <li><b>Donne-les à Finanza</b>${form}<p>Ils restent chiffrés sur ce PC.</p></li></ol>
+      ${liGuide("ibkr", [
+        ["Ouvre ton espace client", `${liList("Connecte-toi au Portail Client, dans un navigateur plutôt que dans l'app du téléphone.", "Ouvre « Performance et rapports », puis « Flex Queries ». Selon l'affichage, c'est dans « Menu », puis « Reporting ».")}
+          ${liOut("https://www.interactivebrokers.com/sso/Login", "Ouvrir le Portail Client")}`],
+        ["Crée la requête", `${liList("À côté de « Activity Flex Query », touche « + » et donne-lui un nom, par exemple Finanza.", "Dans « Sections », ouvre chacune de ces cinq sections, coche « Select All », puis « Save » :")}
+          <ul class="li-tags" translate="no">${["Account Information", "Cash Report", "Cash Transactions", "Open Positions", "Trades"].map((x) => `<li>${x}</li>`).join("")}</ul>
+          ${liList("Dans « Open Positions », garde l'option « Summary ». Dans « Trades », garde « Execution ».", "Format : « XML ». Période : « Last 365 Calendar Days ».", "Laisse le reste tel quel, puis choisis « Continue » et « Create ».")}`],
+        ["Note son numéro", liList("De retour sur « Flex Queries », touche l'icône d'information à gauche de ta requête.", "Son numéro, « Query ID », est en haut de la fenêtre.")],
+        ["Crée le jeton", liList("Sur la même page, à droite, ouvre « Flex Web Service Configuration ».", "Coche « Flex Web Service Status », puis « Save ».", "Génère un jeton valable un an, sans limiter l'adresse IP, puis copie « Current Token ».")],
+        ["Donne-les à Finanza", `${form}<p>Ils restent chiffrés sur ce PC. Le premier relevé peut demander une minute.</p>`]],
+      [["« Flex Queries » n'apparaît pas", "Utilise un navigateur sur ordinateur et vérifie que ton compte est choisi en haut de la page."],
+        ["Le jeton est refusé", "Copie-le en entier. Un jeton généré ensuite remplace le précédent."],
+        ["Le numéro est inconnu", "Il faut le « Query ID » de la requête, pas le numéro de ton compte."],
+        ["Il manque des lignes ou les espèces", "Ouvre la requête et vérifie les cinq sections, avec « Select All » dans chacune."],
+        ["Un achat du jour n'apparaît pas", "Interactive Brokers prépare un relevé par jour : il arrive le lendemain."],
+        ["Le jeton a expiré", "Finanza te prévient. Crée-en un nouveau et colle-le dans « Remplacer le jeton »."]])}
       ${rgMore("Importer un relevé", file)}`;
+  liWire(box);
   seSame(box, s.same, again);
   seOpen(box, again);
   $("#se_f").addEventListener("submit", (e) => {
@@ -88,7 +101,7 @@ async function setIbkr(pane) {
     const b = e.target.querySelector("button"), old = b.textContent;
     b.textContent = tr("Lecture du relevé…");
     mcWait(b, async () => {
-      try { await send("/ibkr", "PUT", { token: $("#se_t").value, query: $("#se_q").value }); toast("Interactive Brokers est relié."); again(); }
+      try { await send("/ibkr", "PUT", { token: $("#se_t").value, query: $("#se_q").value }); toast("Interactive Brokers est relié."); liDone("ibkr"); again(); }
       finally { b.textContent = old; }
     });
   });

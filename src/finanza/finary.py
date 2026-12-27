@@ -286,7 +286,7 @@ class Finary:
     def __init__(self, db, accounts, sources, http: Optional[Callable] = None):
         self.db, self.acc, self.src, self.http = db, accounts, sources, http or _http
         self.vault = Vault(db)
-        self.taken = lambda: False                             # Interactive Brokers est-il déjà relié directement ?
+        self.taken = lambda name: False                        # ce courtier est-il déjà relié directement ?
         self.fresh = None                                      # va chercher le jeton le plus récent dans le compte Finanza
 
     # --- état ----------------------------------------------------------------------------------------------
@@ -464,7 +464,7 @@ class Finary:
         with self.db.lock:
             d, every = self._st(), self.acc.list(archived=True)
             known, others = {k["key"]: k for k in d["known"]}, [a for a in every if not a.get("archived") and (a.get("feed") or {}).get("id") != "finary"]
-            todo = [x for x in todo if x[0]["institution"] != "Interactive Brokers" or not self.taken()]
+            todo = [x for x in todo if not self.taken(x[0]["institution"])]
             self._moved([it for it, _, _ in todo], mine, known)
             for it, pos, cash in todo:
                 a = mine.get(it["key"])

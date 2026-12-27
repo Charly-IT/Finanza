@@ -207,7 +207,7 @@ class Alerts:
     # --- comptes reliés -------------------------------------------------------------------------------
     def _broken(self, r: dict, now: int, fire) -> None:
         """Les liaisons en panne depuis plusieurs heures : une alerte par panne, jusqu'à ce qu'elle soit rétablie."""
-        bad = {n: (st["error"], "#/reglages/banque") for n, st in ((n, state()) for n, state in self.links) if st["on"] and st["error"]}
+        bad = {n: (st["error"], "#/reglages/liaisons") for n, st in ((n, state()) for n, state in self.links) if st["on"] and st["error"]}
         bad.update({a["name"]: (a["auto"]["error"], "#/reglages/comptes") for a in self.acc.list() if (a.get("auto") or {}).get("error")})
         down = {n: d for n, d in (r.get("down") or {}).items() if n in bad}
         for n, (why, link) in bad.items():

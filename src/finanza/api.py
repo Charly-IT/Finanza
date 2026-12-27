@@ -58,7 +58,7 @@ def _hostname(h: str) -> str:
 ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "plan-achat", "crypto", "simulateur",
          "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
          "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
-         "bank", "finary", "ibkr", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
+         "bank", "finary", "ibkr", "courtiers", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
 
 
 class Sortie(JSONResponse):
@@ -152,6 +152,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .donnees import Donnees
     from .finary import Finary
     from .ia import LocalAI
+    from .courtiers import SERVICES, Courtiers
     from .ibkr import Ibkr
     from .aides import Aids
     from .impots import Taxes
@@ -162,8 +163,9 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .simulateur import Simulateur
     from .synchro import Sync
     from .veille import News
-    finary, ibkr = Finary(db, acc, src), Ibkr(db, acc, src)
-    finary.taken = ibkr.linked                              # lu directement chez le courtier : la copie de Finary ne sert plus
+    finary, ibkr, courtiers = Finary(db, acc, src), Ibkr(db, acc, src), Courtiers(db, acc, src)
+    # lu directement chez le courtier : la copie de Finary ne sert plus
+    finary.taken = lambda name: ibkr.linked() if name == "Interactive Brokers" else any(x["accounts"] for x in courtiers.list() if x["name"].lower() == str(name or "").lower())
     crypto, simu = Crypto(db, acc, src, ana), Simulateur(db, src)
     crypto.tell = alerts.tell
     acc.after.append(crypto.record)                         # chaque lecture des soldes met à jour les entrées et le prix moyen
@@ -183,7 +185,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     finary.fresh = lambda: donnees.run(True)
     aids = Aids(db, ws, paie)
     alerts.taxes, alerts.dca, alerts.ana, alerts.mobile, alerts.bank, alerts.plan = taxes, dca, ana, mobile, bank, plan
-    alerts.links = (("Finary", finary.state), ("Interactive Brokers", ibkr.state))
+    alerts.links = (("Finary", finary.state), ("Interactive Brokers", ibkr.state), *((x["name"], lambda s=s: courtiers.one(s)) for s, x in SERVICES.items()))
     paie.lang = lambda: ws.profile()["lang"]
     bud.nets, bud.planned = paie.nets, lambda: [o["name"] for o in plan.planned.rows()]
     if defaults_on:
@@ -192,7 +194,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     tasks: list = []                                      # tâches de fond : (fonction, toutes les n secondes), lancées aussi au démarrage
     app = FastAPI(title="Finanza", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, default_response_class=Sortie)      # le plan des routes ne se donne à personne
     app.state.compte, app.state.donnees, app.state.updater = compte, donnees, upd
-    app.state.finary, app.state.ibkr, app.state.simulateur = finary, ibkr, simu
+    app.state.finary, app.state.ibkr, app.state.courtiers, app.state.simulateur = finary, ibkr, courtiers, simu
     app.state.sources, app.state.backups, app.state.tasks, app.state.alerts = src, bk, tasks, alerts
     app.state.direct, app.state.crypto = direct, crypto
     tasks.append((bk.auto, 900))
@@ -201,6 +203,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     tasks.append((bank.sync, 900))
     tasks.append((finary.sync, 300))                       # se limite à une lecture par heure
     tasks.append((ibkr.sync, 1800))                        # et à un relevé par jour
+    tasks.append((courtiers.sync, 900))                    # une lecture par heure
     from . import pays as _pays
 
     def regles_pays():                                   # lois et taux du pays : dernière version publiée, une fois par jour
@@ -649,13 +652,19 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def exchanges_list():
         return EXCHANGES
 
+    @app.post("/api/exchanges/{ex}")
+    def exchange_new(ex: str, body: dict):
+        """Relie une plateforme à un nouveau compte, créé seulement si la clé est bonne."""
+        return account_exchange("", {**body, "exchange": ex})
+
     @app.post("/api/accounts/{aid}/exchange")
     def account_exchange(aid: str, body: dict):
         """Relie un compte à une plateforme crypto, en lecture seule. La clé est essayée avant d'être gardée."""
         ex = body.get("exchange")
         if not isinstance(ex, str) or ex not in EXCHANGES:
             raise HTTPException(422, "Choisis la plateforme.")
-        guard(acc.history, aid)
+        if aid:
+            guard(acc.history, aid)
         creds = {f: str(body.get(f) or "").strip() for f in EXCHANGES[ex]["fields"]}
         if any(not v or len(v) > 2000 for v in creds.values()):
             raise HTTPException(422, "Colle la clé" + (" et le secret." if "secret" in creds else "."))
@@ -669,6 +678,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
             raise HTTPException(422, str(e))
         except ValueError as e:
             raise HTTPException(422, str(e))
+        aid = aid or guard(acc.add, {"name": EXCHANGES[ex]["name"], "type": "crypto", "institution": EXCHANGES[ex]["name"]})["id"]
         Vault(db).put("ex_" + aid, creds)
         acc.set_exchange(aid, ex)
         _auto(True, aid)
@@ -950,10 +960,11 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def settings_home():
         """Où en est chaque réglage, en une seule lecture et sans rien demander à Internet."""
         b, sy, copies, steps, cf = bank.state(), sync.state(), bk.list()["items"], onb.status(), compte.state()
-        feeds = {n: ("check" if x["lost"] or x["error"] or x["same"] else "on" if x["on"] or x["accounts"] else "") for n, x in (("finary", finary.state()), ("ibkr", ibkr.state()))}
+        feeds = {n: ("check" if x["lost"] or x["error"] or x["same"] else "on" if x["on"] or x["accounts"] else "") for n, x in (("finary", finary.state()), ("ibkr", ibkr.state()), *((x["id"], x) for x in courtiers.list()))}
         suit = cf["donnees"]["etat"]
         return {"accounts": len(acc.list()), "banks": [s["bank"] for s in b["sessions"]], "feeds": feeds,
-                "bank_check": bool(b["lost"] or b["error"] or b["same"] or any(s["ended"] for s in b["sessions"])),
+                "links": sum(1 for a in acc.list() if a.get("exchange")) + sum(1 for x in feeds.values() if x),
+                "bank_check": any(x == "check" for x in feeds.values()) or bool(b["lost"] or b["error"] or b["same"] or any(s["ended"] for s in b["sessions"])),
                 "imports": bool(watch.state()["rules"]) or paie.box()["ready"] or paie.state()["watch"]["on"],
                 "alerts": any(r["on"] for r in alerts.state()["rules"]), "sources": sum(1 for s in src.list() if s["installed"]),
                 "passkeys": len(guard_.passkeys()) + len(guard_.devices()), "backup": copies[0]["at"] if copies else None,
@@ -1586,6 +1597,23 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.delete("/api/ibkr")
     def ibkr_forget():
         return ibkr.forget()
+
+    # --- courtiers et banques qui donnent une clé de lecture ----------------------------------------
+    @app.get("/api/courtiers")
+    def courtiers_list():
+        return courtiers.list()
+
+    @app.put("/api/courtiers/{sid}")
+    def courtier_config(sid: str, body: dict):
+        return guard(courtiers.config, sid, body)
+
+    @app.post("/api/courtiers/{sid}/sync")
+    def courtier_sync(sid: str):
+        return guard(courtiers.read, sid, True)
+
+    @app.delete("/api/courtiers/{sid}")
+    def courtier_forget(sid: str):
+        return guard(courtiers.forget, sid)
 
     @app.post("/api/feeds/same")
     def feed_same(body: dict):

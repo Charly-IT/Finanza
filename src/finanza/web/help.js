@@ -11,11 +11,12 @@ const HP = [
     se calcule tout seul. Note le prix de revient de chaque ligne pour voir tes plus-values.</p>
     <p>Pour aller plus vite :</p>
     <ul>
-      <li><b>Banque</b> (<a href="#/reglages/banque">Réglages › Banque</a>) : tes comptes courants et livrets se mettent à jour seuls par Enable Banking,
+      <li><b>Banque</b> (<a href="#/reglages/liaisons">Réglages › Banques et courtiers</a>) : tes comptes courants et livrets se mettent à jour seuls par Enable Banking,
         un service agréé gratuit pour relier tes propres comptes. L'accord se donne sur le site de ta banque et se renouvelle tous les 3 à 6 mois, selon la banque. Finanza prévient avant la fin.</li>
+      <li><b>Courtier</b> (<a href="#/reglages/liaisons">Réglages › Banques et courtiers</a>) : Interactive Brokers, Trading 212 et eToro se relient avec une clé de lecture. Un guide montre chaque étape.</li>
       <li><b>Export du courtier</b> (fiche d'un PEA ou compte-titres) : importe le fichier « portefeuille » de ton espace client, les lignes et
         le prix de revient sont repris.</li>
-      <li><b>Plateforme crypto</b> (fiche d'un compte crypto) : Binance, Coinbase, Kraken, Bitpanda, OKX, KuCoin ou Bitstamp, avec une clé d'API en lecture seule.
+      <li><b>Plateforme crypto</b> (fiche d'un compte crypto) : quatorze plateformes, dont Binance, Coinbase, Kraken et Bitpanda, avec une clé d'API en lecture seule.
         Une clé qui permet d'acheter ou de retirer est refusée quand la plateforme permet de le vérifier.</li>
     </ul>`],
   ["Sources de données", `<p><a href="#/reglages/sources">Réglages › Sources de données</a> liste des services gratuits, sans compte : cours de bourse et de crypto, taux de change,

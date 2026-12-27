@@ -239,7 +239,7 @@ class Bank:
         except ValueError:
             ok = False
         old = None if d["sessions"] or d.get("resumed") else self._resume()
-        return {"configured": ok, "resume": [{"bank": s["bank"], "until": s.get("until")} for s in old["sessions"]] if old else [], "app_name": d.get("app_name"), "return_url": RETURN_URL, "last_sync": d.get("last_sync"),
+        return {"configured": ok, "resume": [{"bank": s["bank"], "until": s.get("until")} for s in old["sessions"]] if old else [], "app_name": d.get("app_name"), "return_url": RETURN_URL, "site": f"https://github.com/{_OWNER}/{_NAME}", "last_sync": d.get("last_sync"),
                 "error": d.get("error"), "lost": bool(d.get("app_id")) and not ok, "same": self._maybe_same(),
                 "sessions": [{"id": s["id"], "bank": s["bank"], "country": s.get("country", "FR"), "until": s.get("until"), "ended": self._over(s),
                               "accounts": [names[a] for a in s.get("accounts", []) if a in names]} for s in d["sessions"]]}

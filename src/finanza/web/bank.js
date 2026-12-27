@@ -2,7 +2,8 @@
 
 const BK2_COUNTRIES = [["FR", "France"], ["BE", "Belgique"], ["LU", "Luxembourg"], ["DE", "Allemagne"], ["ES", "Espagne"], ["IT", "Italie"],
   ["NL", "Pays-Bas"], ["PT", "Portugal"], ["AT", "Autriche"], ["IE", "Irlande"], ["FI", "Finlande"], ["SE", "Suède"], ["DK", "Danemark"],
-  ["NO", "Norvège"], ["PL", "Pologne"], ["EE", "Estonie"], ["LV", "Lettonie"], ["LT", "Lituanie"]];
+  ["NO", "Norvège"], ["PL", "Pologne"], ["EE", "Estonie"], ["LV", "Lettonie"], ["LT", "Lituanie"], ["BG", "Bulgarie"],
+  ["HR", "Croatie"], ["CY", "Chypre"], ["CZ", "Tchéquie"], ["GR", "Grèce"], ["HU", "Hongrie"], ["IS", "Islande"], ["LI", "Liechtenstein"], ["MT", "Malte"], ["RO", "Roumanie"], ["SK", "Slovaquie"], ["SI", "Slovénie"]];
 
 /* Un compte que la banque vient d'apporter est peut-être déjà là : tant qu'on ne sait pas, il compterait deux fois. */
 function bk2Same(list, why = "Tu avais déjà un compte de ce genre. Si ta banque vient d'ajouter le même, réunis-les : il garde son nom et son historique, et n'est plus compté deux fois.") {
@@ -31,22 +32,29 @@ async function bk2Section(box, done) {
   if (!s.configured) {
     const steps = `<p>Soldes et opérations se mettent à jour tout seuls, en lecture seule. Ton mot de passe de banque ne passe jamais par Finanza : tu le donnes sur le site de ta banque.</p>
       ${s.lost ? `<p class="neg small">La clé enregistrée n'est pas lisible sur ce PC : relie à nouveau ton application.</p>` : ""}
-      <ol class="rg-steps">
-        <li><b>Crée un compte sur Enable Banking</b><p>Un service agréé d'accès aux comptes (DSP2), gratuit pour relier les tiens.</p>
-          <a class="btn secondary small" href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener">Ouvrir Enable Banking</a></li>
-        <li><b>Ajoute une application</b><p>Dans <a href="https://enablebanking.com/cp/applications" target="_blank" rel="noopener">Applications</a>, choisis l'environnement « Production », un nom au choix, et colle cette adresse de retour (redirect URL) :</p>
-          <span class="rg-copy"><code>${esc(s.return_url)}</code><button class="btn secondary small" type="button" id="bk2_cp">Copier</button></span>
-          <p>Un fichier .pem se télécharge. Active ensuite l'application en reliant tes propres comptes.</p></li>
-        <li><b>Donne le fichier .pem à Finanza</b>
-          <form class="rg-f" id="bk2_f" autocomplete="off"><label class="btn secondary bk-file">${shIcon("up")}<span id="bk2_fn">Choisir le fichier .pem</span><input type="file" id="bk2_pem" accept=".pem,.key,.txt" hidden></label>
+      ${liGuide("banque", [
+        ["Ouvre ton accès Enable Banking", `<p>C'est un service agréé d'accès aux comptes (DSP2), gratuit pour relier les tiens. Fais ces étapes sur un ordinateur : il y a un fichier à télécharger.</p>
+          ${liList("Ouvre la page de connexion et saisis ton adresse e-mail.", "Ouvre le lien reçu par e-mail. Ton accès est créé, sans mot de passe.")}${liOut("https://enablebanking.com/sign-in/", "Ouvrir Enable Banking")}`],
+        ["Crée ton application", `${liList("Ouvre « API applications » et choisis l'environnement « Production ».", "Laisse le navigateur générer la clé privée : elle va dans tes téléchargements, sans être envoyée.",
+          "Recopie ces valeurs dans les champs du même nom. Pour l'e-mail de protection des données, mets le tien.")}
+          ${liCopy("Application name", "Finanza")}${liCopy("Redirect URL", s.return_url)}${liCopy("Description", "Personal finance dashboard, for my own accounts only")}${liCopy("Privacy policy URL", `${s.site}#readme`)}${liCopy("Terms of service URL", `${s.site}/blob/main/LICENSE`)}
+          ${liList("Valide avec « Register ». Un fichier .pem se télécharge : garde-le, il n'existe qu'en un exemplaire.")}${liOut("https://enablebanking.com/cp/applications", "Ouvrir API applications")}`],
+        ["Relie tes comptes à l'application", `${liList("Elle est marquée « Inactive » : choisis « Activate by linking accounts ».", "Choisis ton pays et ta banque, puis donne ton accord sur son site.",
+          "Recommence pour chaque compte à suivre. Un compte qui n'est pas relié ici n'arrivera pas dans Finanza.", "L'application passe à « Active ». Ce mode est gratuit et limité à tes propres comptes.")}${liOut("https://enablebanking.com/cp/applications", "Ouvrir API applications")}`],
+        ["Donne le fichier .pem à Finanza", `<form class="rg-f" id="bk2_f" autocomplete="off"><label class="btn secondary bk-file">${shIcon("up")}<span id="bk2_fn">Choisir le fichier .pem</span><input type="file" id="bk2_pem" accept=".pem,.key,.txt" hidden></label>
             <label class="wide" id="bk2_idl" hidden>Identifiant de l'application<input id="bk2_id" placeholder="12345678-1234-1234-1234-123456789012" spellcheck="false" required></label>
             <button class="btn" type="submit" hidden>Relier</button></form>
-          <p>Il reste chiffré sur ce PC et ne permet que de lire tes comptes.</p></li></ol>`;
+          <p>Il reste chiffré sur ce PC et ne permet que de lire tes comptes. Choisis ensuite ta banque ici et donne ton accord une dernière fois : soldes et opérations arrivent aussitôt.</p>`]],
+      [["L'e-mail n'arrive pas", "Regarde dans les courriers indésirables, puis redemande un lien."],
+        ["Je ne trouve plus le fichier .pem", "Il est dans tes téléchargements, avec un nom fait de lettres et de chiffres. S'il est perdu, crée une autre application."],
+        ["Ma banque est reliée, mais sans compte", "Ce compte manque à l'application : ajoute-le comme à l'étape 3, puis relie de nouveau ta banque dans Finanza."],
+        ["Finanza refuse le fichier", "Vérifie que l'application est en « Production » et que son identifiant est bien le nom du fichier."],
+        ["L'accord prend fin", "Ta banque le limite, souvent à 180 jours. Finanza te prévient avant, et un bouton le renouvelle."]])}`;
     box.innerHTML = old ? old + rgMore("Relier une autre application", steps) : steps;
+    liWire(box);
     resume();
     let pem = "";
     const f = box.querySelector("#bk2_f"), go = f.querySelector("button[type=submit]"), id = box.querySelector("#bk2_id");
-    box.querySelector("#bk2_cp").addEventListener("click", () => navigator.clipboard.writeText(s.return_url).then(() => toast("Adresse copiée.")));
     box.querySelector("#bk2_pem").addEventListener("change", async (e) => {
       const x = e.target.files[0];
       if (!x) return;
@@ -61,13 +69,13 @@ async function bk2Section(box, done) {
       e.preventDefault();
       if (!pem) { toast("Choisis le fichier .pem."); return; }
       go.disabled = true;
-      try { await send("/bank/config", "POST", { app_id: id.value, pem }); toast("Application reliée."); bk2Section(box, done); }
+      try { await send("/bank/config", "POST", { app_id: id.value, pem }); toast("Application reliée."); liDone("banque"); bk2Section(box, done); }
       catch (err) { toast(err.message); go.disabled = false; }
     });
     return;
   }
   const soon = (d) => d && d <= new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
-  const home = (state.profile || {}).country, add = `<form class="rg-f" id="bk2_add" autocomplete="off">
+  const pick = LI.pick, home = pick ? pick.c : (state.profile || {}).country, add = `<form class="rg-f" id="bk2_add" autocomplete="off">
       <label>Pays<select id="bk2_c">${BK2_COUNTRIES.map(([k, l]) => `<option value="${k}" ${k === home ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <label class="grow">Banque<input id="bk2_b" list="bk2_bl" placeholder="Chargement…" required><datalist id="bk2_bl"></datalist></label>
       <button class="btn" type="submit">Se connecter</button></form>`;
@@ -80,7 +88,7 @@ async function bk2Section(box, done) {
       ${s.error ? `<p class="neg small">${esc(s.error)}</p>` : ""}
       <p class="muted small">${s.last_sync ? `Dernière lecture : ${new Date(s.last_sync).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. ` : ""}Lecture toutes les 6 heures.</p>
       <div class="actions"><button class="btn secondary small" type="button" id="bk2_sync">${shIcon("sync")}Actualiser maintenant</button></div>
-      ${rgMore("Ajouter une banque", add)}` : `${old}<div class="card-h"><h2>Choisis ta banque</h2></div>${add}<div id="bk2_go"></div>`}
+      ${rgMore("Ajouter une banque", add).replace("<details", `<details ${pick ? "open" : ""}`)}` : `${old}<div class="card-h"><h2>Choisis ta banque</h2></div>${add}<div id="bk2_go"></div>`}
     ${rgMore("Application Enable Banking", `<p class="muted small">Sans elle, Finanza ne lit plus tes banques. Les comptes restent, en saisie manuelle.</p>
       <button class="btn secondary small" type="button" id="bk2_forget">Oublier l'application</button>`, s.app_name ? `<span translate="no">${esc(s.app_name)}</span>` : "")}`;
   const again = () => { bk2Section(box, done); if (done) done(); };
@@ -99,6 +107,11 @@ async function bk2Section(box, done) {
       const list = await api(`/bank/banks?country=${box.querySelector("#bk2_c").value}`);
       box.querySelector("#bk2_bl").innerHTML = list.map((b) => `<option value="${esc(b.name)}">`).join("");
       inp.placeholder = `${list.length} banques, tape le nom`;
+      if (pick && pick.c === box.querySelector("#bk2_c").value && !inp.value) {                       // choisie dans la liste des banques et courtiers
+        const same = list.filter((b) => liPlain(b.name) === liPlain(pick.n)), near = list.filter((b) => liPlain(b.name).includes(liPlain(pick.n)));
+        if (same.length || near.length === 1) inp.value = (same[0] || near[0]).name;
+        LI.pick = null;
+      }
     } catch (err) { inp.placeholder = "Liste indisponible"; toast(err.message); }
   };
   box.querySelector("#bk2_c").addEventListener("change", loadBanks);

@@ -308,8 +308,7 @@ async function setAccounts(pane) {
       <div id="ac_add" ${act.length ? "hidden" : ""}>${cdAddForm(T)}</div>
       ${act.length ? `<ul class="list cd-accs">${act.map(row).join("")}</ul>` : ""}
       ${arch.length ? rgMore("Comptes archivés", `<ul class="list cd-accs">${arch.map(row).join("")}</ul>`) : ""}</section>
-    <section class="card"><ul class="rg-l">${rgLink("banque", "bank", rgBank(h), !h.bank_check && h.banks.length === 1)}
-      ${rgLink("finary", "pie", seState(h.feeds.finary))}${rgLink("ibkr", "trend", seState(h.feeds.ibkr))}</ul></section>`;
+    <section class="card"><ul class="rg-l">${rgLink("liaisons", "bank", rgBank(h), !h.bank_check && h.banks.length === 1 && !h.links)}</ul></section>`;
   const nw = pane.querySelector("#ac_new"), box = pane.querySelector("#ac_add");
   if (nw) nw.addEventListener("click", () => { box.hidden = !box.hidden; nw.setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) box.querySelector("input").focus(); });
   pane.querySelector("#ac_f").addEventListener("submit", async (e) => {
