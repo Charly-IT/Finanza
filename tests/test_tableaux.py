@@ -91,3 +91,10 @@ def test_themes_connus_partout():
     ids = re.findall(r'\{ id: "(\w+)", name: "[^"]+", light', app)
     assert set(ids) == set(workspace.THEMES) == set(re.findall(r'"(\w+)"', re.search(r"\[([^\]]+)\]\.includes\(t\)", first)[1]))
     assert all(f'[data-theme="{t}"]' in css for t in ids if t != "dark")
+
+
+def test_tuiles_a_la_taille_du_texte():
+    """Sur un grand écran le texte grossit : une case fixée en pixels laissait dépasser les badges."""
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    assert re.search(r"\.an-tiles \{[^}]*minmax\(min\([\d.]+rem, 100%\), 1fr\)", css)
+    assert re.search(r"\.an-tile \{[^}]*grid-template-columns: minmax\(0, 1fr\)", css)

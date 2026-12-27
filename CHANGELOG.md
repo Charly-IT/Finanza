@@ -10,6 +10,7 @@ Des modèles pour les pages vides, un nouveau thème et une veille qui s'affiche
 - **Retirer une carte** : la croix du mode Disposition ne répondait plus, c'est corrigé.
 - **Thème Topazzël** : un dégradé du rouge à l'orange, avec des cartes claires. Dans Réglages.
 - **Veille** : les derniers titres s'affichent dès l'ouverture, les nouveaux arrivent à côté sans vider la page.
+- **Liste de suivi** : sur un grand écran, les avis ne sortent plus de leur case.
 
 ## 2.2.0
 
