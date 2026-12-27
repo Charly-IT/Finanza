@@ -21,7 +21,7 @@ from .db import atomic
 
 KEY = "sec_mobile"            # propre à ce PC : ni exporté, ni synchronisé
 MAX_DEVICES = 12
-CONTACT = "https://github.com/Charly-IT/Finanza-public"     # exigé par le protocole ; aucune adresse personnelle
+CONTACT = "https://github.com/Charly-IT/Finanza"     # exigé par le protocole ; aucune adresse personnelle
 MONEY = re.compile(r"[-−+]?\d[\d  \u202f.,]*\s?(?:€|\$|£|EUR|USD|GBP|CHF|CAD)|(?:€|\$|£)\s?\d[\d.,]*")
 # Services de notifications des navigateurs : rien n'est envoyé ailleurs
 PUSH_HOSTS = ("push.apple.com", "fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com")

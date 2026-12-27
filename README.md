@@ -1,6 +1,6 @@
 # Finanza
 
-[![Dernière version](https://img.shields.io/github/v/release/Charly-IT/Finanza-public?label=version)](https://github.com/Charly-IT/Finanza-public/releases/latest)
+[![Dernière version](https://img.shields.io/github/v/release/Charly-IT/Finanza?label=version)](https://github.com/Charly-IT/Finanza/releases/latest)
 
 Tableau de bord financier personnel, installé sur ton ordinateur. Tes données restent chez toi.
 
@@ -9,7 +9,7 @@ puis tu modifies ce que tu veux : pages, cartes, règles de calcul, apparence.
 
 ## Installer (Windows)
 
-1. Télécharge **Finanza-Setup** sur la page de la [dernière version](https://github.com/Charly-IT/Finanza-public/releases/latest).
+1. Télécharge **Finanza-Setup** sur la page de la [dernière version](https://github.com/Charly-IT/Finanza/releases/latest).
 2. Lance-le. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires**, puis **Exécuter quand même**.
 3. Finanza s'ouvre dans sa propre fenêtre. Crée ton code.
 
@@ -84,7 +84,7 @@ Le script met la version à jour partout, vérifie, puis envoie l'étiquette : G
 ## Signaler un problème
 
 Dans Finanza : **Support**, en bas du menu. Le rapport ne contient ni montant ni nom, et tu le relis avant de le publier.
-Ou directement sur [GitHub](https://github.com/Charly-IT/Finanza-public/issues).
+Ou directement sur [GitHub](https://github.com/Charly-IT/Finanza/issues).
 
 ## Principes
 

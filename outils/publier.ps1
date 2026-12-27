@@ -37,4 +37,4 @@ if ($LASTEXITCODE -or $Essai) {                                       # tout peu
 git push -q; if ($LASTEXITCODE) { throw "Push" }
 git tag "v$Version"; git push -q origin "v$Version"; if ($LASTEXITCODE) { throw "Étiquette" }
 Write-Host "Version $Version envoyée. GitHub fabrique l'installateur (5 min environ) :"
-Write-Host "https://github.com/Charly-IT/Finanza-public/actions"
+Write-Host "https://github.com/Charly-IT/Finanza/actions"

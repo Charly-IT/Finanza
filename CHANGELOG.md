@@ -1,6 +1,6 @@
 # Nouveautés
 
-Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza-public/releases).
+Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
 ## 2.3.0
 

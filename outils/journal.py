@@ -24,7 +24,7 @@ def _key(v: str):
 def construire() -> str:
     vs = sorted((p.stem for p in NOTES.glob("*.md") if re.fullmatch(r"\d+\.\d+\.\d+", p.stem)), key=_key, reverse=True)
     parts = ["# Nouveautés\n", "Les installateurs de chaque version sont sur la page "
-             "[Releases](https://github.com/Charly-IT/Finanza-public/releases).\n"]
+             "[Releases](https://github.com/Charly-IT/Finanza/releases).\n"]
     for v in vs:
         parts.append(f"## {v}\n\n" + (NOTES / f"{v}.md").read_text(encoding="utf-8").strip() + "\n")
     return "\n".join(parts)

@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 
 [vars]
-CONTACT = "https://github.com/Charly-IT/Finanza-public/issues"
+CONTACT = "https://github.com/Charly-IT/Finanza/issues"
 
 [[d1_databases]]
 binding = "DB"

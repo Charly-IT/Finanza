@@ -25,7 +25,7 @@ COUNTRIES = {
     "CA": ("Canada", "CAD"), "MA": ("Maroc", "MAD"), "SN": ("Sénégal", "XOF"), "CI": ("Côte d'Ivoire", "XOF"),
 }
 TYPES = ("courant", "livret", "epargne", "bourse", "assurance_vie", "retraite", "crypto", "immobilier", "autre", "emprunt")
-REMOTE = "https://raw.githubusercontent.com/Charly-IT/Finanza-public/main/src/finanza/regles_pays.json"
+REMOTE = "https://raw.githubusercontent.com/Charly-IT/Finanza/main/src/finanza/regles_pays.json"
 EQUITY_CAP = 7.0              # rendement long terme des actions mondiales retenu au plus (prudence)
 MSCI_WORLD = "IWDA.AS"         # ETF MSCI World coté en euros depuis 2009 : sert à estimer le rendement des actions
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
