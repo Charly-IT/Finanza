@@ -60,10 +60,8 @@ const plMix = (p) => {
 /* Le budget plaisir : ce qu'il reste, et une barre. Dépassé, elle s'allonge : le budget d'abord, le dépassement en rouge au bout. */
 function plFun(f, full) {
   const over = f.left < 0, spent = Math.max(0, f.spent), used = f.budget ? Math.min(100, (spent / f.budget) * 100) : 0, base = over && spent ? (f.budget / spent) * 100 : used;
-  return `<div class="pl-funs${full ? " full" : ""}"><div class="pl-fg"><small class="muted">${over ? "Dépassé de" : "Il reste"}</small><b class="${over ? "neg" : ""}">${cdMoney(Math.abs(f.left), { dec: 0 })}</b>
-      <div class="pl-fb" aria-hidden="true">${base ? `<i style="width:${base}%"></i>` : ""}${over ? `<i class="over"></i>` : ""}</div>
-      <div class="pl-fl"><span>${cdMoney(spent, { dec: 0 })} dépensés</span><span>sur ${cdMoney(f.budget, { dec: 0 })}</span></div>
-      ${over ? "" : `<small class="muted">${cdMoney(f.per_day)} par jour pendant ${f.days} jour${f.days > 1 ? "s" : ""}</small>`}</div>
+  return `<div class="pl-funs${full ? " full" : ""}">${dmGauge(over ? "Dépassé de" : "Il reste", cdMoney(Math.abs(f.left), { dec: 0 }), base, `${dmGaugeFoot(`${cdMoney(spent, { dec: 0 })} dépensés`, `sur ${cdMoney(f.budget, { dec: 0 })}`)}
+      ${over ? "" : `<small class="muted">${cdMoney(f.per_day)} par jour pendant ${f.days} jour${f.days > 1 ? "s" : ""}</small>`}`, { over })}
     ${full && f.items.length ? `<ul class="list pl-fun">${f.items.slice(0, 4).map((x) => `<li><span class="t"><span translate="no">${esc(x.name)}</span><small>${esc(plDay(x.date))}</small></span><span class="r">${buSigned(x.amount)}</span></li>`).join("")}</ul>` : ""}</div>`;
 }
 async function plMonth(pane, data) {

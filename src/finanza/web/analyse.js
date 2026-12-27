@@ -27,13 +27,8 @@ function anReason(a) {
   if (a.points) return `${tr(a.points.label)}: ${a.points.items.map(tr).join(" · ")}`;     // énumération : chaque constat dans la langue choisie
   return trAll(head) || tr(AN_HEAD[a.decision] || "");
 }
-function anRing(score, size = 64) {
-  const r = size / 2 - 5, c = 2 * Math.PI * r, col = anCol(score);
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="an-ring" role="img" aria-label="Conviction ${score} sur 100">
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="an-ring-bg"/>
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" stroke="${col}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - (score || 0) / 100)}" class="an-ring-fg" transform="rotate(-90 ${size / 2} ${size / 2})"/>
-    <text x="50%" y="50%" dy=".35em" text-anchor="middle">${score ?? "—"}</text></svg>`;
-}
+/* Conviction : la note et sa barre, de la couleur de l'avis */
+const anScore = (score) => `<div class="an-sc" role="img" aria-label="Conviction ${score} sur 100"><small>conviction</small><b>${score}<span>/100</span></b><div class="dm-gb"><i style="width:${score}%;background:${anCol(score)}"></i></div></div>`;
 function anPillar(p, open) {
   const s = p.score, col = anCol(s);
   const lines = p.lines.map((l) => { const [ic, cls] = AN_LINE[l.s] || AN_LINE[0]; return `<li><span class="${cls}">${ic}</span>${esc(l.text)}</li>`; }).join("");
@@ -268,7 +263,7 @@ function anVerdict(a) {
   el.className = `card an-hero ${c}`;
   el.innerHTML = `<div class="an-top"><div><div class="card-h" style="margin:0"><h2>Avis de Finanza</h2></div>
       <div class="an-verdict">${anBadge(a, true)}${a.potentiel != null ? `<span class="chip">Potentiel ${a.potentiel}/100</span>` : ""}</div></div>
-      ${a.score != null ? `<div class="an-ringw">${anRing(a.score)}<small>conviction</small></div>` : ""}</div>
+      ${a.score != null ? anScore(a.score) : ""}</div>
     <p class="an-head" translate="no">${esc(anReason(a))}</p>
     ${a.pillars.length ? `<div class="an-pils">${a.pillars.map((p) => anPillar(p, open)).join("")}</div>` : ""}
     <details class="an-why"><summary>Pourquoi, risques et ce qui ferait changer d'avis</summary>

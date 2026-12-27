@@ -33,8 +33,10 @@ CD_ORDER.unshift("vue", "a-venir", "d-placements", "d-epargne", "d-crypto", "d-b
 
 /* Somme des soldes connus ; aucun solde noté : total inconnu (« — »), et non zéro */
 const dmSum = (list) => (list.some((a) => a.balance != null) ? list.reduce((s, a) => s + (a.balance || 0), 0) : null);
-const dmRing = (pct) => `<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17" class="bg"/>${pct > 0 ? `
-  <circle cx="21" cy="21" r="17" class="fg" stroke-dasharray="${(Math.min(100, pct) / 100) * 106.8} 106.8"/>` : ""}</svg>`;
+/* Où l'on en est : un nom, un grand chiffre, une barre et ce qu'elle mesure. over : la barre se termine par un dépassement, en rouge */
+const dmGauge = (name, value, pct, foot, { over = false, cls = "" } = {}) => `<div class="dm-g ${cls}"><small class="muted">${name}</small><b class="${over ? "neg" : ""}">${value}</b>
+    <div class="dm-gb" aria-hidden="true">${pct > 0 ? `<i style="width:${Math.min(100, pct)}%"></i>` : ""}${over ? `<i class="over"></i>` : ""}</div>${foot}</div>`;
+const dmGaugeFoot = (a, b) => `<div class="dm-gl"><span>${a}</span><span>${b}</span></div>`;
 const DM_GHOST = `<div class="dm-ghost" aria-hidden="true"><svg viewBox="0 0 400 160" preserveAspectRatio="none">
       <path d="M0 140 C 80 132, 140 118, 200 104 S 320 70, 400 40" /></svg></div>`;
 /* Compte de placement ou crypto encore vide : la carte mène droit à sa fiche, où l'on ajoute ses titres */
@@ -84,8 +86,7 @@ function dmCushion(p) {
   const live = p.settings.living != null ? p.settings.living : p.spent, month = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "short", year: "numeric" });
   return { pct: Math.min(100, Math.round((p.cushion / p.cushion_target) * 100)), months: live ? p.cushion / live : null, full: p.cushion >= p.cushion_target - .5 ? "Oui" : p.full ? month(p.full) : null };
 }
-const dmCushionRing = (p, c) => `<div class="dm-ring">${dmRing(c.pct)}<span>${c.pct} %</span>
-    <div><small class="muted">Coussin de sécurité</small><b>${cdMoney(p.cushion, { dec: 0 })}</b><small class="muted">sur ${cdMoney(p.cushion_target, { dec: 0 })}</small></div></div>`;
+const dmCushionBar = (p, c) => dmGauge("Coussin de sécurité", cdMoney(p.cushion, { dec: 0 }), c.pct, dmGaugeFoot(`${c.pct} %`, `sur ${cdMoney(p.cushion_target, { dec: 0 })}`), { cls: "good" });
 const dmCushionFacts = (p, c) => `<div class="dm-facts dm-cu">${p.reserve >= 1 ? ouFact("Réservé", cdMoney(p.reserve, { dec: 0 })) : ""}${c.full ? ouFact("Plein", c.full) : ""}${c.months == null ? "" : ouFact("Couvre", `${dmNum(c.months)} mois`)}</div>`;
 const dmEmpty = (b, k, txt) => {          /* domaine sans compte : calme, un seul lien discret */
   const d = DM_DOM[k];
@@ -222,15 +223,14 @@ Object.assign(CD_DRAW, {
     const list = accs.filter((a) => dmDom(a) === "epargne"), cu = dmCushion(plan);
     if (!list.length) return dmEmpty(b, "epargne", "Aucun livret ni épargne bloquée.");
     if (cu && (cu.pct < 100 || !goals.length)) {                   // tant que le coussin se remplit, c'est lui qui compte
-      b.innerHTML = `${dmHead("epargne", dmSum(list))}<div class="dm-mid">${dmCushionRing(plan, cu)}</div>${dmCushionFacts(plan, cu)}`;
+      b.innerHTML = `${dmHead("epargne", dmSum(list))}<div class="dm-mid">${dmCushionBar(plan, cu)}</div>${dmCushionFacts(plan, cu)}`;
       return;
     }
     const open = goals.filter((g) => !g.reached), tgt = goals.reduce((s, g) => s + g.target, 0), cur = goals.reduce((s, g) => s + Math.min(g.current, g.target), 0);
     const pct = tgt > 0 ? Math.round((cur / tgt) * 100) : null;
     const month = open.reduce((s, g) => s + (g.monthly_needed || 0), 0);
     b.innerHTML = `${dmHead("epargne", dmSum(list))}
-      ${pct == null ? dmAccTiles(list, null) : `<div class="dm-ring">${dmRing(pct)}<span>${pct} %</span>
-        <div><small class="muted">Objectifs</small><b>${cdMoney(cur, { dec: 0 })}</b><small class="muted">sur ${cdMoney(tgt, { dec: 0 })}</small></div></div>`}
+      ${pct == null ? dmAccTiles(list, null) : `<div class="dm-mid">${dmGauge("Objectifs", cdMoney(cur, { dec: 0 }), pct, dmGaugeFoot(`${pct} %`, `sur ${cdMoney(tgt, { dec: 0 })}`), { cls: "good" })}</div>`}
       <div class="dm-facts"><div><span>Comptes</span><b>${list.length}</b></div>
         ${pct != null ? `<div><span>Effort / mois</span><b>${month ? cdMoney(month, { dec: 0 }) : "—"}</b></div>` : ""}</div>`;
   },
@@ -327,9 +327,8 @@ Object.assign(CD_DRAW, {
         <div class="dm-kick">Épargne · ${list.map((a) => esc(a.name)).slice(0, 3).join(" + ")}${list.length > 3 ? "…" : ""}</div>
         <div class="dm-total">${cdMoney(tot, { dec: 0 })}</div>
         ${dmChipsHtml((w.moves_by || {}).epargne)}
-        ${cu ? `<div class="dm-mid">${dmCushionRing(plan, cu)}</div>${dmCushionFacts(plan, cu)}` : months == null ? `<p class="muted small dm-lead">Importe un relevé dans Budget : Finanza calcule combien de mois de dépenses ton épargne couvre.</p>`
-          : `<div class="dm-ring">${dmRing(pct)}<span>${dmNum(months)}</span>
-            <div><small class="muted">Coussin de sécurité</small><b>${dmNum(months)} mois</b><small class="muted">de dépenses (${cdMoney(avg, { dec: 0 })} / mois) · 3 à 6 conseillés</small></div></div>`}
+        ${cu ? `<div class="dm-mid">${dmCushionBar(plan, cu)}</div>${dmCushionFacts(plan, cu)}` : months == null ? `<p class="muted small dm-lead">Importe un relevé dans Budget : Finanza calcule combien de mois de dépenses ton épargne couvre.</p>`
+          : `<div class="dm-mid">${dmGauge("Coussin de sécurité", `${dmNum(months)} mois`, pct, `<small class="muted">de dépenses (${cdMoney(avg, { dec: 0 })} / mois) · 3 à 6 conseillés</small>`, { cls: "good" })}</div>`}
       </div>${DM_CHART_HTML}</div>`;
     dmChart(b, S, "fz-epa-per", "wealth-epa", "auto");
   },
