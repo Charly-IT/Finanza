@@ -2,11 +2,13 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
-## 2.4.3
+## 2.5.0
 
-Crypto : place au bot dans l'onglet Simulateur.
+Bot crypto et pépites, selon ce que ton compte ouvre.
 
-- **Simulateur** : une installation qui a son propre bot y voit son portefeuille fictif, ses prévisions et leur bilan et les cryptos à éviter. Rien ne change pour les autres.
+- **Crypto, Simulateur** : le portefeuille fictif du bot, ses prévisions et leur bilan, ses ordres, les cryptos à éviter et l'historique à télécharger.
+- **Analyse, Pépites** : la liste de la semaine à trois horizons, les raisons de chaque choix et les résultats face à un ETF Monde.
+- **Alertes** : un ordre fictif du bot, une de tes cryptos à éviter, une nouvelle liste. Un seul interrupteur dans Réglages, Alertes.
 
 ## 2.4.1
 
