@@ -169,5 +169,5 @@ def test_courbe_du_bitcoin():
 
 
 def test_sigle_sans_logo(tmp_path):
-    with TestClient(create_app(str(tmp_path / "a.db"))) as c:
+    with TestClient(create_app(tmp_path / "a.db", lock=False)) as c:
         assert c.get("/api/logo/sigle/a-b").status_code == 204
