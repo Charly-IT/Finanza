@@ -149,7 +149,7 @@ const SH_THEMES = [
   { id: "oled", name: "Minuit", light: false, bg: "#000000", sw: ["#000000", "#151518", "#d9d9de"] },
   { id: "light", name: "Nacre", light: true, bg: "#f4f1f5", sw: ["#f4f1f5", "#ffffff", "#8b4f99"] },
   { id: "glass", name: "Verre", light: false, bg: "#16181b", sw: ["linear-gradient(160deg,#1b2230,#19151a)", "rgba(255,255,255,.22)", "#8ec5ff"] },
-  { id: "topazzel", name: "Topazzël", light: false, bg: "#5f0409", sw: ["linear-gradient(180deg,#7a060c,#e4551f 60%,#f3c7a6)", "rgba(255,255,255,.34)", "#ffffff"], icon: "volcan" },
+  { id: "topazzel", name: "Topazzël", light: false, bg: "#6e0c08", sw: ["linear-gradient(180deg,#6e0c08,#e8641f 50%,#f4f1ec)", "rgba(60,11,5,.72)", "#ffffff"], icon: "volcan" },
 ];
 const shThemeInfo = (id) => SH_THEMES.find((t) => t.id === id) || SH_THEMES[0];
 function shTheme() { try { return shThemeInfo(localStorage.getItem("finanzaTheme") || "dark").id; } catch { return "dark"; } }

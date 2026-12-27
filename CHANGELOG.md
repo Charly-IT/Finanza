@@ -2,6 +2,12 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.4.1
+
+Topazzël plus lisible.
+
+- **Thème Topazzël** : un nouveau fond, du rouge sombre au blanc cassé, et un verre fumé plus sombre. Tous les textes se lisent bien, même en bas de l'écran.
+
 ## 2.4.0
 
 Topazzël devient un vrai verre liquide.

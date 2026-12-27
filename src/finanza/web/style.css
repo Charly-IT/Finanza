@@ -1625,12 +1625,13 @@ html:not([data-theme="glass"]) .rg-fd { display: none; }
 }
 
 /* ---------- thème Topazzël (Liquid Glass) ----------
-   Des coulées du rouge à l'orange sous un verre clair : peu de flou, la réfraction de liquide.js (--lq) et la lumière sur l'arête. */
+   Un dégradé du rouge sombre au blanc cassé sous un verre fumé, assez sombre pour qu'un texte blanc se lise même sur le bas du fond : peu de flou, la réfraction de liquide.js (--lq) et la lumière sur l'arête. */
 @property --lq { syntax: "*"; inherits: false; }
 .lq-svg { position: absolute; width: 0; height: 0; pointer-events: none; }
 [data-theme="topazzel"] {
   color-scheme: dark;
   --bg-0: #4d060a;
+  --verre: rgba(60, 11, 5, .72);
   --bg-1: #4d060a;
   --card: rgba(255, 255, 255, .1);
   --card-2: rgba(255, 255, 255, .1);
@@ -1655,25 +1656,28 @@ html:not([data-theme="glass"]) .rg-fd { display: none; }
   --r-l: 26px; --r-m: 18px;
 }
 [data-theme="topazzel"] body { background: transparent; }
-[data-theme="topazzel"] body::before, [data-theme="topazzel"] .lk { background: #8e0d0d url(topazzel.svg) center / 100% 100% no-repeat; }
+/* textes posés hors d'une carte : le bas du fond est presque blanc */
+[data-theme="topazzel"] :is(.bo-foot, #app > p, #app > .empty) { width: fit-content; padding: .45rem .9rem; border-radius: 16px; background: var(--verre); }
+[data-theme="topazzel"] .lk-box { padding: 1.6rem 1.2rem; border-radius: var(--r-l); background: var(--verre); box-shadow: var(--pop-shadow); }
+[data-theme="topazzel"] body::before, [data-theme="topazzel"] .lk { background: #f4f1ec linear-gradient(180deg, #6e0c08 0, #b42a0e 220px, #e8641f 420px, #f5a86a 560px, #f7e2cb 680px, #f4f1ec 800px) no-repeat; }
 [data-theme="topazzel"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 /* cartes : verre clair, teinté juste assez pour que le texte reste lisible */
 [data-theme="topazzel"] :is(.row, .j-card, .order, .head, details.sec, .u-row, .card, .tool, .lt, .oc, .fact, .wk-ev, .set-pane > .j-card, .set-pane > section:not(.card)) {
   --card-2: rgba(40, 2, 5, .24);
-  background: rgba(44, 3, 6, .38); border-color: transparent; box-shadow: var(--card-shadow);
-  -webkit-backdrop-filter: blur(6px) saturate(118%); backdrop-filter: blur(2px) var(--lq, blur(4px)) saturate(112%);
+  background: var(--verre); border-color: transparent; box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: blur(6px) saturate(130%) brightness(.66); backdrop-filter: blur(2px) var(--lq, blur(4px)) saturate(130%) brightness(.66);
 }
 [data-theme="topazzel"] .fz-scroll > :is(.row, .j-card, .order, .u-row, .card, .lt, .oc, .fact), [data-theme="topazzel"] .fz-scroll :is(.lt-grid, .list) > :is(.lt, .card) { background: rgba(94, 12, 9, .86); }
 [data-theme="topazzel"] :is(.card, .j-card) :is(.card, .fact, .tool, .lt, .row, .u-row, .j-card) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(40, 2, 5, .24); box-shadow: none; }
 /* menu, boutons du haut, onglets, fenêtres : verre épais posé au-dessus de la page */
 [data-theme="topazzel"] :is(.tabbar, .sheet, .toast, #app > .seg, .gd-back > *, .upd-banner, #fzg-bar.on) {
-  background: rgba(44, 3, 6, .34); border-color: transparent; box-shadow: var(--pop-shadow); color: var(--ink);
-  -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%);
+  background: var(--verre); border-color: transparent; box-shadow: var(--pop-shadow); color: var(--ink);
+  -webkit-backdrop-filter: blur(9px) saturate(130%) brightness(.66); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(130%) brightness(.66);
 }
-[data-theme="topazzel"] :is(.sheet, .toast, .gd-back > *, .upd-banner, #fzg-bar.on) { background: rgba(78, 7, 7, .74); }
+[data-theme="topazzel"] :is(.sheet, .toast, .gd-back > *, .upd-banner, #fzg-bar.on) { background: rgba(56, 7, 6, .84); }
 [data-theme="topazzel"] .gd-back { background: rgba(60, 4, 6, .45); }
 [data-theme="topazzel"] .gd-rail { background: rgba(255, 255, 255, .06); }
-[data-theme="topazzel"] .top { background: rgba(84, 6, 9, .5); border-bottom-color: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
+[data-theme="topazzel"] .top { background: rgba(70, 8, 7, .74); border-bottom-color: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%); }
 [data-theme="topazzel"] .tabbar { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); height: var(--tab-h); padding: 0 .4rem; border-radius: 30px; border: 1px solid transparent; }
 [data-theme="topazzel"] .tabbar a[aria-current="page"] { color: var(--ink); background: rgba(255, 255, 255, .2); border-radius: 22px; margin: 6px 0; box-shadow: var(--lq-rim); }
 [data-theme="topazzel"] .mark { background: #fff; color: #7a1208; }
@@ -1682,24 +1686,24 @@ html:not([data-theme="glass"]) .rg-fd { display: none; }
 [data-theme="topazzel"] .btn:not(.secondary) { background: rgba(255, 252, 250, .92); color: #5c0d08; box-shadow: inset 0 1px 0 #fff, 0 6px 18px -8px rgba(50, 2, 0, .6); }
 [data-theme="topazzel"] .btn.secondary { background: rgba(255, 255, 255, .12); border-color: transparent; box-shadow: var(--lq-rim); }
 [data-theme="topazzel"] .btn.secondary:hover { background: rgba(255, 255, 255, .2); }
-[data-theme="topazzel"] :is(.fzg-toggle, .fzc-mode) { opacity: 1; color: #fff; background: rgba(44, 3, 6, .34); border-color: transparent; border-radius: 999px; box-shadow: var(--lq-rim); }
+[data-theme="topazzel"] :is(.fzg-toggle, .fzc-mode) { opacity: 1; color: #fff; background: var(--verre); border-color: transparent; border-radius: 999px; box-shadow: var(--lq-rim); }
 [data-theme="topazzel"] :is(.seg, .space-seg) { border-radius: 999px; background: rgba(50, 2, 3, .28); }
 [data-theme="topazzel"] :is(.seg button, .seg a, .space-seg a) { border-radius: 999px; }
 [data-theme="topazzel"] :is(.seg button[aria-pressed="true"], .seg:not(.space-seg) a.on, .space-seg a[aria-pressed="true"]), [data-theme="topazzel"] .seg .fx-pill { border-radius: 999px; background: rgba(255, 255, 255, .22); color: var(--ink); box-shadow: var(--lq-rim); }
 [data-theme="topazzel"] #app > .seg { border-radius: 22px; }
 [data-theme="topazzel"] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { background-color: rgba(50, 2, 3, .34); border-color: rgba(255, 255, 255, .22); color: var(--ink); }
-[data-theme="topazzel"] .an-search input { background-color: rgba(66, 4, 5, .6); }
+[data-theme="topazzel"] .an-search input { background-color: rgba(56, 7, 6, .84); }
 [data-theme="topazzel"] .an-sugg { background: rgba(84, 9, 8, .96); }
 [data-theme="topazzel"] :is(.cr-tbl th, .fz-tbox.fz-scroll thead th) { background: rgba(104, 16, 11, .95); }
 @media (min-width: 1024px) {
   [data-theme="topazzel"] .side {
     top: 12px; bottom: 12px; left: 12px; width: calc(var(--side-w) - 18px); border-radius: 28px;
-    background: rgba(44, 3, 6, .28); border: 1px solid transparent; box-shadow: var(--pop-shadow);
-    -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%);
+    background: var(--verre); border: 1px solid transparent; box-shadow: var(--pop-shadow);
+    -webkit-backdrop-filter: blur(9px) saturate(130%) brightness(.66); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(130%) brightness(.66);
   }
   [data-theme="topazzel"] .top.top { background: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
-  [data-theme="topazzel"] .tb-acc { pointer-events: auto; padding: 3px; border-radius: 999px; border: 1px solid transparent; background: rgba(66, 4, 5, .46); box-shadow: var(--pop-shadow);
-    -webkit-backdrop-filter: blur(9px) saturate(125%); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(118%); }
+  [data-theme="topazzel"] .tb-acc { pointer-events: auto; padding: 3px; border-radius: 999px; border: 1px solid transparent; background: var(--verre); box-shadow: var(--pop-shadow);
+    -webkit-backdrop-filter: blur(9px) saturate(130%) brightness(.66); backdrop-filter: blur(3px) var(--lq, blur(6px)) saturate(130%) brightness(.66); }
   [data-theme="topazzel"] .tb-acc .icon-btn { border-radius: 999px; width: 34px; height: 34px; }
 }
 [data-theme="topazzel"] :is(.sd-sp[aria-current="page"]:not(:has(+ .sd-sub)), .sd-sub a.it[aria-current="page"]) { background: rgba(255, 255, 255, .2); box-shadow: var(--lq-rim); }

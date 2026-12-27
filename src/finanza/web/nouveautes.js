@@ -4,7 +4,7 @@
 const NV = [
   { v: "2.4.0", art: [["theme", "Thème Topazzël"], ["modele", "Cartes en verre"]], go: ["#/reglages", "Choisir un thème"], parts: [
     { cat: "Apparence", t: "Topazzël en verre liquide",
-      p: "Des panneaux de verre clair, posés sur des coulées du rouge à l'orange.",
+      p: "Des panneaux de verre fumé, posés sur un dégradé du rouge sombre au blanc cassé.",
       l: [["palette", "Réfraction", "Les bords du verre dévient ce qui passe derrière, sur PC avec Edge, Chrome ou l'app."],
         ["sun", "Lumière", "Elle suit les arêtes des cartes, du menu et des boutons."],
         ["device", "Sur iPhone", "Le verre est translucide, avec les mêmes arêtes brillantes."]] },
