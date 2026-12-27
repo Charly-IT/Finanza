@@ -79,7 +79,7 @@ def _envoi(method: str, path: str, data: Optional[bytes], token: str, entetes: d
 
 
 def _http(method: str, path: str, body: Optional[dict], token: str = "") -> dict:
-    raw, _ = _envoi(method, path, json.dumps(body).encode() if body is not None else None, token, {"Content-Type": "application/json"}, 100_000, 12)
+    raw, _ = _envoi(method, path, json.dumps(body).encode() if body is not None else None, token, {"Content-Type": "application/json"}, 1_000_000, 12)
     try:
         return json.loads(raw)
     except ValueError:

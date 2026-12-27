@@ -4,7 +4,7 @@
    Les données d'un compte arrivent en un seul paquet, chiffré sur l'appareil : la clé n'est jamais ici, le paquet ne peut pas être lu. */
 import ADMIN from "./admin.html";
 import CONF from "./confidentialite.html";
-import { GROUPES, ROLES, DROITS, COUPABLES, depart, ouverts } from "./droits.js";
+import { GROUPES, ROLES, DROITS, COUPABLES, LIVRES, depart, ouverts } from "./droits.js";
 
 const JOUR = 86400, SESSION = { app: 180 * JOUR, admin: 12 * 3600 }, INACTIF_JOURS = 730;
 const INFOS = { langue: /^[a-z]{2}$/, pays: /^[A-Z]{2}$/, version: /^\d{1,3}\.\d{1,3}\.\d{1,3}$/, systeme: /^(Windows|macOS|Linux|Autre)$/ };
@@ -43,8 +43,8 @@ async function texte(req, max, msg) {
     t += d.decode(value, { stream: true });
   }
 }
-async function corps(req, permis) {
-  const t = await texte(req, 2000, "Demande trop longue.");
+async function corps(req, permis, max = 2000) {
+  const t = await texte(req, max, "Demande trop longue.");
   let o;
   try { o = JSON.parse(t || "{}"); } catch { throw new Refus(400, "Demande illisible."); }
   if (!o || typeof o !== "object" || Array.isArray(o)) throw new Refus(400, "Demande illisible.");
@@ -243,6 +243,24 @@ const APP = {
     return json({ version: v + 1 });
   },
   "DELETE /v1/donnees": async (req, env) => { await env.DB.batch(vider(env, (await lire(env, porteur(req), "app")).id)); return json({ ok: true }); },
+
+  /* ---------- bot et pépites : chacun reçoit les morceaux que ses droits ouvrent, et eux seuls ---------- */
+  "GET /v1/exclusif": async (req, env) => {                               // ?a=droit.numéro,… : ce que l'appareil a déjà n'est pas renvoyé
+    const { droits } = await droitsDe(env, await lire(env, porteur(req), "app")), k = LIVRES.filter((x) => droits.includes(x));
+    if (!k.length) return json({ pieces: {} });
+    const a = new Set((new URL(req.url).searchParams.get("a") || "").slice(0, 1000).split(","));
+    const { results: l } = await env.DB.prepare(`SELECT droit, le, CASE WHEN droit || '.' || le IN (SELECT value FROM json_each(?1)) THEN NULL ELSE texte END texte FROM livraisons WHERE droit IN (SELECT value FROM json_each(?2))`)
+      .bind(JSON.stringify([...a]), JSON.stringify(k)).all();
+    return new Response(`{"pieces":{${l.map((x) => `"${x.droit}":{"le":${x.le}${x.texte === null ? "" : `,"d":${x.texte}`}}`).join(",")}}}`, { headers: { "Content-Type": "application/json; charset=utf-8", ...SECU } });
+  },
+  "PUT /v1/exclusif": async (req, env) => {                               // déposés par l'app de l'admin : { droit: "texte JSON" }, vide pour retirer
+    if ((await lire(env, porteur(req), "app")).role !== "admin") throw new Refus(403, "Réservé à l'admin.");
+    const o = Object.entries(await corps(req, LIVRES, 1_000_000));
+    for (const [, t] of o) if (t) { let d; try { d = JSON.parse(t); } catch { d = null; } if (!d || typeof d !== "object") throw new Refus(400, "Demande illisible."); }
+    if (o.length) await env.DB.batch(o.map(([k, t]) => t ? env.DB.prepare("INSERT INTO livraisons (droit, le, texte) VALUES (?1,?2,?3) ON CONFLICT DO UPDATE SET le = max(livraisons.le + 1, excluded.le), texte = excluded.texte WHERE texte <> excluded.texte").bind(k, maintenant(), t)
+      : env.DB.prepare("DELETE FROM livraisons WHERE droit = ?").bind(k)));
+    return json({ ok: true });
+  },
 
   "GET /v1/utilisateurs": async (req, env) => {                           // l'admin, depuis son app : la liste seulement ; les actions restent sur la page admin
     if ((await lire(env, porteur(req), "app")).role !== "admin") throw new Refus(403, "Réservé à l'admin.");

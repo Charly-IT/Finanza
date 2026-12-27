@@ -69,6 +69,7 @@ class Alerts:
         self.db, self.acc, self.src, self.bud, self.goals, self.ws = db, accounts, sources, budget, goals, ws
         self.notify = notify or windows_toast
         self.taxes = self.dca = self.ana = self.mobile = self.bank = self.plan = None          # branchés par api.py
+        self.exclusif: Optional[Callable[[], bool]] = None    # le compte ouvre-t-il des alertes du bot ou des pépites ?
         self.links: tuple = ()                               # (nom, état) des liaisons qui se relisent seules
         self._busy = threading.Lock()
 
@@ -82,6 +83,7 @@ class Alerts:
     def state(self) -> dict:
         st = self._st()
         return {"windows": st.get("windows", True), "desk": session(), "rules": st["rules"], "log": st["log"], "kinds": KINDS,
+                "exclusif": st.get("exclusif", True) if self.exclusif and self.exclusif() else None,
                 "unread": sum(1 for n in st["log"] if n["at"] > st.get("seen", 0))}
 
     @atomic
@@ -89,6 +91,8 @@ class Alerts:
         st = self._st()
         if "windows" in body:
             st["windows"] = bool(body["windows"])
+        if "exclusif" in body:
+            st["exclusif"] = bool(body["exclusif"])
         if body.get("seen"):
             st["seen"] = int(time.time())
         self._save(st)

@@ -2906,6 +2906,7 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
 .bo-why { margin: 0; font-size: .8rem; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .bo-job .bu-bar { height: 8px; } .bo-job .bu-bar i { transition: width .6s var(--fx-out, ease); }
 .bo-foot { margin: .8rem 0 0; }
+.bo-pep { max-height: 640px; overflow-y: auto; margin-top: .6rem; } .bo-pep li { padding-bottom: .5rem; } .bo-pep .cy-a { padding-bottom: .2rem; }
 .bo-f { grid-template-columns: minmax(0, 220px) auto; justify-content: start; align-items: end; margin-bottom: .6rem; }
 .bo-o li { padding-bottom: .55rem; } .bo-o .cy-a { padding-bottom: .3rem; }
 .bo-o .r small { font-weight: 400; color: var(--muted); }

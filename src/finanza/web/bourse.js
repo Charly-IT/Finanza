@@ -51,6 +51,27 @@ async function boIdeas(pane, data) {
 }
 
 /* ================= Plan d'achat ================= */
+/* ================= Pépites (onglet ouvert par le compte) ================= */
+const BO_H = [["court", "3 mois"], ["moyen", "1 an"], ["long", "3 ans"]];
+function boPep(pane, d, h = "court") {
+  if (!d) { pane.innerHTML = `<section class="card"><p class="empty">Les pépites ne sont pas ouvertes à ton compte.</p></section>`; return; }
+  const l = d.listes && d.listes[h], w = (d.raisons || {})[h] || [], pc = (v) => `<span class="${cyCls(v * 100, 1)}">${anPct(v * 100)}</span>`, dur = Object.fromEntries(BO_H);
+  const row = (x, i) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.code)}">${lgIcon("stock", x.code, x.nom)}<span class="t"><span translate="no">${esc(x.nom)}</span><small translate="no">${esc(x.code)} · ${esc(x.metier)}</small></span></a>
+      ${w[i] && w[i].length ? `<p class="bo-pour">${w[i].map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}</li>`;
+  pane.innerHTML = `<div class="dash" id="ou_grid">
+    ${!l ? "" : `<section class="card" data-k="bo-pep-liste" data-w="8" data-pub><div class="card-h"><h2>Liste de la semaine</h2><span class="muted small">${srAgo(d.moment)}</span></div>
+      <div class="seg" role="group" aria-label="Horizon">${BO_H.map(([k, t]) => `<button type="button" data-bp="${k}" aria-pressed="${k === h}">${t}</button>`).join("")}</div>
+      <ul class="list cy-l bo-pep">${l.map(row).join("")}</ul><p class="muted small bo-foot">${anNum(d.etudiees, 0)} petites et moyennes sociétés américaines étudiées.</p></section>`}
+    ${!d.bilan ? "" : `<section class="card" data-k="bo-pep-bilan" data-w="4" data-pub><div class="card-h"><h2>Résultats</h2></div>
+      <table class="ou-tab"><thead><tr><th>Horizon</th><th>Idées</th><th>Gain moyen</th><th>ETF Monde</th></tr></thead><tbody>${BO_H.map(([k, t]) => { const b = d.bilan[k] || {}; return `<tr><td>${t}</td><td>${anNum(b.inscrites || 0, 0)}</td><td>${b.rendement == null ? "—" : pc(b.rendement)}</td><td>${b.monde == null ? "—" : pc(b.monde)}</td></tr>`; }).join("")}</tbody></table>
+      <p class="muted small bo-foot">Chaque idée est comparée à un ETF Monde sur les mêmes jours. Sur 2011-2026, cette méthode n'a pas fait mieux que lui.</p></section>`}
+    ${!d.passees ? "" : `<section class="card" data-k="bo-pep-passees" data-w="12" data-pub><div class="card-h"><h2>Idées de plus d'un mois</h2><span class="muted small">${d.passees.length}</span></div>
+      ${d.passees.length ? `<ul class="list cy-l bo-pep">${d.passees.map((x) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.code)}">${lgIcon("stock", x.code, x.nom)}<span class="t"><span translate="no">${esc(x.nom)}</span><small>${cyDay(x.jour)} · ${dur[x.horizon] || ""}</small></span><span class="r">${pc(x.rendement)}<small><span>ETF Monde</span> ${anPct(x.monde * 100)}</small></span></a></li>`).join("")}</ul>` : `<p class="empty">Pas encore d'idée assez ancienne</p>`}</section>`}</div>
+    <p class="muted small bo-foot">Une idée n'est pas une garantie de gain.</p>`;
+  pane.querySelectorAll("[data-bp]").forEach((b) => b.addEventListener("click", () => boPep(pane, d, b.dataset.bp)));
+  ouGrid(pane);
+}
+
 const BO_MOOD = { peur: "bad", euphorie: "mid", calme: "good" };
 const boQty = (o) => (o.kind === "core" ? (o.qty > 1 ? `${anNum(o.qty, 0)} parts` : "1 part") : o.qty === 1 ? "1 action" : `${(+o.qty).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} ${o.qty < 2 ? "action" : "actions"}`);
 function boOrder(o, names) {

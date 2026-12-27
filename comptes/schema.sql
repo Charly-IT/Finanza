@@ -59,6 +59,12 @@ CREATE TABLE IF NOT EXISTS abonnements (     -- dernier jour compris ; sans lign
   fin    TEXT NOT NULL                       -- AAAA-MM-JJ
 );
 CREATE TABLE IF NOT EXISTS coupures (groupe TEXT PRIMARY KEY);      -- bot | pepites : coupé pour tout le monde
+-- Résultats du bot et des pépites, un morceau par droit, déposés par l'installation de l'admin. Rien sur une personne.
+CREATE TABLE IF NOT EXISTS livraisons (
+  droit TEXT PRIMARY KEY,
+  le    INTEGER NOT NULL,                    -- ne bouge que si le morceau change
+  texte TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS historique (      -- changements de droits, gardés un an ; effacés avec le compte
   id     INTEGER PRIMARY KEY,
   le     INTEGER NOT NULL,

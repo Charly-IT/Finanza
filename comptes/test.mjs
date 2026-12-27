@@ -154,6 +154,23 @@ if (process.env.PERIMER) {                                                      
   assert.equal((await vus("abonne")).trouves, 0); const l = (await histo())[0]; assert.deepEqual([l.quoi, l.cible, l.apres], ["role", "fin", "membre"]);
 }
 await role({ role: "dev" });
+// bot et pépites : rien sans droit, chacun ses morceaux
+const ex = async (j, a = "") => q("GET", `/v1/exclusif${a}`, null, { j });
+if (deux[0].s === 201) {
+  const jp = (await q("POST", "/v1/connexion", P)).d.jeton, mis = (o, h = { j: jp }) => q("PUT", "/v1/exclusif", o, h), T = { bot_valeur: '{"valeur":1}', bot_30: '{"l":["é"]}', pep_liste: '{"x":1}' };
+  assert.equal((await mis(T, {})).s, 401); assert.equal((await mis(T, { j: r.d.jeton })).s, 403); assert.equal((await mis(T, { c })).s, 401);
+  for (const o of [{ essais: "{}" }, { comptes: "{}" }, { bot_30: "pas du json" }, { bot_30: "12" }, { bot_30: { a: 1 } }]) assert.equal((await mis(o)).s, 400);
+  assert.equal((await mis({ bot_30: `{"a":"${"x".repeat(1_000_001)}"}` })).s, 413);
+  assert.equal((await mis(T)).s, 200); assert.equal((await ex()).s, 401);
+  await role({ role: "membre" }); assert.deepEqual((await ex(r.d.jeton)).d, { pieces: {} });
+  await role({ role: "abonne" }); let z = (await ex(r.d.jeton)).d.pieces; assert.deepEqual(Object.keys(z).sort(), ["bot_30", "bot_valeur", "pep_liste"]); assert.deepEqual(z.bot_30.d, { l: ["é"] });
+  const le = z.bot_30.le; await mis({ bot_30: T.bot_30, bot_valeur: '{"valeur":2}' }); z = (await ex(r.d.jeton, `?a=bot_30.${le},pep_liste.${z.pep_liste.le},bot_valeur.${z.bot_valeur.le}`)).d.pieces;
+  assert.deepEqual([z.bot_30, "d" in z.pep_liste, z.bot_valeur.d], [{ le }, false, { valeur: 2 }]);                                            // inchangé : pas renvoyé ; changé : renvoyé
+  await P1({ changements: "bot_30=0" }); await G({ changements: "abonne:bot_valeur=0" }); assert.deepEqual(Object.keys((await ex(r.d.jeton)).d.pieces), ["pep_liste"]);
+  await coupe({ groupe: "pepites", coupe: "1" }); assert.deepEqual((await ex(r.d.jeton)).d.pieces, {}); assert.equal(Object.keys((await ex(jp)).d.pieces).length, 3);
+  await coupe({ groupe: "pepites", coupe: "0" }); await G({ changements: "abonne:bot_valeur=1" }); await P1({ changements: "bot_30=-" }); await mis({ pep_liste: "" }); assert.equal(Object.keys((await ex(r.d.jeton)).d.pieces).length, 2);
+  await role({ role: "dev" });
+}
 // suspendre, réactiver, supprimer
 await q("POST", "/admin/api/compte", { id, action: "suspendre" }, { c }); assert.equal((await q("GET", "/v1/moi", null, { j: r.d.jeton })).s, 401); assert.equal((await q("POST", "/v1/connexion", N)).s, 403);
 await q("POST", "/admin/api/compte", { id, action: "reactiver" }, { c }); const j3 = (await q("POST", "/v1/connexion", N)).d.jeton;

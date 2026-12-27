@@ -345,12 +345,13 @@ async function anRender(app, r) {
   clearTimeout(BO.t);
   ouTitle("Analyse");
   const t = decodeURIComponent(r.tab || "") || "suivi";
-  if (!AN_TABS.some(([k]) => k === t)) return anStock(app, t.toUpperCase());
-  await cdProfile();
-  app.innerHTML = `<div class="topline"><h1>Analyse</h1></div><nav class="seg" role="tablist">${AN_TABS.map(([k, l]) => `<a href="#/analyse/${k}" role="tab" aria-selected="${k === t}">${l}</a>`).join("")}</nav>
+  if (t !== "pepites" && !AN_TABS.some(([k]) => k === t)) return anStock(app, t.toUpperCase());
+  const [plus] = await Promise.all([t === "pepites" ? api("/exclusif") : api("/exclusif").catch(() => ({})), cdProfile()]), tabs = plus.pepites ? [...AN_TABS.slice(0, 2), ["pepites", "Pépites"], ...AN_TABS.slice(2)] : AN_TABS;
+  if (!app.isConnected) return;
+  app.innerHTML = `<div class="topline"><h1>Analyse</h1></div><nav class="seg" role="tablist">${tabs.map(([k, l]) => `<a href="#/analyse/${k}" role="tab" aria-selected="${k === t}">${l}</a>`).join("")}</nav>
     <div id="an_pane"><p class="loading">Chargement…</p></div>`;
   const pane = $("#an_pane");
-  try { await { suivi: anHome, idees: boIdeas, plan: boPlan, marches: boMarkets }[t](pane); }
+  try { await { suivi: anHome, idees: boIdeas, pepites: (p) => boPep(p, plus.pepites), plan: boPlan, marches: boMarkets }[t](pane); }
   catch (e) { if (!pane.isConnected) return; pane.innerHTML = `<section class="card" id="ou_e"></section>`; ouErr($("#ou_e"), e); }
 }
 

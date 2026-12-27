@@ -55,7 +55,7 @@ def _hostname(h: str) -> str:
     return (m[1] or m[2]) if m else ""
 
 
-ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "plan-achat", "crypto", "simulateur",
+ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "plan-achat", "crypto", "simulateur", "exclusif",
          "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
          "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
          "bank", "finary", "ibkr", "courtiers", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
@@ -150,6 +150,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .crypto import Crypto
     from .dca import Dca
     from .donnees import Donnees
+    from .exclusif import Exclusif
     from .finary import Finary
     from .ia import LocalAI
     from .courtiers import SERVICES, Courtiers
@@ -181,6 +182,8 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     plan.buys = buys
     sync = Sync(db, Vault(db), bk, ws.bump_rev)
     compte = Compte(db, ws)
+    exclu = Exclusif(db, compte, alerts.tell, lambda: [x["symbol"] for x in crypto.wallet()["rows"]], lambda: alerts._st().get("exclusif", True))
+    alerts.exclusif = exclu.alertes
     donnees = Donnees(db, Vault(db), bk, compte, sync, ws.bump_rev, neuf=lambda: (defaults.seed(db, alerts), ws.pages()), vu=lambda: upd.last_use)
     finary.fresh = lambda: donnees.run(True)
     aids = Aids(db, ws, paie)
@@ -193,7 +196,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         defaults.upgrade_categories(db, bud, bk.create)
     tasks: list = []                                      # tâches de fond : (fonction, toutes les n secondes), lancées aussi au démarrage
     app = FastAPI(title="Finanza", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, default_response_class=Sortie)      # le plan des routes ne se donne à personne
-    app.state.compte, app.state.donnees, app.state.updater = compte, donnees, upd
+    app.state.compte, app.state.donnees, app.state.updater, app.state.exclusif = compte, donnees, upd, exclu
     app.state.finary, app.state.ibkr, app.state.courtiers, app.state.simulateur = finary, ibkr, courtiers, simu
     app.state.sources, app.state.backups, app.state.tasks, app.state.alerts = src, bk, tasks, alerts
     app.state.direct, app.state.crypto = direct, crypto
@@ -228,6 +231,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     tasks.append((sync.run, 120))
     tasks.append((compte.tick, 3600))                      # ne fait rien sans compte
+    tasks.append((exclu.tick, 300))                        # une lecture par heure, et rien sans droit
     tasks.append((donnees.run, 30))                         # donne elle-même le rythme : 90 secondes après un changement, 5 minutes sinon
     tasks.append((simu.tick, 20))                          # ne fait rien sans simulation
     tasks.append((fiches_paye, 60))
@@ -870,7 +874,15 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     @app.get("/api/simulateur")
     def simu_get():
-        return simu.state()
+        return {**simu.state(), **{k: v for k, v in exclu.state().items() if k == "bot"}}
+
+    @app.get("/api/exclusif")
+    def exclusif_get():
+        return exclu.state()
+
+    @app.get("/api/exclusif/historique")
+    def exclusif_csv():
+        return Response(guard(exclu.historique, ws.profile()["lang"]), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="bot-crypto.csv"'})
 
     @app.post("/api/simulateur")
     def simu_start(body: dict):
@@ -1381,6 +1393,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.post("/api/compte/donnees/maintenant")
     def donnees_now():
         compte.relire()
+        exclu.tick()                                         # un droit vient peut-être de s'ouvrir
         n = donnees.run(force=True)
         return {**compte.state(), "repris": n}
 

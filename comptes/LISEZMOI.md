@@ -9,7 +9,8 @@ garde ce paquet et la clé enfermée deux fois, par une autre dérivation du mot
 
 **Rôles** : l'admin accorde « abonné » ou « développeur » à un compte sur la page `/admin`. Ce que chaque rôle ouvre au départ est écrit dans
 `src/droits.js` ; l'admin le change sur la même page (Droits), pour un rôle ou pour une personne, fixe la fin d'un abonnement et peut couper le bot ou les
-pépites pour tous. Le résultat part vers l'app avec le compte. L'app tourne chez chacun et son code est public : un rôle y change ce qui est proposé ; seul ce que ce
+pépites pour tous. Le résultat part vers l'app avec le compte. Les résultats du bot et des pépites arrivent de l'installation de l'admin (`PUT /v1/exclusif`),
+un morceau par droit ; chaque compte ne lit que les siens (`GET /v1/exclusif`). L'app tourne chez chacun et son code est public : un rôle y change ce qui est proposé ; seul ce que ce
 serveur délivre peut être vraiment réservé.
 
 - `src/index.js` : le serveur (Cloudflare Workers) ; `schema.sql` : la base (D1).

@@ -49,7 +49,7 @@ async function setAlerts(pane) {
     return `<li><div class="rg-r"><span class="t"><label for="al_${k}">${esc(s.kinds[k])}</label><small><input class="rg-n" inputmode="numeric" maxlength="3" data-n="${k}" value="${(r || {})[key] || def}" aria-label="${esc(s.kinds[k])}"> <span>${txt}</span></small>${err(r)}</span>
       <input type="checkbox" role="switch" class="sw" id="al_${k}" data-al="${k}" ${on ? "checked" : ""}></div></li>`;
   };
-  pane.innerHTML = `<section class="card"><div class="card-h"><h2>Me prévenir</h2></div><ul class="rg-l">${AL_KINDS.map(one).join("")}</ul></section>
+  pane.innerHTML = `<section class="card"><div class="card-h"><h2>Me prévenir</h2></div><ul class="rg-l">${AL_KINDS.map(one).join("")}${s.exclusif == null ? "" : `<li>${rgSwitch('id="al_ex"', "Bot et pépites", s.exclusif, "Ordres fictifs, cryptos à éviter que tu détiens, nouvelle liste de la semaine")}</li>`}</ul></section>
     <section class="card"><div class="card-h"><h2>Cours</h2><button class="btn secondary small" type="button" id="al_new" aria-expanded="false" aria-controls="al_f">${shIcon("plus")}<span>Ajouter</span></button></div>
       ${px.length ? `<ul class="rg-l">${px.map((r) => `<li data-id="${esc(r.id)}"><div class="rg-r">${lgIcon(r.source === "crypto" ? "crypto" : "stock", r.symbol, r.symbol)}<span class="t"><span translate="no">${esc(r.symbol)}</span>
           <small><span>${r.dir === "above" ? "au-dessus de" : "en dessous de"}</span> <span>${alNum(r.price)}</span>${r.last_price != null ? ` · <span>dernier cours ${alNum(r.last_price)}</span>` : ""}</small>${err(r)}</span>
@@ -75,6 +75,7 @@ async function setAlerts(pane) {
     if (!r) return;                                           // pas encore activée : la valeur part avec l'interrupteur
     try { s = await send(`/alerts/${r.id}`, "PUT", val(k)); toast("Enregistré."); } catch (e) { toast(e.message); n.value = r[key] || def; }
   }));
+  if (s.exclusif != null) rgSave($("#al_ex"), (on) => send("/alerts", "PUT", { exclusif: on }));
   if (s.desk) rgSave($("#al_win"), (on) => send("/alerts", "PUT", { windows: on }));
   if (s.desk) $("#al_test").addEventListener("click", async () => {
     try { const r = await send("/alerts/test", "POST"); toast(r.ok ? "Notification envoyée." : "Windows n'a pas affiché la notification (vérifie Paramètres › Système › Notifications)."); } catch (e) { toast(e.message); }
