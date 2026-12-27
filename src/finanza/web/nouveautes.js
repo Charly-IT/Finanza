@@ -2,6 +2,18 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.5.1", art: [["vif", "Bot crypto"], ["mois", "Pépites"]], go: ["#/reglages/moncompte", "Ouvrir mon compte"], parts: [
+    { cat: "Crypto", t: "Un bot crypto en argent fictif",
+      p: "Pour les comptes abonnés et développeurs. Aucun ordre réel n'est envoyé.",
+      l: [["coins", "Son portefeuille", "Positions, ordres et valeur, à côté du bitcoin gardé."],
+        ["trend", "Ses prévisions", "Une trentaine de cryptos à 1, 7 et 30 jours, avec le bilan de celles qui se vérifient."],
+        ["alert", "Cryptos à éviter", "Celles qui viennent de bondir avec un volume anormal."]] },
+    { cat: "Analyse", t: "Les pépites de la semaine",
+      p: "Pour les mêmes comptes : des petites et moyennes sociétés américaines à étudier.",
+      l: [["list", "Trois horizons", "3 mois, 1 an et 3 ans, avec les raisons de chaque choix."],
+        ["bars", "Résultats suivis", "Chaque idée est comparée à un ETF Monde. Sur 2011-2026, la méthode n'a pas fait mieux que lui."],
+        ["bell", "Alertes", "Un ordre du bot, une de tes cryptos à éviter ou une nouvelle liste."]] },
+  ] },
   { v: "2.4.0", art: [["theme", "Thème Topazzël"], ["modele", "Cartes en verre"]], go: ["#/reglages", "Choisir un thème"], parts: [
     { cat: "Apparence", t: "Topazzël en verre liquide",
       p: "Des panneaux de verre fumé, posés sur un dégradé du rouge sombre au blanc cassé.",

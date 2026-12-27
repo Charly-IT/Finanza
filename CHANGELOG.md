@@ -4,11 +4,12 @@ Les installateurs de chaque version sont sur la page [Releases](https://github.c
 
 ## 2.5.1
 
-Bot crypto et pépites, selon ce que ton compte ouvre.
+Bot crypto en argent fictif et pépites, pour les comptes abonnés et développeurs. Rien ne change pour les autres.
 
 - **Crypto, Simulateur** : le portefeuille fictif du bot, ses prévisions et leur bilan, ses ordres, les cryptos à éviter et l'historique à télécharger.
 - **Analyse, Pépites** : la liste de la semaine à trois horizons, les raisons de chaque choix et les résultats face à un ETF Monde.
 - **Alertes** : un ordre fictif du bot, une de tes cryptos à éviter, une nouvelle liste. Un seul interrupteur dans Réglages, Alertes.
+- **Compte** : un rôle ou un droit accordé s'ouvre dans l'heure.
 
 ## 2.4.1
 
