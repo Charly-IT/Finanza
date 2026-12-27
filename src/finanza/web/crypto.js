@@ -284,12 +284,15 @@ function cyBot(b) {
       <p class="muted small">Frais compris. Le passé ne garantit rien.</p></section>
     <section class="card" data-k="cy-bot-ordres" data-w="4" data-h="4" data-pub><div class="card-h"><h2>Ordres fictifs</h2></div>
       ${b.ordres.length ? `<ul class="list cy-log bo-log">${b.ordres.map((o) => `<li>${cyIdx(o.nom)}<span class="t">${o.somme > 0 ? "Achat" : "Vente"}<small>${cyWhen(o.t)}</small></span><span class="r">${cyUsd(Math.abs(o.somme))}<small>${n(o.prix)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Pas encore d'opération</p>`}</section>
-    <section class="card" data-k="cy-bot-prevues" data-w="12" data-pub><div class="card-h"><h2>Prévisions du bot</h2>${b.previsions.length ? `<span class="muted small">${cyDay(b.prevu)}</span>` : ""}</div>
+    <section class="card" data-k="cy-bot-prevues" data-w="8" data-pub><div class="card-h"><h2>Prévisions du bot</h2>${b.previsions.length ? `<span class="muted small">${cyDay(b.prevu)}</span>` : ""}</div>
       ${b.previsions.length ? `<div class="seg bo-h" role="group" aria-label="Fourchettes">${["Demain", "7 jours", "30 jours"].map((t, i) => `<button type="button" data-bh="${i}" aria-pressed="${i === CY.bh}">${t}</button>`).join("")}</div>
         <div class="ou-tw"><table class="ou-tab bo-t" data-h="${CY.bh}"><thead><tr><th>Crypto</th><th>Cours</th><th>Hausse demain</th><th>Demain</th><th>Dans 7 jours</th><th>Dans 30 jours</th></tr></thead>
         <tbody>${b.previsions.slice(0, CY.ball ? 99 : 10).map((p) => `<tr><td><b>${esc(p.nom)}</b></td><td>${n(p.prix)}</td><td>${pc(p.hausse)}</td>${p.bornes.map(([lo, hi]) => `<td>${n(lo)} – ${n(hi)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
       ${b.previsions.length > 10 ? `<button class="btn secondary small bo-all" type="button">${CY.ball ? "Voir moins" : "Tout voir"}</button>` : ""}
-      <p class="muted small">Le cours a 80 % de chances de finir dans chaque fourchette.</p>` : `<p class="empty">Pas encore de prévision</p>`}</section>`;
+      <p class="muted small">Le cours a 80 % de chances de finir dans chaque fourchette.</p>` : `<p class="empty">Pas encore de prévision</p>`}</section>
+    <section class="card" data-k="cy-bot-eviter" data-w="4" data-pub><div class="card-h"><h2>Cryptos à éviter</h2><span class="muted small">${(b.eviter || []).length}</span></div>
+      ${(b.eviter || []).length ? `<ul class="list cy-log">${b.eviter.map((x) => `<li>${cyIdx(x.nom)}<span class="t">${cyR(x.hausse, 0)}<small>${cyDay(x.jour)}</small></span><span class="r">${cyR(x.depuis, 1)}<small>depuis</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune ces 7 derniers jours</p>`}
+      <p class="muted small">Plus de 25 % en un jour, volume multiplié par 5. Depuis 2023, 7 sur 10 ont baissé dans la semaine.</p></section>`;
 }
 async function cySimu(pane) {
   clearTimeout(CY.t);

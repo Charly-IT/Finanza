@@ -2,11 +2,11 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
-## 2.4.2
+## 2.4.3
 
 Crypto : place au bot dans l'onglet Simulateur.
 
-- **Simulateur** : une installation qui a son propre bot y voit son portefeuille fictif, ses prévisions et leur bilan. Rien ne change pour les autres.
+- **Simulateur** : une installation qui a son propre bot y voit son portefeuille fictif, ses prévisions et leur bilan et les cryptos à éviter. Rien ne change pour les autres.
 
 ## 2.4.1
 
