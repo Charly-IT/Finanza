@@ -15,16 +15,24 @@ button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(
 td .n{font-weight:600}td small{display:block;color:var(--mut)}td select{width:auto;min-width:8.6rem;min-height:34px;padding:.2rem .4rem;font-size:.9rem}td.j{white-space:nowrap}.act{display:flex;gap:.4rem;justify-content:flex-end;flex-wrap:wrap}.act button{font-size:.82rem;min-height:34px}.susp{color:var(--bad)}.pages{display:flex;align-items:center;justify-content:space-between;margin-top:.8rem}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:27rem;padding:1.3rem}dialog::backdrop{background:#0008}dialog .act{margin-top:1rem}dialog form{display:grid;gap:.8rem;min-width:min(20rem,70vw)}code{font-size:1.15rem;font-weight:600;user-select:all;word-break:break-all}
 @media(max-width:760px){.kpi{grid-template-columns:1fr 1fr}.deux,.outils{grid-template-columns:1fr}header{flex-wrap:wrap;gap:.6rem}h1{flex-basis:100%}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:.8rem 0;border-bottom:1px solid var(--line)}tr:last-child{border:0}td{border:0;padding:.3rem 0}td[data-l]::before{content:attr(data-l);display:block;color:var(--mut);font-size:.8rem}td:first-child,td:last-child{grid-column:1/-1}.act{justify-content:flex-start;margin-top:.4rem}}
+nav{display:flex;gap:.3rem;flex-wrap:wrap}nav button{background:none;border-color:transparent;color:var(--mut)}nav button[aria-current]{background:var(--soft);border-color:var(--line);color:var(--ink)}.barre{display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;margin-bottom:.8rem}.barre p{margin:0;flex:1}
+.g{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,6.4rem);align-items:center;border-top:1px solid var(--line);min-height:44px}.g>*{padding:.35rem 0}.g>:not(:first-child){text-align:center}.g.t{border:0;font-size:.8rem;color:var(--mut);font-weight:600;min-height:0}.g.t h2{color:var(--ink);margin:0}.g small{display:block;color:var(--mut)}.g label{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:var(--acc)}.oui{color:var(--good);font-weight:600}#grille .card,#hist{margin-bottom:.8rem}.pied{display:flex;align-items:center;justify-content:space-between;gap:.8rem;border-top:1px solid var(--line);padding-top:.8rem;margin-top:.3rem}.pied p{margin:0}.enr{position:sticky;bottom:0;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.8rem 1.1rem}.enr span{flex:1}
+#hist{list-style:none;margin:0;padding:.4rem 1.1rem}#hist li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}#hist li:last-child{border:0}#hist time{color:var(--mut);white-space:nowrap;font-size:.85rem}#dd{width:min(34rem,calc(100vw - 2rem));max-width:none;max-height:86vh}#dd form{min-width:0}.dl{display:flex;align-items:center;justify-content:space-between;gap:.8rem;border-top:1px solid var(--line);padding:.35rem 0;color:var(--ink);font-size:.95rem}.dl select{width:auto;flex:none}
+@media(max-width:760px){.g{grid-template-columns:minmax(0,1fr) 3.3rem 3.3rem 3.3rem 2rem;font-size:.92rem}.g.t span{font-size:.7rem}.enr{padding:.7rem}#hist li{flex-direction:column;gap:.1rem}}
 </style></head><body>
 <main id="porte" class="porte" hidden><section class="card"><h1 id="pt">Finanza · Admin</h1><p class="mut sm" id="pi"></p>
 <form id="pf"><label id="lc">Code d'installation<input name="code" type="password" autocomplete="off"></label><label>Pseudo<input name="pseudo" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="20"></label>
 <label>Mot de passe<input name="mdp" type="password" required></label><label id="l2">Encore une fois<input name="mdp2" type="password" autocomplete="new-password"></label><p class="err" id="pe" role="alert"></p><button class="p" id="pb">Entrer</button></form></section></main>
-<main id="tab" hidden><header><h1>Utilisateurs</h1><button id="chg">Mot de passe</button><button id="sortir">Se déconnecter</button></header>
-<div class="kpi" id="kpi"></div><div class="deux"><section class="card"><h2>Pays</h2><ul id="pays"></ul></section><section class="card"><h2>Versions</h2><ul id="vers"></ul></section></div>
+<main id="tab" hidden><header><h1 id="titre">Utilisateurs</h1><nav id="nav" aria-label="Pages"><button data-v="gens">Utilisateurs</button><button data-v="droits">Droits</button><button data-v="historique">Historique</button></nav><button id="chg">Mot de passe</button><button id="sortir">Se déconnecter</button></header>
+<div id="v-gens"><div class="kpi" id="kpi"></div><div class="deux"><section class="card"><h2>Pays</h2><ul id="pays"></ul></section><section class="card"><h2>Versions</h2><ul id="vers"></ul></section></div>
 <div class="outils"><input id="q" type="search" placeholder="Pseudo ou e-mail" aria-label="Chercher un utilisateur"><select id="fr" aria-label="Rôle"></select><select id="tri" aria-label="Trier"><option value="recent">Derniers inscrits</option><option value="vu">Dernière activité</option><option value="pseudo">Pseudo</option></select></div>
 <section class="card"><table><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Pays</th><th>Version</th><th>Inscription</th><th>Activité</th><th></th></tr></thead><tbody id="liste"></tbody></table><p class="mut" id="vide" hidden></p></section>
 <div class="pages"><button id="av">Précédent</button><span class="mut sm" id="np"></span><button id="ap">Suivant</button></div>
-<p class="mut sm" id="don"></p><p class="mut sm" id="ref"></p></main>
+<p class="mut sm" id="don"></p><p class="mut sm" id="ref"></p></div>
+<div id="v-droits" hidden><p class="mut sm">« À venir » : le choix est gardé, l'application ne s'en sert pas encore.</p><div id="grille"></div><div class="enr" id="enr" hidden><span id="nc" aria-live="polite"></span><button id="ga">Annuler</button><button id="ge" class="p">Enregistrer</button></div><p class="err" id="ge2" role="alert"></p></div>
+<div id="v-historique" hidden><ul class="card" id="hist"></ul></div></main>
+<dialog id="dd"><form id="fd"><h2 id="ddt"></h2><label id="lf">Dernier jour de l'abonnement (vide : sans fin)<input name="fin" type="date"></label><div id="ddl"></div><p class="err" id="de" role="alert"></p><div class="act"><button type="button" id="dx">Annuler</button><button class="p" id="dk">Enregistrer</button></div></form></dialog>
 <dialog id="dl"><h2 id="dt"></h2><p id="dm"></p><p><code id="dc"></code></p><div class="act"><button id="dn">Annuler</button><button id="do" class="p"></button></div></dialog>
 <dialog id="dp"><h2>Changer mon mot de passe</h2><form id="fp"><label>Mot de passe actuel<input name="a" type="password" autocomplete="current-password" required></label>
 <label>Nouveau mot de passe<input name="n" type="password" autocomplete="new-password" minlength="12" required></label><label>Encore une fois<input name="n2" type="password" autocomplete="new-password" required></label>
@@ -32,10 +40,10 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);co
 <script nonce="__NONCE__">
 const $=(i)=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 let premier=false,page=0,att,moi="";
-/* Ce que l'admin accorde : le nom, au pluriel pour le filtre, et ce que ça change pour la personne (la liste des droits est dans index.js) */
-const ROLES={membre:["Utilisateur","Utilisateurs",(p)=>`${p} aura Finanza comme tout le monde.`],
-abonne:["Abonné","Abonnés",(p)=>`Le compte ${p} sera marqué comme abonné, ici et dans son application. Ce rôle n'ouvre encore rien de plus.`],
-dev:["Développeur","Développeurs",(p)=>`${p} recevra les versions d'essai avant tout le monde.`]};
+/* Ce que l'admin accorde : le nom, au pluriel pour le filtre, et ce que ça change pour la personne (la liste des droits est dans droits.js) */
+const ROLES={membre:["Utilisateur","Utilisateurs",(p)=>`${p} aura les droits « Utilisateur » de la page Droits.`],
+abonne:["Abonné","Abonnés",(p)=>`${p} aura les droits « Abonné » de la page Droits, sans date de fin. Tu peux en fixer une ensuite avec le bouton « Droits ».`],
+dev:["Développeur","Développeurs",(p)=>`${p} aura les droits « Développeur » de la page Droits.`]};
 async function api(ch,m="GET",o){const r=await fetch("/admin/api/"+ch,{method:m,credentials:"same-origin",headers:o?{"Content-Type":"application/json"}:{},body:o?JSON.stringify(o):undefined});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.detail||"Le serveur ne répond pas.");e.s=r.status;throw e}return d}
 const oct=(s)=>new TextEncoder().encode(s);
 async function tirer(p,m,sel){const k=await crypto.subtle.importKey("raw",oct(m.normalize("NFKC")),"PBKDF2",false,["deriveBits"]);
@@ -53,7 +61,7 @@ $("lc").hidden=$("l2").hidden=!premier;$("pi").textContent=premier?"Première ou
 const f=$("pf");f.code.required=f.mdp2.required=premier;f.mdp.autocomplete=premier?"new-password":"current-password";f.mdp.minLength=premier?12:1;f.pseudo.focus()}
 $("pf").addEventListener("submit",async(e)=>{e.preventDefault();const f=e.target;$("pe").textContent="";
 if(premier&&f.mdp.value.length<12){$("pe").textContent="12 caractères au moins.";return}if(premier&&f.mdp.value!==f.mdp2.value){$("pe").textContent="Les deux mots de passe sont différents.";return}
-$("pb").disabled=true;try{const o={pseudo:f.pseudo.value.trim(),cle:await cle(f.pseudo.value,f.mdp.value)};if(premier)o.code=f.code.value.trim();await api(premier?"premier":"connexion","POST",o);f.reset();await voir()}catch(x){$("pe").textContent=x.message}finally{$("pb").disabled=false}});
+$("pb").disabled=true;try{const o={pseudo:f.pseudo.value.trim(),cle:await cle(f.pseudo.value,f.mdp.value)};if(premier)o.code=f.code.value.trim();await api(premier?"premier":"connexion","POST",o);f.reset();await aller("gens")}catch(x){$("pe").textContent=x.message}finally{$("pb").disabled=false}});
 function lignes(ul,l,nom){ul.replaceChildren(...(l.length?l.map(x=>{const li=el("li");li.append(el("span",nom(x.k)),el("b",x.n));return li}):[el("li","Rien pour l'instant","mut")]))}
 async function voir(){let d;try{d=await api("comptes?"+new URLSearchParams({q:$("q").value,role:$("fr").value,tri:$("tri").value,page}))}catch(x){if(x.s===401)return porte();throw x}
 $("porte").hidden=true;$("tab").hidden=false;moi=d.moi;const c=d.chiffres;
@@ -67,11 +75,42 @@ const nb=Math.max(1,Math.ceil(d.trouves/50));$("np").textContent=`Page ${page+1}
 function ligne(u){const tr=el("tr"),a=el("td");a.append(el("span",u.pseudo,"n"));if(u.statut==="suspendu")a.append(el("small","Suspendu","susp"));if(u.email)a.append(el("small",u.email));
 const td=(l,x,c)=>{const t=el("td",x,c);t.dataset.l=l;return t},rl=td("Rôle"),py=td("Pays",pays(u.pays)),s=el("select"),b=el("td"),z=el("div",null,"act"),bt=(t,f,c)=>{const x=el("button",t,c);x.addEventListener("click",f);z.append(x)};
 if(u.email)bt("Mot de passe oublié",()=>demande("Mot de passe oublié",`Créer un code pour ${u.pseudo} ? Envoie-le uniquement à ${u.email}, jamais sur GitHub. Il est valable 24 heures.`,"Créer le code",async()=>{const r=await api("compte","POST",{id:u.id,action:"code"});return r.code}));
-u.statut==="suspendu"?bt("Réactiver",()=>agir(u,"reactiver")):bt("Suspendre",()=>demande("Suspendre",`${u.pseudo} ne pourra plus se connecter à son compte. Son application continue de marcher sur son ordinateur.`,"Suspendre",()=>agir(u,"suspendre")));
+bt("Droits",()=>personne(u));u.statut==="suspendu"?bt("Réactiver",()=>agir(u,"reactiver")):bt("Suspendre",()=>demande("Suspendre",`${u.pseudo} ne pourra plus se connecter à son compte. Son application continue de marcher sur son ordinateur.`,"Suspendre",()=>agir(u,"suspendre")));
 bt("Supprimer",()=>demande("Supprimer",`Le compte ${u.pseudo} et ses données en ligne seront effacés définitivement. Ce qui est sur son ordinateur ne change pas.`,"Supprimer",()=>agir(u,"supprimer")),"d");b.append(z);
-s.setAttribute("aria-label",`Rôle de ${u.pseudo}`);s.append(...Object.entries(ROLES).map(([k,r])=>new Option(r[0],k,false,k===u.role)));rl.append(s);
+s.setAttribute("aria-label",`Rôle de ${u.pseudo}`);s.append(...Object.entries(ROLES).map(([k,r])=>new Option(r[0],k,false,k===u.role)));rl.append(s);if(u.fin)rl.append(el("small","Jusqu'au "+jour(u.fin)));if(u.perso){const n=u.perso.split(",").length;rl.append(el("small",`${n} droit${n>1?"s":""} à part`))}
 s.onchange=()=>{const v=s.value;s.value=u.role;demande(`Rôle : ${ROLES[v][0].toLowerCase()}`,ROLES[v][2](u.pseudo),v==="membre"?"Confirmer":"Accorder",()=>agir(u,"role",v))};
 py.append(el("small",langue(u.langue)));tr.append(a,rl,py,td("Version",u.version||"—"),td("Inscription",jour(u.cree_le),"j"),td("Activité",jour(u.vu_le),"j"),b);return tr}
+/* ---------- droits ---------- */
+let G=null,vueIci="gens";
+const NOMS={membre:"Utilisateur",abonne:"Abonné",dev:"Développeur"},droit=(k)=>{for(const g of G.groupes)for(const d of g.droits)if(d.k===k)return d.nom;return k};
+async function aller(v){if(v!==vueIci&&modifs().length&&!confirm("Quitter sans enregistrer les droits modifiés ?"))return;
+vueIci=v;for(const x of ["gens","droits","historique"])$("v-"+x).hidden=x!==v;for(const b of $("nav").children)b.toggleAttribute("aria-current",b.dataset.v===v);$("titre").textContent={gens:"Utilisateurs",droits:"Droits",historique:"Historique"}[v];
+try{if(v==="gens")return await voir();G=await api("droits");if(v==="droits")dessiner();else await passe()}catch(x){if(x.s===401)return porte();throw x}}
+function dessiner(){$("ge2").textContent="";$("grille").replaceChildren(...G.groupes.map(g=>{const s=el("section",null,"card"),t=el("div",null,"g t");t.append(el("h2",g.nom),...["Utilisateur","Abonné","Dévelop.","Toi"].map(x=>el("span",x)));s.append(t);
+for(const d of g.droits){const l=el("div",null,"g"),n=el("div",d.nom);if(d.pret===false)n.append(el("small","À venir"));l.append(n);
+for(const r of ["membre","abonne","dev"]){if(g.fixe){l.append(g.fixe==="tous"?el("span","Oui","oui"):el("span","—","mut"));continue}
+const b=el("label"),x=el("input");x.type="checkbox";x.checked=x.defaultChecked=G.grille[r].includes(d.k);x.dataset.c=`${r}:${d.k}`;x.setAttribute("aria-label",`${d.nom} : ${NOMS[r]}`);b.append(x);l.append(b)}
+l.append(el("span","Oui","oui"));s.append(l)}
+if(g.fixe==="tous")s.append(el("p","Toujours ouverts à tous : l'application tourne sur l'appareil de chacun, un verrou n'y tiendrait pas.","mut sm"));
+if(g.coupe){const c=G.coupes.includes(g.k),p=el("div",null,"pied"),b=el("button",c?"Rouvrir":"Couper pour tous",c?"":"d");p.append(el("p",c?"Coupé pour tout le monde, sauf toi.":"Ouvert selon la grille.",c?"susp sm":"mut sm"),b);
+b.onclick=()=>demande(c?"Rouvrir":"Couper pour tous",c?`${g.nom} : chacun retrouve ses droits.`:`${g.nom} : plus personne n'y aura accès, sauf toi. Les cases cochées sont gardées.`,c?"Rouvrir":"Couper",async()=>{const m=modifs();G=await api("coupure","POST",{groupe:g.k,coupe:c?"0":"1"});dessiner();for(const y of m)cases().find(z=>z.dataset.c===y.dataset.c).checked=y.checked;compter()});s.append(p)}
+return s}));compter()}
+const cases=()=>[...$("grille").querySelectorAll("input")],modifs=()=>cases().filter(x=>x.checked!==x.defaultChecked);
+function compter(){const n=modifs().length;$("enr").hidden=!n;$("nc").textContent=n?`${n} changement${n>1?"s":""} à enregistrer`:""}
+$("grille").addEventListener("change",compter);$("ga").onclick=()=>{for(const x of modifs())x.checked=x.defaultChecked;compter()};
+$("ge").onclick=async()=>{$("ge").disabled=true;$("ge2").textContent="";try{G=await api("droits","POST",{changements:modifs().map(x=>`${x.dataset.c}=${x.checked?1:0}`).join(",")});dessiner()}catch(x){$("ge2").textContent=x.message}finally{$("ge").disabled=false}};
+function phrase(h){const q=h.pseudo||"",n=(r)=>NOMS[r]||r;
+if(h.quoi==="role")return h.cible==="fin"?`${q} : abonnement terminé, redevient Utilisateur`:`${q} : ${n(h.avant)} → ${n(h.apres)}`;
+if(h.quoi==="fin")return h.apres?`${q} : abonnement jusqu'au ${jour(h.apres)}`:`${q} : abonnement sans date de fin`;
+if(h.quoi==="droit")return `${q} : « ${droit(h.cible)} » ${{1:"accordé",0:"retiré","-":"comme son rôle"}[h.apres]}`;
+if(h.quoi==="grille"){const [r,k]=h.cible.split(":");return `${n(r)} : « ${droit(k)} » ${h.apres==="1"?"ouvert":"fermé"}`}
+return `${G.groupes.find(g=>g.k===h.cible)?.nom||h.cible} : ${h.apres==="1"?"coupé pour tous":"rouvert"}`}
+async function passe(){const {lignes:l}=await api("historique");$("hist").replaceChildren(...(l.length?l.map(h=>{const li=el("li");li.append(el("span",phrase(h)),el("time",new Date(h.le*1000).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})));return li}):[el("li","Aucun changement de droits.","mut")]))}
+async function personne(u){G=await api("droits");const p=Object.fromEntries((u.perso||"").split(",").filter(Boolean).map(x=>x.split("="))),f=$("fd");f.reset();$("de").textContent="";$("ddt").textContent=`Droits de ${u.pseudo} · ${NOMS[u.role]}`;$("lf").hidden=u.role!=="abonne";f.fin.value=u.fin||"";
+$("ddl").replaceChildren(...G.groupes.filter(g=>!g.fixe).flatMap(g=>g.droits).map(d=>{const l=el("label",null,"dl"),s=el("select"),oui=G.grille[u.role].includes(d.k);s.name="d";s.dataset.k=d.k;s.dataset.avant=p[d.k]??"-";s.append(new Option(`Comme son rôle (${oui?"oui":"non"})`,"-"),new Option("Oui","1"),new Option("Non","0"));s.value=s.dataset.avant;l.append(el("span",d.nom),s);return l}));
+f.onsubmit=async(e)=>{e.preventDefault();$("dk").disabled=true;$("de").textContent="";try{const c=[...$("ddl").querySelectorAll("select")].filter(s=>s.value!==s.dataset.avant).map(s=>`${s.dataset.k}=${s.value}`).join(",");
+await api("compte","POST",{id:u.id,action:"droits",changements:c,...(u.role==="abonne"?{fin:f.fin.value}:{})});$("dd").close();await voir()}catch(x){$("de").textContent=x.message}finally{$("dk").disabled=false}};$("dd").showModal()}
+$("dx").onclick=()=>$("dd").close();for(const b of $("nav").children)b.onclick=()=>aller(b.dataset.v);
 async function agir(u,action,role){await api("compte","POST",{id:u.id,action,...(role?{role}:{})});await voir()}
 function demande(t,m,ok,f){$("dt").textContent=t;$("dm").textContent=m;$("dc").textContent="";$("do").textContent=ok;$("do").hidden=false;$("dn").textContent="Annuler";
 $("do").onclick=async()=>{$("do").disabled=true;try{const c=await f();if(typeof c==="string"){$("dm").textContent="Code à envoyer à l'e-mail du compte. Il ne sera plus affiché.";$("dc").textContent=c;$("do").hidden=true;$("dn").textContent="Fermer"}else $("dl").close()}catch(x){$("dm").textContent=x.message}finally{$("do").disabled=false}};$("dl").showModal()}
@@ -79,7 +118,7 @@ $("dn").onclick=()=>$("dl").close();$("dl").addEventListener("close",()=>{$("dc"
 $("chg").onclick=()=>{$("fp").reset();$("ep").textContent="";$("dp").showModal()};$("xp").onclick=()=>$("dp").close();$("dp").addEventListener("close",()=>$("fp").reset());
 $("fp").addEventListener("submit",async(e)=>{e.preventDefault();const f=e.target,er=(t)=>{$("ep").textContent=t};if(f.n.value!==f.n2.value)return er("Les deux mots de passe sont différents.");if(f.n.value===f.a.value)return er("Choisis un mot de passe différent de l'actuel.");
 er("");$("op").disabled=true;try{const mdp=await refermer(moi,f.a.value,f.n.value);await api("mot-de-passe","POST",{ancienne:await cle(moi,f.a.value),cle:await cle(moi,f.n.value),...(mdp?{mdp}:{})});$("dp").close();demande("Mot de passe changé","Les autres appareils ont été déconnectés.","",()=>{});$("do").hidden=true;$("dn").textContent="Fermer"}catch(x){er(x.message)}finally{$("op").disabled=false}});
-$("sortir").onclick=async()=>{await api("deconnexion","POST",{});porte()};
+$("sortir").onclick=async()=>{await api("deconnexion","POST",{});$("grille").replaceChildren();compter();porte()};
 $("q").addEventListener("input",()=>{clearTimeout(att);att=setTimeout(()=>{page=0;voir()},300)});$("tri").onchange=$("fr").onchange=()=>{page=0;voir()};$("av").onclick=()=>{page--;voir()};$("ap").onclick=()=>{page++;voir()};
-voir().catch(x=>{$("porte").hidden=false;$("pe").textContent=x.message});
+aller("gens").catch(x=>{$("porte").hidden=false;$("pe").textContent=x.message});
 </script></body></html>

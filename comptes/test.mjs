@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { registerHooks } from "node:module";
+import { execSync } from "node:child_process";
 const B = process.argv[2] || "http://127.0.0.1:8797", CODE = readFileSync(new URL(".dev.vars", import.meta.url), "utf8").match(/CODE_ADMIN=(\w+)/)[1];
 let n = 0;
 const cle = () => randomBytes(32).toString("hex"), adresse = () => `10.0.${++n >> 8}.${n & 255}`;
@@ -111,6 +112,7 @@ assert.equal((await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code: "0000" }
 r = await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code: code.toLowerCase() }); assert.equal(r.s, 200);
 assert.equal((await q("GET", "/v1/moi", null, { j: jr })).s, 401); assert.equal((await q("POST", "/v1/connexion", A)).s, 401);
 assert.equal((await q("POST", "/v1/nouveau-mot-de-passe", { ...N, code })).s, 401);
+const ABO = ["prioritaire", "bot_valeur", "bot_bilan", "bot_passe", "bot_jour", "bot_btc_eth", "bot_30", "bot_eviter", "bot_alerte", "bot_alerte_moi", "bot_export", "pep_bilan", "pep_passees", "pep_liste", "pep_raisons", "pep_alerte"], DEV = [...ABO, "essais", "factices"];
 // rôles : l'admin les accorde, l'app les reçoit avec le compte, personne ne se les donne
 const role = (o, h = { c }) => q("POST", "/admin/api/compte", { id, action: "role", ...o }, h), moi = async () => (await q("GET", "/v1/moi", null, { j: r.d.jeton })).d.compte;
 assert.ok(!("role" in await moi()) && !("droits" in await moi()));
@@ -118,26 +120,52 @@ for (const x of ["admin", "constructor", "__proto__", "Dev", ""]) assert.equal((
 assert.equal((await role({})).s, 400); assert.equal((await role({ role: "dev" }, { c, o: "https://ailleurs.example" })).s, 403); assert.equal((await role({ role: "dev" }, {})).s, 401);
 assert.equal((await role({ role: "dev" }, { c: `fz_admin=${r.d.jeton}` })).s, 401); assert.equal((await q("POST", "/v1/moi", { role: "dev" }, { j: r.d.jeton })).s, 400);
 assert.equal((await q("POST", "/v1/inscription", { pseudo: `Max-${suf}`, cle: cle(), ...base, role: "dev" })).s, 400); assert.ok(!("role" in await moi()));
-assert.equal((await role({ role: "dev" })).s, 200); let m = await moi(); assert.deepEqual([m.role, m.droits, "admin" in m], ["dev", ["essais"], false]);
-m = (await q("POST", "/v1/moi", { version: "2.2.0" }, { j: r.d.jeton })).d.compte; assert.deepEqual([m.role, m.droits], ["dev", ["essais"]]);      // le passage du jour ne l'efface pas
+assert.equal((await role({ role: "dev" })).s, 200); let m = await moi(); assert.deepEqual([m.role, m.droits, "admin" in m], ["dev", DEV, false]);
+m = (await q("POST", "/v1/moi", { version: "2.2.0" }, { j: r.d.jeton })).d.compte; assert.deepEqual([m.role, m.droits], ["dev", DEV]);      // le passage du jour ne l'efface pas
 const vus = async (x) => (await q("GET", `/admin/api/comptes?q=${suf}&role=${x}`, null, { c })).d;
 assert.deepEqual([(await vus("dev")).trouves, (await vus("abonne")).trouves, (await vus("")).trouves, (await vus("constructor")).trouves, (await vus("admin")).trouves], [1, 0, 1, 1, 1]);
 assert.ok((await vus("")).roles.dev >= 1 && !("admin" in (await vus("")).roles)); assert.equal((await vus("dev")).comptes[0].role, "dev");
-assert.equal((await role({ role: "abonne" })).s, 200); m = await moi(); assert.deepEqual([m.role, m.droits], ["abonne", []]);
+assert.equal((await role({ role: "abonne" })).s, 200); m = await moi(); assert.deepEqual([m.role, m.droits], ["abonne", ABO]);
 assert.equal((await role({ role: "membre" })).s, 200); assert.ok(!("role" in await moi()));
+// grille des droits : départ, changement, droit d'une personne, coupure, fin d'abonnement, historique
+const G = (o, h = { c }) => q(o ? "POST" : "GET", "/admin/api/droits", o, h), P1 = (o, h = { c }) => q("POST", "/admin/api/compte", { id, action: "droits", ...o }, h), histo = async () => (await q("GET", "/admin/api/historique", null, { c })).d.lignes;
+const coupe = (o, h = { c }) => q("POST", "/admin/api/coupure", o, h), jourA = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+for (const h of [{}, { c: `fz_admin=${r.d.jeton}` }]) { assert.equal((await G(null, h)).s, 401); assert.equal((await G({ changements: "abonne:bot_30=0" }, h)).s, 401); assert.equal((await P1({ changements: "bot_30=1" }, h)).s, 401); assert.equal((await coupe({ groupe: "bot", coupe: "1" }, h)).s, 401); assert.equal((await q("GET", "/admin/api/historique", null, h)).s, 401); }
+assert.equal((await G({ changements: "abonne:bot_30=0" }, { c, o: "https://ailleurs.example" })).s, 403); assert.equal((await coupe({ groupe: "bot", coupe: "1" }, { c, o: "https://ailleurs.example" })).s, 403);
+let g = (await G()).d; assert.deepEqual([g.grille.membre, g.grille.abonne, g.grille.dev, g.grille.admin, g.coupes], [[], ABO, DEV, DEV, []]); assert.equal(g.groupes.flatMap((x) => x.droits).length, 45);
+for (const x of ["admin:bot_30=0", "abonne:comptes=0", "abonne:a_grille=1", "abonne:__proto__=1", "constructor:bot_30=1", "abonne:bot_30=2", "abonne:bot_30=-", "abonne:bot_30:x=1", "bot_30=1", "abonne:bot_30=1,abonne:bot_30=0"]) assert.equal((await G({ changements: x })).s, 400, x);
+const h0 = (await histo()).length;
+g = (await G({ changements: "abonne:bot_30=0,membre:bot_valeur=1,abonne:bot_valeur=1" })).d; assert.ok(!g.grille.abonne.includes("bot_30")); assert.deepEqual(g.grille.membre, ["bot_valeur"]); assert.equal((await histo()).length, h0 + 2);      // la case déjà cochée ne compte pas
+m = await moi(); assert.ok(!("role" in m)); assert.deepEqual(m.droits, ["bot_valeur"]);
+for (const x of ["a_grille=1", "comptes=0", "bot_30=2", "toString=1"]) assert.equal((await P1({ changements: x })).s, 400, x);
+assert.equal((await P1({ fin: jourA(5) })).s, 409); assert.equal((await P1({ changements: "pep_liste=1,bot_valeur=0" })).s, 200); assert.deepEqual((await moi()).droits, ["pep_liste"]);
+assert.equal((await vus("")).comptes[0].perso.split(",").length, 2);
+assert.equal((await role({ role: "abonne", fin: jourA(-1) })).s, 400); assert.equal((await role({ role: "abonne", fin: "2027-02-30" })).s, 400); assert.equal((await role({ role: "abonne", fin: jourA(0) })).s, 200);
+m = await moi(); assert.deepEqual([m.role, m.fin], ["abonne", jourA(0)]); assert.ok(m.droits.includes("pep_liste") && !m.droits.includes("bot_30") && !m.droits.includes("bot_valeur"));      // le dernier jour compte encore
+assert.equal((await P1({ fin: "demain" })).s, 400); assert.equal((await P1({ fin: jourA(30), changements: "pep_liste=-,bot_valeur=-" })).s, 200); assert.equal((await moi()).fin, jourA(30)); assert.equal((await vus("abonne")).comptes[0].perso, null);
+g = (await coupe({ groupe: "bot", coupe: "1" })).d; assert.deepEqual(g.coupes, ["bot"]); assert.ok(g.grille.abonne.includes("bot_jour")); assert.ok(!(await moi()).droits.some((x) => x.startsWith("bot_")) && (await moi()).droits.includes("pep_liste"));
+for (const o of [{ groupe: "dev", coupe: "1" }, { groupe: "bot", coupe: "oui" }]) assert.equal((await coupe(o)).s, 400);
+await coupe({ groupe: "bot", coupe: "0" }); assert.ok((await moi()).droits.includes("bot_jour"));
+await P1({ fin: "" }); assert.ok(!("fin" in await moi())); await role({ role: "membre" });
+await G({ changements: "abonne:bot_30=1,membre:bot_valeur=0" }); assert.deepEqual((await G()).d.grille.abonne, ABO); assert.ok(!("droits" in await moi()));
+const hs = await histo(); assert.deepEqual([...new Set(hs.map((x) => x.quoi))].sort(), ["coupure", "droit", "fin", "grille", "role"]); assert.ok(!JSON.stringify(hs).includes(id));
+if (process.env.PERIMER) {                                                         // un abonnement fini : sans droits tout de suite, puis rangé
+  await role({ role: "abonne", fin: jourA(3) }); execSync(process.env.PERIMER, { stdio: "ignore" }); m = await moi(); assert.ok(!("role" in m) && !("droits" in m) && !("fin" in m));
+  assert.equal((await vus("abonne")).trouves, 0); const l = (await histo())[0]; assert.deepEqual([l.quoi, l.cible, l.apres], ["role", "fin", "membre"]);
+}
 await role({ role: "dev" });
 // suspendre, réactiver, supprimer
 await q("POST", "/admin/api/compte", { id, action: "suspendre" }, { c }); assert.equal((await q("GET", "/v1/moi", null, { j: r.d.jeton })).s, 401); assert.equal((await q("POST", "/v1/connexion", N)).s, 403);
 await q("POST", "/admin/api/compte", { id, action: "reactiver" }, { c }); const j3 = (await q("POST", "/v1/connexion", N)).d.jeton;
 assert.equal((await q("DELETE", "/v1/moi", null, { j: j3 })).s, 200); assert.equal((await q("POST", "/v1/connexion", N)).s, 401);
-assert.equal((await q("GET", `/admin/api/comptes?q=${suf}`, null, { c })).d.trouves, 0);
+assert.equal((await q("GET", `/admin/api/comptes?q=${suf}`, null, { c })).d.trouves, 0); assert.ok((await histo()).every((x) => x.pseudo || ["grille", "coupure"].includes(x.quoi)));      // l'historique part avec le compte
 // mot de passe admin : l'ancien est exigé, les autres sessions tombent
 const patron = deux.findIndex((x) => x.s === 201) ? null : P;
 if (patron) {
   const K = cle(), ja = (await q("POST", "/v1/connexion", P)).d;                     // l'admin se sert aussi de son compte dans l'app
   assert.equal(ja.compte.admin, true); assert.equal((await q("GET", "/admin/api/comptes", null, { c: `fz_admin=${ja.jeton}` })).s, 401);      // sans ouvrir la page admin
   r = await q("GET", "/v1/utilisateurs", null, { j: ja.jeton }); assert.equal(r.s, 200); assert.ok(!/"id"|email|hash/.test(JSON.stringify(r.d)) && !r.d.comptes.some((x) => x.role === "admin"));
-  assert.deepEqual([ja.compte.role, ja.compte.droits], ["admin", ["essais"]]);
+  assert.deepEqual([ja.compte.role, ja.compte.droits], ["admin", DEV]);
   assert.equal((await q("DELETE", "/v1/moi", null, { j: ja.jeton })).s, 403);
   assert.equal((await q("GET", "/admin/api/enveloppe", null, { c })).d.mdp, null);
   await q("PUT", "/v1/donnees/cles", { action: "creer", mdp: E1, secours: E2 }, { j: ja.jeton }); assert.equal((await q("GET", "/admin/api/enveloppe", null, { c })).d.mdp, E1);

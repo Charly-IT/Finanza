@@ -1,14 +1,15 @@
 # Comptes Finanza
 
 Petit serveur pour le compte **facultatif** de Finanza. Il garde : pseudo, e-mail si la personne le donne, langue, pays, version, système,
-rôle, jour d'inscription et de dernière activité. Une demande qui contient un autre champ est refusée en entier.
+rôle, droits accordés, fin d'abonnement, jour d'inscription et de dernière activité. Une demande qui contient un autre champ est refusée en entier.
 Le mot de passe ne quitte pas l'appareil ; le serveur ne reçoit qu'une clé dérivée (PBKDF2, 600 000 tours) et n'en garde qu'une empreinte.
 
 **Données du compte** : un seul paquet par compte, chiffré dans l'app (`src/finanza/donnees.py`, AES-256-GCM) avec une clé tirée au hasard. Le serveur
 garde ce paquet et la clé enfermée deux fois, par une autre dérivation du mot de passe et par le code de secours. Il ne peut pas l'ouvrir, l'admin non plus.
 
-**Rôles** : l'admin accorde « abonné » ou « développeur » à un compte sur la page `/admin`. Ce que chaque rôle ouvre est écrit au même endroit, `ROLES` dans
-`src/index.js`, et part vers l'app avec le compte. L'app tourne chez chacun et son code est public : un rôle y change ce qui est proposé ; seul ce que ce
+**Rôles** : l'admin accorde « abonné » ou « développeur » à un compte sur la page `/admin`. Ce que chaque rôle ouvre au départ est écrit dans
+`src/droits.js` ; l'admin le change sur la même page (Droits), pour un rôle ou pour une personne, fixe la fin d'un abonnement et peut couper le bot ou les
+pépites pour tous. Le résultat part vers l'app avec le compte. L'app tourne chez chacun et son code est public : un rôle y change ce qui est proposé ; seul ce que ce
 serveur délivre peut être vraiment réservé.
 
 - `src/index.js` : le serveur (Cloudflare Workers) ; `schema.sql` : la base (D1).

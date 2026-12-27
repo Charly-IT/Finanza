@@ -44,3 +44,26 @@ CREATE TABLE IF NOT EXISTS essais (          -- limite les tentatives ; l'adress
   n   INTEGER NOT NULL,
   fin INTEGER NOT NULL
 );
+
+-- Droits : seulement ce que l'admin a changé. Le départ est écrit dans src/droits.js.
+CREATE TABLE IF NOT EXISTS droits_roles (
+  role TEXT NOT NULL, droit TEXT NOT NULL, oui INTEGER NOT NULL,
+  PRIMARY KEY (role, droit)
+);
+CREATE TABLE IF NOT EXISTS droits_comptes (  -- pour une seule personne
+  compte TEXT NOT NULL, droit TEXT NOT NULL, oui INTEGER NOT NULL,
+  PRIMARY KEY (compte, droit)
+);
+CREATE TABLE IF NOT EXISTS abonnements (     -- dernier jour compris ; sans ligne, l'abonnement n'a pas de fin
+  compte TEXT PRIMARY KEY,
+  fin    TEXT NOT NULL                       -- AAAA-MM-JJ
+);
+CREATE TABLE IF NOT EXISTS coupures (groupe TEXT PRIMARY KEY);      -- bot | pepites : coupé pour tout le monde
+CREATE TABLE IF NOT EXISTS historique (      -- changements de droits, gardés un an ; effacés avec le compte
+  id     INTEGER PRIMARY KEY,
+  le     INTEGER NOT NULL,
+  compte TEXT,                               -- vide : la grille ou une coupure
+  quoi   TEXT NOT NULL,                      -- role | fin | droit | grille | coupure
+  cible  TEXT, avant TEXT, apres TEXT
+);
+CREATE INDEX IF NOT EXISTS historique_compte ON historique (compte);
