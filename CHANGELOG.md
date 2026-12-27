@@ -2,7 +2,7 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
-## 2.5.0
+## 2.5.1
 
 Bot crypto et pépites, selon ce que ton compte ouvre.
 

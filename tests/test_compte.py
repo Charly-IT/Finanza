@@ -78,7 +78,7 @@ def test_jeton_jamais_exporte_et_deconnexion(app):
 
 
 def test_role_accorde_par_l_admin(app):
-    """Le rôle arrive avec le compte : à la connexion, une fois par jour, et dès que la page du compte s'ouvre. Il part avec lui."""
+    """Le rôle arrive avec le compte : à la connexion, toutes les heures, et dès que la page du compte s'ouvre. Il part avec lui."""
     c, k = TestClient(app), app.state.compte
     role = [{}]
     k.http = lambda m, p, b, t="": {**OK, "compte": {**OK["compte"], **role[0]}} if not p.startswith("/v1/donnees") else {"version": 0, "taille": 0, "le": None, "cles": None}
@@ -95,7 +95,7 @@ def test_role_accorde_par_l_admin(app):
     def panne(*a, **kw):
         raise cp.Hors("panne")
     role[0] = {"role": "dev", "droits": ["essais"]}
-    assert k.relire() and k.droit("essais")
+    assert k.tick() is False and k.droit("essais")                                               # le même jour : relu dans l'heure, sans rien envoyer
     k.http = panne
     assert not k.relire() and k.droit("essais")                                                  # serveur en panne : rien ne change
     c.delete("/api/compte/session")

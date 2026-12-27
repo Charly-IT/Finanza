@@ -223,9 +223,15 @@ class Compte:
         return self.state()
 
     def tick(self) -> bool:
-        """Une fois par jour : dernière activité et version. Sans compte, rien ne part."""
+        """Une fois par jour : dernière activité et version. Le reste du temps, les droits du compte sont relus, sans rien envoyer : un droit
+        accordé s'ouvre dans l'heure. Sans compte, rien ne part."""
         d, today = self._doc(), dt.date.today().isoformat()
-        return bool(d and serveur()) and d.get("jour") != today and self._maj(d, "POST", self.infos(), jour=today)
+        if not (d and serveur()):
+            return False
+        if d.get("jour") != today:
+            return self._maj(d, "POST", self.infos(), jour=today)
+        self.relire()
+        return False
 
     def relire(self) -> bool:
         """Le compte tel qu'il est maintenant sur le serveur : l'admin vient peut-être de lui accorder un rôle."""
