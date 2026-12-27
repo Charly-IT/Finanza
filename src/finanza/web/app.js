@@ -149,6 +149,7 @@ const SH_THEMES = [
   { id: "oled", name: "Minuit", light: false, bg: "#000000", sw: ["#000000", "#151518", "#d9d9de"] },
   { id: "light", name: "Nacre", light: true, bg: "#f4f1f5", sw: ["#f4f1f5", "#ffffff", "#8b4f99"] },
   { id: "glass", name: "Verre", light: false, bg: "#16181b", sw: ["linear-gradient(160deg,#1b2230,#19151a)", "rgba(255,255,255,.22)", "#8ec5ff"] },
+  { id: "topazzel", name: "Topazzël", light: true, bg: "#7a060c", sw: ["linear-gradient(180deg,#7a060c,#e4551f 60%,#f3c7a6)", "#fffaf7", "#ffffff"], icon: "volcan" },
 ];
 const shThemeInfo = (id) => SH_THEMES.find((t) => t.id === id) || SH_THEMES[0];
 function shTheme() { try { return shThemeInfo(localStorage.getItem("finanzaTheme") || "dark").id; } catch { return "dark"; } }
@@ -159,7 +160,7 @@ function shSetTheme(id) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = th.bg;
   document.querySelectorAll("[data-theme-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === th.id)));
-  shAppIcon(th.id);
+  shAppIcon(th.icon || th.id);
 }
 /* App installée (iPhone, Windows) : son icône prend les couleurs du thème. Dans un navigateur, rien ne se passe. */
 let SH_ICON_T = null;

@@ -2,6 +2,18 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.3.0", art: [["modele", "Modèles de pages"], ["theme", "Thème Topazzël"]], go: ["#/reglages", "Choisir un thème"], parts: [
+    { cat: "Pages", t: "Des modèles pour les pages vides",
+      p: "Une page vide te propose huit modèles, celui qui correspond à son nom en premier.",
+      l: [["grid", "Un modèle", "Les cartes se posent d'un coup, déjà bien rangées."],
+        ["plus", "Tes propres cartes", "Ajoutes-en plusieurs à la suite, sans refermer la fenêtre."],
+        ["trash", "Retirer une carte", "La croix fonctionne de nouveau, sur chaque carte."]] },
+    { cat: "Apparence et veille", t: "Un nouveau thème, et la veille sans attente",
+      p: "Topazzël : un dégradé du rouge à l'orange, avec des cartes claires.",
+      l: [["palette", "Thème Topazzël", "Dans Réglages, à côté des quatre autres."],
+        ["news", "Veille immédiate", "Les derniers titres s'affichent dès l'ouverture."],
+        ["sync", "Nouveautés à côté", "Les nouveaux titres prennent leur place quand ils arrivent."]] },
+  ] },
   { v: "2.2.0", art: [["role", "Rôle accordé"], ["maj", "Versions d'essai"]], go: ["#/reglages/moncompte", "Ouvrir mon compte"], parts: [
     { cat: "Compte", t: "Un rôle pour ton compte",
       p: "L'admin de Finanza peut t'accorder un rôle : abonné ou développeur.",
@@ -113,6 +125,10 @@ const NV = [
 
 /* Les dessins, aux couleurs du thème (220 × 128) */
 const NV_ART = {
+  modele: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/><rect class="nv-f" x="56" y="32" width="70" height="30" rx="5"/><rect class="nv-t2" x="132" y="32" width="38" height="30" rx="5"/><rect class="nv-t2" x="56" y="68" width="38" height="32" rx="5"/><rect class="nv-t2" x="100" y="68" width="70" height="32" rx="5"/>
+    <circle class="nv-bd" cx="182" cy="106" r="19"/><path class="nv-ok" d="M182 99v14m-7-7h14"/>`,
+  theme: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/><rect class="nv-t1" x="56" y="34" width="46" height="5" rx="2.5"/><circle class="nv-t2" cx="66" cy="66" r="10"/><circle class="nv-t2" cx="93" cy="66" r="10"/><circle class="nv-t2" cx="120" cy="66" r="10"/><circle class="nv-f" cx="147" cy="66" r="10"/><circle class="nv-li" pathLength="1" cx="147" cy="66" r="14.5"/><rect class="nv-t2" x="56" y="92" width="72" height="5" rx="2.5"/>
+    <circle class="nv-bd" cx="182" cy="106" r="19"/><path class="nv-ok" d="m177.5 106.3 3.2 3.2 6-6.3"/>`,
   role: `<rect class="nv-c0" x="30" y="8" width="138" height="88" rx="11"/><rect class="nv-c1" x="44" y="20" width="138" height="92" rx="11"/>
     <circle class="nv-t2" cx="73" cy="51" r="16"/><g class="nv-ic nv-b" transform="translate(63.4 40.6) scale(.8)"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0"/></g>
     <rect class="nv-t1" x="99" y="38" width="42" height="5" rx="2.5"/><rect class="nv-f" x="99" y="52" width="58" height="14" rx="7"/><rect class="nv-t2" x="57" y="82" width="88" height="5" rx="2.5"/><rect class="nv-t2" x="57" y="95" width="60" height="5" rx="2.5"/>

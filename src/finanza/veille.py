@@ -12,6 +12,7 @@ import re
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 
 from .sources import SourceError
 
@@ -29,6 +30,8 @@ GRAVE = ("avertissement sur", "profit warning", "gewinnwarnung", "abaisse ses pr
          "faillite", "redressement judiciaire", "bankruptcy", "insolvenz", "quiebra", "fallimento", "falencia", "faillissement", "fraude", "fraud", "betrug", "frode")
 NAME_NOISE = re.compile(r"\b(s\.?a\.?|s\.?e\.?|n\.?v\.?|plc|inc\.?|corp(?:oration)?\.?|ltd\.?|ag|se|company|holdings?|group|groupe|co\.?|ucits|etf|acc|dist|cl(?:ass)? [a-c]|com)\b\.?,?", re.I)
 
+
+KEPT, KEPT_S = "veille:", 10 * 86400                                     # les titres de la dernière lecture, gardés sur ce PC
 
 DERIV = re.compile(r"\b(?:CALL|PUT|Warrants?|Turbos?|Optionsschein|Knock-?out)\b|\bEuropean Stock O|^.*\bCours Action\b.*\bCotation\b")       # fiches de produits et de cotation, pas des actualités
 
@@ -126,6 +129,20 @@ class News:
                 out.append({"ticker": t, "name": n, "held": bool(w.get("held"))})
         return out[:12]
 
+    def _with(self, items: list[dict], comps: list[dict]) -> dict:
+        lang, b = self.ws.profile()["lang"], self.db.kv_get("veille_resume", None)
+        return {"items": items, "companies": comps, "brief": b if b and b.get("lang") == lang else None, "ai": bool(self.ai and self.ai.usable())}
+
+    def last(self) -> dict:
+        """Les derniers titres déjà lus, sans rien demander à personne : la page s'affiche tout de suite, la relecture se fait à côté.
+        Sans titres gardés (première ouverture, langue changée), items vaut None. Une société vendue ou retirée n'y est plus."""
+        now, comps = time.time(), self.companies()
+        kept = self.db.cache_get(KEPT + self._edition(), KEPT_S) if self.src.installed("news") else None
+        if kept is None:
+            return {**self._with([], comps), "items": None}
+        mine = {c["ticker"] for c in comps}
+        return self._with([x for x in kept if now - x["at"] <= 10 * 86400 and (x["ticker"] is None or x["ticker"] in mine)], comps)
+
     def list(self) -> dict:
         ed, lang, now = self._edition(), self.ws.profile()["lang"], time.time()
         comps = self.companies()
@@ -133,11 +150,17 @@ class News:
         for c in comps:
             jobs.append((c, f"{BASE}/search?{urllib.parse.urlencode({'q': chr(34) + search_name(c['name']) + chr(34) + ' ' + STOCK[lang] + ' when:7d'})}&{ed}"))
         items, ids, err = [], set(), None
-        for c, url in jobs:
+
+        def read(url: str):
             try:
-                got = read_feed(self.src.text("news", url, 3600), now)
+                return read_feed(self.src.text("news", url, 3600), now)
             except SourceError as e:
-                err = str(e)
+                return e
+        with ThreadPoolExecutor(4) as pool:                            # une société lente ne fait plus attendre toutes les autres
+            feeds = pool.map(read, [url for _c, url in jobs])
+        for (c, _url), got in zip(jobs, feeds):
+            if isinstance(got, SourceError):
+                err = str(got)
                 continue
             got = [x for x in got if c is None or about(x["title"], c["name"])]
             for x in sorted(got, key=lambda x: -x["at"])[:12 if c is None else 5]:
@@ -148,8 +171,8 @@ class News:
         if err and not items:
             raise SourceError(err)
         items = distinct(sorted(items, key=lambda x: -x["at"]))
-        b = self.db.kv_get("veille_resume", None)
-        return {"items": items, "companies": comps, "brief": b if b and b.get("lang") == lang else None, "ai": bool(self.ai and self.ai.usable())}
+        self.db.cache_set(KEPT + ed, items)
+        return self._with(items, comps)
 
     def company(self, ticker: str) -> dict:
         """Les titres du mois sur une société, pour sa fiche. Vide pour un fonds ou un indice."""

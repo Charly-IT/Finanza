@@ -52,3 +52,42 @@ def test_echeances_qui_concernent_l_utilisateur(tmp_path):
     assert not per()["mine"]                                                                                         # aucun plan de retraite : la date reste au calendrier, sans rappel
     c.post("/api/accounts", json={"name": "PER", "type": "retraite", "balance": 100})
     assert per()["mine"]
+
+
+def test_retirer_une_carte_en_disposition():
+    """En disposition, le contenu des cartes ne réagit plus aux clics : la croix doit garder les siens."""
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    assert re.search(r"\.fzg-edit \.fzg > \[data-fzk\] > [^{]*\{[^}]*pointer-events: none", css)
+    assert re.search(r"body\.fzg-edit \.cd-x \{[^}]*pointer-events: auto", css)
+
+
+def test_modeles_de_page(tmp_path):
+    c = TestClient(create_app(str(tmp_path / "f.db"), lock=False))
+    def new(name):
+        c.post("/api/pages", json={"name": name, "icon": "grid"})
+        return c.get("/api/pages").json()[-1]["id"]
+    for name, first in (("Épargne", "epargne"), ("CRYPTOS", "crypto"), ("Échéances", "echeances"), ("Vacances", "accueil")):
+        pid = new(name)
+        l = c.get(f"/api/pages/{pid}/modeles").json()                                                              # noqa: E741
+        assert l[0]["id"] == first and l[0]["mine"] == (name != "Vacances") and len(l) == len(workspace.MODELES)
+        assert c.get(f"/api/cards/{pid}").json() == []                                                              # rien n'est posé sans choix
+        c.delete(f"/api/pages/{pid}")
+    for mid, _n, _i, spec in workspace.MODELES:
+        pid = new("Vide")
+        cards = c.post(f"/api/pages/{pid}/modele", json={"modele": mid}).json()
+        assert [x["type"] for x in cards] == [t for t, _w, _h in spec] and {x["type"] for x in cards} <= set(accounts.CARD_TYPES)
+        assert sum(x["w"] * x["h"] for x in cards) % 12 == 0
+        assert c.post(f"/api/pages/{pid}/modele", json={"modele": mid}).status_code == 422                          # une page remplie n'est jamais modifiée
+        assert c.get(f"/api/cards/{pid}").json() == cards
+        c.delete(f"/api/pages/{pid}")
+    pid = new("Vide")
+    assert c.post(f"/api/pages/{pid}/modele", json={"modele": "x"}).status_code == 422
+    assert c.get("/api/pages/zzz/modeles").status_code == 404 and c.post("/api/pages/zzz/modele", json={"modele": "bourse"}).status_code == 404
+
+
+def test_themes_connus_partout():
+    """Un thème proposé dans Réglages existe côté serveur, au premier affichage et dans la feuille de style."""
+    app, first, css = ((WEB / n).read_text(encoding="utf-8") for n in ("app.js", "theme.js", "style.css"))
+    ids = re.findall(r'\{ id: "(\w+)", name: "[^"]+", light', app)
+    assert set(ids) == set(workspace.THEMES) == set(re.findall(r'"(\w+)"', re.search(r"\[([^\]]+)\]\.includes\(t\)", first)[1]))
+    assert all(f'[data-theme="{t}"]' in css for t in ids if t != "dark")

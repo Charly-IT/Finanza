@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import secrets
+import unicodedata
 from typing import Optional
 
 from .db import Database, atomic
@@ -28,6 +29,15 @@ DASHBOARDS = (     # (type, largeur sur 12, hauteur en lignes de la grille) : di
     ("patrimoine", "Patrimoine", "pie", [("vue", 12, 5), ("comptes", 8, 6), ("a-jour", 4, 3), ("d-banque", 4, 3), ("mois", 12, 6)]),
 )
 
+# Modèles proposés sur une page vide : les tableaux de bord, plus trois sujets que l'on range souvent à part.
+MODELES = DASHBOARDS + (
+    ("bourse", "Bourse", "trend", [("h-placements", 12, 5), ("lignes", 6, 5), ("marches", 6, 5), ("performance", 6, 4), ("etf-monde", 6, 4),
+                                   ("s-plusvalue", 4, 2), ("s-investi", 4, 2), ("s-lignes", 4, 2), ("achats", 6, 4), ("suivi", 6, 4), ("idees", 6, 4), ("veille", 6, 4)]),
+    ("crypto", "Crypto", "coins", [("d-crypto", 8, 4), ("sentiment", 4, 4), ("cryptos", 6, 5), ("dca", 6, 5)]),
+    ("echeances", "Échéances", "cal", [("a-venir", 6, 5), ("planifiees", 6, 5), ("abonnements", 4, 5), ("charges", 4, 5), ("impots", 4, 5)]),
+)
+MODELE_DE = {"budget": "depenses", "investissements": "placements", "actions": "bourse", "cryptos": "crypto", "calendrier": "echeances", "livrets": "epargne"}      # autres noms courants d'une même page
+
 
 def _cards_of(spec: list) -> list[dict]:
     return [{"id": "k" + secrets.token_hex(3), "type": t, "w": w, "h": h} for t, w, h in spec]
@@ -45,7 +55,7 @@ def _layout_key(page: str) -> str:
 
 
 LANGS = ("fr", "en", "es", "de", "it", "pt", "nl")
-THEMES = ("dark", "oled", "light", "glass")
+THEMES = ("dark", "oled", "light", "glass", "topazzel")
 
 
 def _install_lang() -> str:
@@ -98,6 +108,31 @@ class Workspace:
         self.db.kv_set("cards", allc)
         self.db.kv_set("pages", pages)
         return {"added": added, "filled": filled, "pages": pages}
+
+    def templates(self, pid: str) -> list[dict]:
+        """Les modèles pour une page vide ; celui qui correspond à son nom vient en premier."""
+        page = next((p for p in self.pages() if p["id"] == pid), None)
+        if page is None:
+            raise KeyError(pid)
+        name = unicodedata.normalize("NFKD", page["name"].lower()).encode("ascii", "ignore").decode().strip()
+        mine = MODELE_DE.get(name, name)
+        out = [{"id": i, "name": n, "icon": ic, "cards": [t for t, _w, _h in spec], "mine": i == mine} for i, n, ic, spec in MODELES]
+        return sorted(out, key=lambda m: not m["mine"])
+
+    @atomic
+    def template_apply(self, pid: str, mid: str) -> list[dict]:
+        """Pose les cartes d'un modèle sur une page vide. Une page qui a déjà des cartes n'est jamais modifiée."""
+        if pid not in {p["id"] for p in self.pages()}:
+            raise KeyError(pid)
+        spec = next((s for i, _n, _ic, s in MODELES if i == mid), None)
+        if spec is None:
+            raise ValueError("Modèle inconnu.")
+        allc = self.db.kv_get("cards", None) or {}
+        if allc.get(pid):
+            raise ValueError("Cette page a déjà des cartes.")
+        allc[pid] = _cards_of(spec)
+        self.db.kv_set("cards", allc)
+        return allc[pid]
 
     def missing_defaults(self) -> int:
         pages = self.pages()

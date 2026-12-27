@@ -2,6 +2,15 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza-public/releases).
 
+## 2.3.0
+
+Des modèles pour les pages vides, un nouveau thème et une veille qui s'affiche tout de suite.
+
+- **Pages vides** : huit modèles prêts à l'emploi, celui qui correspond au nom de la page en premier. Tu peux aussi choisir tes cartes une à une, et en ajouter plusieurs à la suite.
+- **Retirer une carte** : la croix du mode Disposition ne répondait plus, c'est corrigé.
+- **Thème Topazzël** : un dégradé du rouge à l'orange, avec des cartes claires. Dans Réglages.
+- **Veille** : les derniers titres s'affichent dès l'ouverture, les nouveaux arrivent à côté sans vider la page.
+
 ## 2.2.0
 
 Un compte Finanza peut recevoir un rôle : abonné ou développeur.

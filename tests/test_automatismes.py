@@ -240,6 +240,33 @@ def test_veille(tmp_path):
     assert "montant" not in " ".join(urls)
 
 
+def test_veille_deja_lue_affichee_tout_de_suite(tmp_path):
+    """Les titres déjà lus reviennent sans rien demander à personne, même quand la source ne répond plus."""
+    from finanza.sources import Unreachable
+    app = create_app(str(tmp_path / "t.db"), lock=False, defaults=False)
+    c, src, urls = TestClient(app), app.state.sources, []
+    assert c.get("/api/veille?vite=true").json()["items"] is None                    # jamais lue : la page le sait
+    src.db.kv_set("sources", {"news": {"installed": 1}})
+    src.db.kv_set("suivi", [{"ticker": "AIR.PA", "name": "Airbus SE"}])
+
+    def get(url, body=None, text=False):
+        urls.append(url)
+        return _rss("Airbus décroche un contrat") if "search" in url else _rss("Les taux baissent")
+    src.get = get
+    assert c.get("/api/veille?vite=true").json()["items"] is None and not urls
+    lu = c.get("/api/veille").json()
+    n = len(urls)
+
+    def coupe(*a, **k):
+        raise Unreachable("coupure")
+    src.get = coupe
+    assert c.get("/api/veille?vite=true").json() == lu and len(urls) == n
+    src.db.kv_set("suivi", [])                                                         # société retirée : ses titres partent aussi
+    assert [x["title"] for x in c.get("/api/veille?vite=true").json()["items"]] == ["Les taux baissent"]
+    src.db.kv_set("sources", {})                                                       # source coupée : plus rien ne s'affiche
+    assert c.get("/api/veille?vite=true").json()["items"] is None
+
+
 class FakeHttp:
     def __init__(self, reply, models=("qwen2.5:3b",)):
         self.reply, self.m, self.sent = reply, models, []

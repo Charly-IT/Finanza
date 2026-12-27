@@ -571,6 +571,14 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     def pages_defaults():
         return ws.add_defaults()
 
+    @app.get("/api/pages/{pid}/modeles")
+    def page_templates(pid: str):
+        return guard(ws.templates, pid)
+
+    @app.post("/api/pages/{pid}/modele")
+    def page_template(pid: str, body: dict):
+        return guard(ws.template_apply, pid, str(body.get("modele", "")))
+
     @app.put("/api/pages/order")
     def page_order(body: dict):
         return guard(ws.page_order, body.get("ids") or [])
@@ -1293,8 +1301,10 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     # --- veille et IA locale ---------------------------------------------------------------------------
     @app.get("/api/veille")
-    def veille(ticker: str = ""):
-        return src_guard(news.company, ticker[:20]) if ticker else src_guard(news.list)
+    def veille(ticker: str = "", vite: bool = False):
+        if ticker:
+            return src_guard(news.company, ticker[:20])
+        return news.last() if vite else src_guard(news.list)
 
     @app.post("/api/veille/resume")
     def veille_brief():

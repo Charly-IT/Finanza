@@ -150,10 +150,8 @@ async function cdRenderPage(app, p) {
   const grid = app.querySelector("#pg_grid"), empty = app.querySelector("#pg_empty");
   if (!list.length) {
     grid.innerHTML = "";
-    empty.hidden = false;
-    empty.innerHTML = `<p>Aucune carte sur cette page.</p><button class="btn" type="button" id="cd_add2">${shIcon("plus")}<span>Ajouter une carte</span></button>`;
-    empty.querySelector("#cd_add2").addEventListener("click", () => cdCatalog(p));
-    return;
+    if (FZG.edit) fzgEdit(false);                                      // dernière carte retirée : il n'y a plus rien à disposer
+    return cdModels(empty, p);
   }
   empty.hidden = true;
   const ctx = await cdCtx(p, list);
@@ -172,6 +170,23 @@ async function cdRenderPage(app, p) {
   if (typeof fzgApply === "function") fzgApply(app);
   await Promise.all(draws);
   if (typeof fzgApply === "function") fzgApply(app);
+}
+
+/* Page vide : partir d'un modèle, ou choisir ses cartes une à une */
+async function cdModels(box, p) {
+  const list = await api(`/pages/${encodeURIComponent(p.id)}/modeles`);
+  box.innerHTML = `<section class="card cd-md"><div class="card-h"><h2>Choisis un modèle</h2></div>
+    <p class="muted small">Tu pourras ensuite ajouter, retirer et déplacer les cartes.</p>
+    <ul class="cd-mds">${list.map((m) => `<li><button type="button" class="cd-mdb${m.mine ? " on" : ""}" data-md="${esc(m.id)}"><span class="gd-pi">${shIcon(m.icon)}</span>
+      <span class="gd-pt"><b>${esc(m.name)}</b><small>${m.cards.slice(0, 3).map((t) => `<span>${esc(CD_CATALOG[t].title)}</span>`).join("")}</small></span></button></li>`).join("")}</ul>
+    <div class="actions"><button class="btn secondary" type="button" id="cd_add2">${shIcon("plus")}<span>Choisir mes cartes</span></button></div></section>`;
+  box.hidden = false;
+  box.querySelector("#cd_add2").addEventListener("click", () => cdCatalog(p));
+  box.querySelectorAll("[data-md]").forEach((b) => b.addEventListener("click", async () => {
+    box.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try { await send(`/pages/${encodeURIComponent(p.id)}/modele`, "POST", { modele: b.dataset.md }); render(); }
+    catch (e) { toast(e.message); render(); }
+  }));
 }
 
 const cdNoAccount = (b, txt) => {
@@ -239,15 +254,21 @@ async function cdCatalog(p) {
       const m = CD_CATALOG[t];
       return `<li><span class="gd-pi">${shIcon(m.icon)}</span><span class="gd-pt"><b>${esc(m.title)}</b><small>${esc(m.desc)}</small></span>
         ${have.has(t) ? `<span class="pill gd-ok">${shIcon("check")}Ajoutée</span>` : `<button class="btn small" type="button" data-add="${t}">Ajouter</button>`}</li>`;
-    }).join("")}</ul></div>`;
+    }).join("")}</ul><div class="cd-cat-end"><button class="btn" type="button" id="cd_done" data-close hidden>Terminé</button></div></div>`;
   document.body.appendChild(back);
   document.documentElement.classList.add("gd-on");
-  const close = () => { back.remove(); document.documentElement.classList.remove("gd-on"); };
+  let added = 0;                                                       // la fenêtre reste ouverte : on ajoute autant de cartes qu'on veut, la page se redessine à la fin
+  const close = () => { back.remove(); document.documentElement.classList.remove("gd-on"); if (added) render(); };
   back.addEventListener("click", (e) => { if (e.target === back || e.target.closest("[data-close]")) close(); });
   back.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   back.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", async () => {
-    try { await send(`/cards/${encodeURIComponent(p.id)}`, "POST", { type: b.dataset.add }); close(); toast("Carte ajoutée."); render(); }
-    catch (e) { toast(e.message); }
+    b.disabled = true;
+    try {
+      await send(`/cards/${encodeURIComponent(p.id)}`, "POST", { type: b.dataset.add });
+      added++;
+      b.outerHTML = `<span class="pill gd-ok">${shIcon("check")}Ajoutée</span>`;
+      const end = back.querySelector("#cd_done"); end.hidden = false; end.focus({ preventScroll: true });
+    } catch (e) { b.disabled = false; toast(e.message); }
   }));
   (back.querySelector("[data-add]") || back.querySelector("[data-close]")).focus();
 }
