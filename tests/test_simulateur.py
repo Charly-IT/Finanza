@@ -243,3 +243,21 @@ def test_source_publique_en_lecture_seule(tmp_path):
     app.state.sources.uninstall("hyperliquid")
     with pytest.raises(SourceError):
         s.lire("BTC", "1m", 0)
+
+
+def test_bot_de_l_installation(tmp_path, monkeypatch):
+    """Sans bot, rien de plus. Avec, sa vue s'ajoute ; illisible, la page garde le reste."""
+    from fastapi.testclient import TestClient
+    from finanza import simulateur
+    from finanza.api import create_app
+    c = TestClient(create_app(str(tmp_path / "b.db"), lock=False, background=False))
+    monkeypatch.setattr(simulateur, "BOT", None)
+    base = c.get("/api/simulateur").json()
+    assert "bot" not in base
+    monkeypatch.setattr(simulateur, "BOT", lambda: {"valeur": 1})
+    assert c.get("/api/simulateur").json() == {**base, "bot": {"valeur": 1}}
+
+    def casse():
+        raise ValueError
+    monkeypatch.setattr(simulateur, "BOT", casse)
+    assert c.get("/api/simulateur").json() == base

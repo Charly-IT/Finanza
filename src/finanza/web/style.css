@@ -2889,11 +2889,15 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
 .cy-who { display: flex; flex-wrap: wrap; gap: .3rem .7rem; min-height: 2.6rem; align-content: flex-start; } .cy-who button { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; } .cy-who button:hover { color: var(--accent); }
 .cy-av { width: auto; min-width: 48px; padding: 0 .4rem; font-size: .72rem; font-weight: 700; }
 .cy-log { max-height: 420px; overflow-y: auto; }
+.bo-log { max-height: 212px; } .bo-h { display: none; } .bo-all { margin-top: .7rem; }
 @media (max-width: 760px) {
   .cy-bar > .muted { flex: 1 0 100%; } .cy-bar > .spacer { display: none; } .cy-bar > .btn { flex: 1; justify-content: center; }
   .cy-sf { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .cy-sf > label:first-child, .cy-sf .btn { grid-column: 1 / -1; }
   .cy-lots ~ details .cy-f { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cy-lots ~ details .cy-f label:first-child, .cy-lots ~ details .cy-f .btn { grid-column: 1 / -1; }
   .cy-paid input { width: 88px; }
+  .bo-h { display: flex; margin-bottom: .6rem; }                                       /* une fourchette à la fois : tout tient dans la largeur */
+  .bo-t:is([data-h="0"], [data-h="1"]) tr > :nth-child(6), .bo-t:is([data-h="0"], [data-h="2"]) tr > :nth-child(5), .bo-t:is([data-h="1"], [data-h="2"]) tr > :nth-child(4) { display: none; }
+  .bo-t tr > :nth-child(3) { display: none; } .bo-t[data-h="0"] tr > :nth-child(3) { display: table-cell; } .bo-t tr > :nth-child(2) { display: none; } .bo-t:not([data-h="0"]) tr > :nth-child(2) { display: table-cell; }
   .card-h > .cy-rng { flex-wrap: nowrap; } .card-h > .cy-rng button { padding: .3rem .25rem; }
 }
 /* bourse : idées, plan d'achat, marchés */

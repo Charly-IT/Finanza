@@ -29,6 +29,7 @@ MAX_BOUGIES = 5000                                                            # 
 LIMITE = 1050                                                                 # le service accepte 1 200 par minute et par adresse
 FENETRE = rg.CHAUFFE + rg.APPRENTISSAGE + 80                                  # bougies gardées en mémoire
 TEST_S, COPIE_S = 24 * 3600, 6 * 3600
+BOT: Optional[Callable] = None                                                # sur une installation qui a son propre bot : ce qu'il montre, à lire seulement
 
 
 def _iso(ms: Optional[int]) -> Optional[str]:
@@ -261,6 +262,14 @@ class Simulateur:
 
     # --- affichage ----------------------------------------------------------------------------------------------
     def state(self) -> dict:
+        d = self._state()
+        try:
+            bot = BOT() if BOT else None
+        except (OSError, ValueError):                             # vue absente ou en cours d'écriture : la page garde le reste
+            bot = None
+        return {**d, "bot": bot} if bot else d
+
+    def _state(self) -> dict:
         S, T = self._etat(), self.db.kv_get(TESTS, None) or {}
         tests = [{"bougie": b, **{k: v for k, v in T[b].items() if k not in ("essais", "fait", "suivies")}, "cryptos": len(T[b]["cryptos"])} for b in BOUGIES if b in T]
         base = {"actif": bool(S), "seuil": rg.SEUIL, "etats": list(rg.STATES), "cout": 2 * (rg.FRAIS + rg.GLISSEMENT), "tests": tests, "total": len(CRYPTOS)}
