@@ -2893,11 +2893,13 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
 .bo-all { margin-top: .7rem; } .bo-vue { margin-bottom: 1rem; }
 .bo-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .bo-kpi > div { display: grid; gap: .15rem; padding: 0 1.25rem; border-left: 1px solid var(--line); min-width: 0; } .bo-kpi > div:first-child { padding-left: 0; border-left: 0; }
 .bo-kpi span { font-size: .8rem; color: var(--muted); } .bo-kpi b { font-size: 1.6rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; } .bo-kpi b span { font-size: inherit; } .bo-kpi small { font-size: .82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; } .bo-kpi small span { font-size: inherit; }
+.al-ess + p { margin-top: 1rem; } .al-ess { row-gap: 1rem; }
+.al-res > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); font-size: .9rem; } .al-res > div:first-child { border-top: 0; } .al-res b { font-variant-numeric: tabular-nums; }
 .bo-kpi span.pos { color: var(--good); } .bo-kpi span.neg { color: var(--bad); }
 .bo-leg { display: flex; gap: 1rem; font-size: .8rem; color: var(--ink-2); } .bo-leg > span { display: flex; align-items: center; gap: .4rem; } .bo-leg i { width: 16px; border-top: 2px solid var(--accent); } .bo-leg i.d { border-top: 2px dashed var(--muted); }
 .bo-ring { position: relative; width: 168px; margin: .2rem auto .8rem; } .bo-ring svg { display: block; width: 100%; } .bo-ring circle { fill: none; stroke-width: 9; }
 .bo-ring p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; margin: 0; } .bo-ring b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; } .bo-ring small { font-size: .8rem; color: var(--muted); }
-.card[data-k="cy-bot-courbe"] { display: flex; flex-direction: column; } #cy_bot { flex: 1; min-height: 270px; }
+.card:is([data-k="cy-bot-courbe"], [data-k="cy-al-courbe"]) { display: flex; flex-direction: column; } :is(#cy_bot, #cy_al) { flex: 1; min-height: 270px; }
 .list.bo-w1 { max-height: 312px; } .bo-w1 .r small:not(:has(span)) { font-weight: 400; color: var(--muted); } .bo-w1 li > i { width: 4px; height: 26px; border-radius: 2px; margin-right: -.2rem; } .list.bo-w1 li:has(> i) { grid-template-columns: auto auto minmax(0, 1fr) auto; } .bo-us { background: var(--card-2); color: var(--ink-2); }
 .bo-fc { list-style: none; margin: 0; padding: 0; } .bo-fc li { display: grid; grid-template-columns: auto minmax(4.5rem, .8fr) 6.2rem minmax(0, 2.4fr) 6.2rem; gap: .75rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } .bo-fc li:first-child { border-top: 0; }
 .bo-fc .t { font-weight: 600; } .bo-fc small { display: block; font-size: .78rem; font-weight: 400; color: var(--muted); } .bo-lo, .bo-hi { font-size: .88rem; } .bo-lo { text-align: right; }
@@ -2908,7 +2910,7 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
   .cy-sf { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .cy-sf > label:first-child, .cy-sf .btn { grid-column: 1 / -1; }
   .cy-lots ~ details .cy-f { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cy-lots ~ details .cy-f label:first-child, .cy-lots ~ details .cy-f .btn { grid-column: 1 / -1; }
   .cy-paid input { width: 88px; }
-  #cy_bot { min-height: 200px; }
+  :is(#cy_bot, #cy_al) { min-height: 200px; }
   .bo-kpi { grid-template-columns: 1fr 1fr; gap: 1rem 0; } .bo-kpi > div:nth-child(3) { padding-left: 0; border-left: 0; } .bo-kpi b { font-size: 1.2rem; }
   .bo-fc li { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .45rem .75rem; } .bo-fc .bo-rg { grid-column: 1 / -1; grid-row: 2; }
   .card-h > .cy-rng { flex-wrap: nowrap; } .card-h > .cy-rng button { padding: .3rem .25rem; }

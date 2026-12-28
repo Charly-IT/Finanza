@@ -5,6 +5,7 @@ que leurs droits ouvrent, et rien d'autre. Lecture seule : aucun ordre, aucune d
 derniers morceaux reçus et ce qui a déjà été annoncé ; il n'est ni exporté, ni synchronisé."""
 from __future__ import annotations
 
+import contextlib
 import csv
 import datetime as dt
 import hashlib
@@ -19,7 +20,7 @@ from .db import atomic
 from .langue import tr
 
 CLE = "sec_exclusif"
-SOURCES: dict[str, Callable] = {}               # sur l'installation qui les a : {"bot": …, "pepites": …}, chacune rend sa vue ou None
+SOURCES: dict[str, Callable] = {}               # sur l'installation qui les a : {"bot": …, "pepites": …, "alertes": …}, chacune rend sa vue ou None
 HEURE_S, SEMAINE = 3600, dt.timedelta(days=7)
 DROITS = ("bot_", "pep_")
 
@@ -85,6 +86,8 @@ class Exclusif:
         if SOURCES:
             out: dict = {}
             for nom, lire in list(SOURCES.items()):
+                if nom not in COUPES:                 # « alertes » ne se montre qu'ici : rien n'en part
+                    continue
                 try:
                     v = lire()
                     out.update(COUPES[nom](v) if v else {})
@@ -100,6 +103,9 @@ class Exclusif:
         out = {n: v for n, d in (("bot", "bot_"), ("pepites", "pep_")) if (v := recolle(p, d))}
         if "bot" in out:
             out["bot"]["export"] = "bot_export" in p
+        with contextlib.suppress(OSError, ValueError):            # vue absente ou en cours d'écriture
+            if v := SOURCES.get("alertes", lambda: None)():
+                out["alertes"] = v
         return out
 
     def alertes(self) -> bool:

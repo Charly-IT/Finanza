@@ -905,7 +905,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
 
     @app.get("/api/simulateur")
     def simu_get():
-        return {**simu.state(), **{k: v for k, v in exclu.state().items() if k == "bot"}}
+        return {**simu.state(), **{k: v for k, v in exclu.state().items() if k in ("bot", "alertes")}}
 
     @app.get("/api/exclusif")
     def exclusif_get():

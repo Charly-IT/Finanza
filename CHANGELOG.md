@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.7.1
+
+Page du simulateur crypto : place pour un deuxième bot en argent fictif, sur les installations qui en ont un.
+
 ## 2.7.0
 
 Une barre de recherche dans toute l'app, et l'analyse des cryptos.

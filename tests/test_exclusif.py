@@ -171,3 +171,15 @@ def test_courbe_du_bitcoin():
 def test_sigle_sans_logo(tmp_path):
     with TestClient(create_app(tmp_path / "a.db", lock=False)) as c:
         assert c.get("/api/logo/sigle/a-b").status_code == 204
+
+
+def test_alertes_restent_ici(app, monkeypatch):
+    """Le bot d'alertes se montre sur l'installation qui l'a, et aucun morceau n'en part."""
+    monkeypatch.setattr(ex, "SOURCES", {"bot": lambda: BOT, "alertes": lambda: {"valeur": 9999.0}})
+    c = entre(app)
+    assert c.get("/api/simulateur").json()["alertes"] == {"valeur": 9999.0} and not [k for k in app.state.exclusif.morceaux() if not k.startswith("bot_")]
+    app.plus = {"role": "admin", "admin": True}
+    app.state.compte.relire()
+    assert app.state.exclusif.tick() and "9999" not in str(app.vus)
+    monkeypatch.setitem(ex.SOURCES, "alertes", lambda: None)
+    assert "alertes" not in c.get("/api/simulateur").json()
