@@ -1,7 +1,9 @@
 """Bot crypto et pépites : ce que le compte ouvre, un morceau par droit.
 
 Le bot et les pépites ne tournent pas ici : une installation les a (`SOURCES`), les autres reçoivent du serveur de comptes les morceaux
-que leurs droits ouvrent, et rien d'autre. Lecture seule : aucun ordre, aucune donnée de la personne ne part. `sec_exclusif` garde les
+que leurs droits ouvrent, et rien d'autre. Lecture seule : aucun ordre, aucune donnée de la personne ne part.
+Le bot d'alertes n'est pour personne d'autre que l'admin : sa vue passe d'un de ses appareils à l'autre dans le paquet chiffré de ses
+données (donnees.py), que le serveur ne peut pas ouvrir, et ne se montre qu'à lui. `sec_exclusif` garde les
 derniers morceaux reçus et ce qui a déjà été annoncé ; il n'est ni exporté, ni synchronisé."""
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import math
 import threading
 import time
 from typing import Callable
@@ -22,6 +25,7 @@ from .langue import tr
 CLE = "sec_exclusif"
 SOURCES: dict[str, Callable] = {}               # sur l'installation qui les a : {"bot": …, "pepites": …, "alertes": …}, chacune rend sa vue ou None
 HEURE_S, SEMAINE = 3600, dt.timedelta(days=7)
+ALERTES, PAUSE = "~bot_alertes", 170             # la vue du bot d'alertes dans les données du compte ; secondes entre deux envois
 DROITS = ("bot_", "pep_")
 
 
@@ -69,10 +73,22 @@ def recolle(p: dict, debut: str) -> dict:
     return out
 
 
+def allege(v: dict) -> dict:
+    """La vue du bot d'alertes, avec 120 points de courbe au plus par canal : elle part toutes les trois minutes."""
+    c = v.get("courbe") or []
+    pas = max(1, math.ceil(len(c) / 120))
+    v = {**v, "courbe": c[:-1][::pas] + c[-1:]}
+    if v.get("canaux"):
+        v["canaux"] = {n: allege(x) for n, x in v["canaux"].items()}
+    return v
+
+
 class Exclusif:
     def __init__(self, db, compte, tell: Callable, miennes: Callable, prevenir: Callable):
         self.db, self.compte, self.tell, self.miennes, self.prevenir = db, compte, tell, miennes, prevenir      # miennes : codes des cryptos détenues
         self._lock = threading.Lock()
+        self._part: tuple = (0.0, {})
+        self.regarde: Callable = lambda: None                   # la vue d'un autre appareil est à l'écran
 
     def _st(self) -> dict:
         return self.db.kv_get(CLE, None) or {}
@@ -86,7 +102,7 @@ class Exclusif:
         if SOURCES:
             out: dict = {}
             for nom, lire in list(SOURCES.items()):
-                if nom not in COUPES:                 # « alertes » ne se montre qu'ici : rien n'en part
+                if nom not in COUPES:                 # « alertes » : à l'admin seulement, par ses données
                     continue
                 try:
                     v = lire()
@@ -104,9 +120,30 @@ class Exclusif:
         if "bot" in out:
             out["bot"]["export"] = "bot_export" in p
         with contextlib.suppress(OSError, ValueError):            # vue absente ou en cours d'écriture
-            if v := SOURCES.get("alertes", lambda: None)():
+            if v := SOURCES["alertes"]() if "alertes" in SOURCES else self._recue():
                 out["alertes"] = v
         return out
+
+    def _admin(self) -> bool:
+        return bool((self.compte.compte() or {}).get("admin"))
+
+    def _recue(self) -> dict | None:
+        """La vue du bot d'alertes venue d'un autre appareil de l'admin."""
+        t = (self.db.kv_get("sync_plus", None) or {}).get(ALERTES)
+        if not t or not self._admin():
+            return None
+        self.regarde()
+        return json.loads(t)
+
+    def partage(self) -> dict:
+        """Ce que cet appareil donne aux autres du même compte. Rien sans la source, ni hors du compte de l'admin."""
+        if "alertes" not in SOURCES or not self._admin():
+            return {}
+        if time.time() - self._part[0] > PAUSE:
+            with contextlib.suppress(OSError, ValueError):        # vue en cours d'écriture : la précédente reste
+                if v := SOURCES["alertes"]():
+                    self._part = (time.time(), {ALERTES: json.dumps(allege(v), ensure_ascii=False, separators=(",", ":"))})
+        return self._part[1]
 
     def alertes(self) -> bool:
         return any(k in self.morceaux() for k in ("bot_alerte", "bot_alerte_moi", "pep_alerte"))

@@ -370,7 +370,7 @@ async function cySimu(pane) {
   clearTimeout(CY.t);
   const d = await api("/simulateur", { bg: true });
   if (!pane.isConnected) return;
-  const V = [d.bot && ["bot", "Bot crypto"], d.alertes && ["alertes", "Bot alertes"], ["simu", "Ma simulation"]].filter(Boolean), vue = (V.find(([x]) => x === CY.vue) || V[0])[0], mix = V.length > 1, bot = vue === "bot", al = vue === "alertes";                              // le bot et la simulation ne se mélangent pas
+  const V = [d.alertes && ["alertes", "Bot alertes"], d.bot && ["bot", "Bot crypto"], ["simu", "Ma simulation"]].filter(Boolean), vue = (V.find(([x]) => x === CY.vue) || V[0])[0], mix = V.length > 1, bot = vue === "bot", al = vue === "alertes";                              // le bot et la simulation ne se mélangent pas
   if (bot || al) Object.assign(d, { actif: false, cryptos: [], tests: [], erreur: "" });
   const canaux = al && d.alertes.canaux ? Object.keys(CY_CANAL).filter((x) => x === "envolees" || d.alertes.canaux[x]) : [], ab = al ? cyCanal(d.alertes) : null, canal = al ? canaux.find((x) => d.alertes.canaux[x] === ab) || "envolees" : "";
   const L = d.cryptos || [], c = L.find((x) => x.crypto === CY.coin) || L[0], left = (pane.querySelector(".cy-chips") || {}).scrollLeft || 0, y = window.scrollY, listes = Object.fromEntries([...pane.querySelectorAll("[data-k] > .cy-log")].map((x) => [x.parentNode.dataset.k, x.scrollTop]));

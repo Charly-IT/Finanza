@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.9.1
+
+Simulateur crypto : le suivi d'un deuxième bot passe entre les appareils d'un même compte admin. Rien ne change dans tes pages.
+
 ## 2.9.0
 
 Le menu rangé par sujet, avec des noms plus clairs.

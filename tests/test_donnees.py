@@ -432,6 +432,34 @@ def test_reglage_d_une_version_plus_recente(monde):
     assert "plus récente" in a.passe()["donnees"]["error"] and "Autre" in a.noms()
 
 
+def test_bot_d_alertes_entre_les_appareils_de_l_admin(monde, monkeypatch):
+    """Sa vue passe chiffrée d'un appareil de l'admin à l'autre. Un compte qui n'est pas admin ne l'envoie pas et ne la voit pas."""
+    from finanza import exclusif as ex
+    s, poste = monde
+    monkeypatch.setattr(ex, "PAUSE", -1)
+    admin, vue = [False], {"marque": "SECRETBOT", "n": 1, "courbe": [[str(i), i] for i in range(601)]}
+    monkeypatch.setattr(ex.Exclusif, "_admin", lambda self: admin[0])
+    a, b = poste("a"), poste("b")
+    _rempli(a)
+    a.entre(quoi="inscription", accord=True)
+    b.entre()
+
+    def tour():
+        monkeypatch.setattr(ex, "SOURCES", {"alertes": lambda: dict(vue)})      # seul le premier appareil a le bot
+        a.passe()
+        monkeypatch.setattr(ex, "SOURCES", {})
+        b.passe()
+        return b.get("/api/simulateur").json().get("alertes")
+    assert tour() is None and ex.ALERTES not in (b.db.kv_get("sync_plus") or {})
+    admin[0] = True
+    v = tour()
+    assert v["n"] == 1 and len(v["courbe"]) <= 121 and v["courbe"][-1] == ["600", 600] and time.time() - b.d.regarde < 5
+    vue["n"] = 2
+    assert tour()["n"] == 2 and "SECRETBOT" not in "\n".join(s.recu) + s.c["lea"]["coffre"]["paquet"]
+    admin[0] = False
+    assert "alertes" not in b.get("/api/simulateur").json()                      # reçu ici, mais le compte n'est plus admin
+
+
 def test_boites_et_code():
     cle, kek = dn.os.urandom(32), dn.os.urandom(32)
     b = dn.enfermer(kek, "mdp", "Lea", cle)

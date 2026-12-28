@@ -40,6 +40,7 @@ BANQUE = ("app_id", "app_name", "sessions", "synced_at", "last_sync")
 DEPART = ("started_at", "finished_at", "hidden", "steps")
 PERSO = ("accounts", "tx", "goals", "dca", "paie", "suivi")    # de quoi dire si cet ordinateur contient déjà quelque chose
 VITE, NORMAL, LENT = 90, 300, 1800                             # secondes entre deux passages : après un changement, app ouverte, app en fond
+SUIVI = 60                                                     # une vue d'un autre appareil est à l'écran : on la relit chaque minute
 OUBLI = 90                                                     # jours : un appareil qui ne vient plus sort de la liste
 
 COURANT: Optional["Donnees"] = None                            # celles de l'app en marche, pour le lanceur
@@ -119,6 +120,8 @@ class Donnees:
         self.db, self.v, self.bk, self.compte, self.sync, self.bump = db, vault, backups, compte, sync, bump
         self.neuf = neuf                                       # remet Finanza comme à la première ouverture
         self.vu = vu or time.time                              # dernière fois que quelqu'un s'est servi de l'app
+        self.partage = lambda: {}                              # vues de cet appareil à montrer sur les autres du même compte : {"~nom": texte}
+        self.regarde = 0.0                                     # dernière fois que l'une d'elles, venue d'ailleurs, a été affichée
         self._lock = threading.Lock()
         self._passage, self._rev, self._emp, self._clair = 0.0, None, None, ("", {}, frozenset())
         compte.donnees = self
@@ -383,7 +386,7 @@ class Donnees:
              "~depart": {k: d[k] for k in DEPART if d.get(k)},
              "~coffre": self._coffre()[0],
              "~appareils": (self._conf() or {}).get("appareils") or {},
-             **{k: v for k, v in kv("sync_plus").items()}}
+             **kv("sync_plus"), **self.partage()}
         return {k: v for k, v in o.items() if v}
 
     def _lire(self) -> dict:
@@ -477,7 +480,7 @@ class Donnees:
         if not c or c["etat"] != "on" or not self.compte.compte():
             return 0
         now = time.time()
-        if not force and now - self._passage < (VITE if self.db.rev != self._rev else NORMAL if now - self.vu() < 900 else LENT):
+        if not force and now - self._passage < (SUIVI if now - self.regarde < 120 else VITE if self.partage() or self.db.rev != self._rev else NORMAL if now - self.vu() < 900 else LENT):
             return 0
         if not self._lock.acquire(blocking=force):
             return 0

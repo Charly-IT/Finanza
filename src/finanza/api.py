@@ -188,6 +188,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     exclu = Exclusif(db, compte, alerts.tell, lambda: [x["symbol"] for x in crypto.wallet()["rows"]], lambda: alerts._st().get("exclusif", True))
     alerts.exclusif = exclu.alertes
     donnees = Donnees(db, Vault(db), bk, compte, sync, ws.bump_rev, neuf=lambda: (defaults.seed(db, alerts), ws.pages()), vu=lambda: upd.last_use)
+    donnees.partage, exclu.regarde = exclu.partage, lambda: setattr(donnees, "regarde", time.time())
     finary.fresh = lambda: donnees.run(True)
     aids = Aids(db, ws, paie)
     alerts.taxes, alerts.dca, alerts.ana, alerts.mobile, alerts.bank, alerts.plan = taxes, dca, ana, mobile, bank, plan
