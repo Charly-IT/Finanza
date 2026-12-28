@@ -123,7 +123,7 @@ def test_connexion_et_comptes(tmp_path):
     assert s["on"] and not s["error"] and len(s["accounts"]) == 6 and s["same"] == []
     assert "acc1" not in json.dumps(c.get("/api/export").json()) and c.get("/api/reglages").json()["feeds"]["finary"] == "on"
     p = c.get("/api/wealth").json()["series"]
-    assert [(x["date"], x["value"]) for x in p[:-1]] == [("2026-01-01", 1000), ("2026-06-01", 3100), ("2026-06-02", 3200)] and p[-1]["date"] == TODAY.isoformat()
+    assert [(x["date"], x["value"]) for x in p[:-1]] == [("2026-01-01", 1000), ("2026-06-01", 3100), ("2026-06-02", 3200)] and p[-1]["date"] == dt.date.today().isoformat()        # relu ici : les tests peuvent passer minuit
 
 
 def test_retour_refuse(tmp_path):

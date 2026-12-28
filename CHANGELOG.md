@@ -2,6 +2,14 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.7.0
+
+Une barre de recherche dans toute l'app, et l'analyse des cryptos.
+
+- **Recherche** : pages, réglages, comptes, opérations, objectifs, titres et cryptos. En haut du menu sur PC (Ctrl + K), la loupe sur téléphone. Tout est cherché sur ton PC.
+- **Crypto, Analyse** : les plus grandes cryptos rangées par risque, avec leur tendance, leur parcours face au bitcoin, leur pire baisse sur un an et la part déjà émise. Le résultat de l'essai sur le passé est affiché.
+- **Fiche d'une crypto** : le risque et la pire baisse sur un an.
+
 ## 2.6.0
 
 Deux nouveaux onglets dans Analyse, calculés sans IA et sans rien à installer.

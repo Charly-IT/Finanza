@@ -55,7 +55,7 @@ def _hostname(h: str) -> str:
     return (m[1] or m[2]) if m else ""
 
 
-ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "secteurs", "etf", "plan-achat", "crypto", "simulateur", "exclusif",
+ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "secteurs", "etf", "plan-achat", "crypto", "crypto/analyse", "simulateur", "exclusif",
          "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
          "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
          "bank", "finary", "ibkr", "courtiers", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
@@ -148,6 +148,8 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     ideas = Ideas(db, ana, acc, country=lambda: ws.profile()["country"])
     from .compte import Compte, serveur as serveur_comptes
     from .crypto import Crypto
+    from .cryptos import Cryptos
+    from .recherche import cherche
     from .dca import Dca
     from .donnees import Donnees
     from .exclusif import Exclusif
@@ -169,6 +171,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     finary.taken = lambda name: ibkr.linked() if name == "Interactive Brokers" else any(x["accounts"] for x in courtiers.list() if x["name"].lower() == str(name or "").lower())
     crypto, simu = Crypto(db, acc, src, ana), Simulateur(db, src)
     crypto.tell = alerts.tell
+    crypto.avis = Cryptos(db, src, ana, crypto)
     acc.after.append(crypto.record)                         # chaque lecture des soldes met à jour les entrées et le prix moyen
     paie, taxes, dca, mobile, ai = Payroll(db), Taxes(db, ws, acc, src, ibkr), Dca(db, acc, ana), Mobile(db), LocalAI(db)
     plan = Plan(db, acc, bud, goals, proj, paie)
@@ -865,6 +868,16 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.get("/api/crypto/marche")
     def crypto_market():
         return src_guard(crypto.market)
+
+    @app.get("/api/crypto/analyse")
+    def crypto_risks():
+        return crypto.avis.view()
+
+    @app.get("/api/recherche")
+    def search_all(q: str = ""):
+        """La barre de recherche : tout est cherché sur ce PC."""
+        c = [r for r in [*crypto.wallet()["rows"], *(db.kv_get("cryptos_avis", None) or {}).get("rows", [])] if r.get("id")]
+        return cherche(q[:60], db, acc.list(), list({r["id"]: r for r in c}.values()))
 
     @app.get("/api/crypto/fiche/{cid}")
     def crypto_coin(cid: str):

@@ -2,6 +2,18 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.7.0", art: [["reg", "Barre de recherche"], ["vif", "Analyse des cryptos"]], go: ["#/crypto/analyse", "Voir l'analyse"], parts: [
+    { cat: "Pages", t: "Une barre de recherche partout",
+      p: "En haut du menu sur PC, la loupe sur téléphone. Rien de ce que tu tapes ne sort de ton PC.",
+      l: [["grid", "Pages et réglages", "Le nom d'une page ou d'un réglage suffit pour l'ouvrir."],
+        ["receipt", "Comptes et opérations", "Un commerce, un virement ou un compte, dans tous les mois."],
+        ["trend", "Titres et cryptos", "Leur fiche s'ouvre directement."]] },
+    { cat: "Crypto", t: "Le risque de chaque crypto",
+      p: "Les plus grandes cryptos, rangées par risque, sans IA à installer.",
+      l: [["shield", "Trois niveaux de risque", "Vérifiés sur le passé, cryptos disparues comprises."],
+        ["coins", "Face au bitcoin", "Celles qui ont fait mieux que lui sur trois mois."],
+        ["list", "Sur chaque fiche", "Le risque et la pire baisse sur un an s'ajoutent aux repères."]] },
+  ] },
   { v: "2.6.0", art: [["vif", "Secteurs en tête"], ["mois", "ETF"]], go: ["#/analyse/secteurs", "Voir les secteurs"], parts: [
     { cat: "Analyse", t: "Les secteurs en tête, sans IA à installer",
       p: "Finanza classe chaque jour 46 secteurs, d'après les cours de 1 500 sociétés.",

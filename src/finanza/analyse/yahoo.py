@@ -187,11 +187,11 @@ class Yahoo:
             out.low.append(lo * k * scale)
         return out
 
-    def weekly(self, tickers: list[str]) -> dict[str, list[float]]:
-        """Clôtures hebdomadaires de deux ans, par paquets de 20 titres (la limite de Yahoo). Un titre inconnu est simplement absent."""
+    def weekly(self, tickers: list[str], rng: str = "2y", step: str = "1wk") -> dict[str, list[float]]:
+        """Clôtures hebdomadaires de deux ans (ou un autre pas), par paquets de 20 titres (la limite de Yahoo). Un titre inconnu est simplement absent."""
         if not self.src.installed("yahoo"):
             raise SourceError("La source Yahoo Finance est désactivée.")
-        url = SPARK + urllib.parse.quote(",".join(tickers[:20])) + "&range=2y&interval=1wk"
+        url = SPARK + urllib.parse.quote(",".join(tickers[:20])) + f"&range={rng}&interval={step}"
         d = self.src.ask(url, lambda: self._fetch(url))
         return {t: [c for c in (v or {}).get("close") or [] if c] for t, v in (d or {}).items() if isinstance(v, dict)}
 

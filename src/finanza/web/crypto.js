@@ -2,7 +2,7 @@
    Finanza lit et calcule ; il n'achète, ne vend et n'envoie jamais rien. */
 
 const CY = { form: false, coin: "", t: 0, all: true, bh: 0, ball: false, vue: "" };
-const CY_TABS = [["portefeuille", "Portefeuille"], ["marche", "Marché"], ["simulateur", "Simulateur"]];
+const CY_TABS = [["portefeuille", "Portefeuille"], ["marche", "Marché"], ["analyse", "Analyse"], ["simulateur", "Simulateur"]];
 const CY_LONG = { "1m": 1, "3m": 1, "1a": 1 };                                       // périodes où un point vaut un jour
 const CY_RANGES = [["1j", "24 h"], ["7j", "7 j"], ["1m", "1 mois"], ["3m", "3 mois"], ["1a", "1 an"], ["5a", "5 ans"]];
 const cyPx = (v) => (v == null ? "—" : cdMoney(v, v < 1 ? { dec: cdPxDec(v) } : {}));
@@ -19,7 +19,7 @@ async function cyRender(app, r) {
   ouTitle("Crypto");
   const pane = toolFrame(app, "cy_pane", `${cyHead()}<nav class="seg" role="tablist">${CY_TABS.map(([k, l]) => `<a href="#/crypto/${k}" role="tab" aria-selected="${k === tab}">${l}</a>`).join("")}</nav>
     <div id="cy_pane"><p class="loading">Chargement…</p></div>`);
-  try { await { portefeuille: cyWallet, marche: cyMarket, simulateur: cySimu }[tab](pane); }
+  try { await { portefeuille: cyWallet, marche: cyMarket, analyse: cyRisks, simulateur: cySimu }[tab](pane); }
   catch (e) { if (!pane.isConnected) return; pane.innerHTML = `<section class="card" id="ou_e"></section>`; ouErr($("#ou_e"), e); }
 }
 
@@ -85,6 +85,33 @@ async function cyMarket(pane) {
   ouGrid(pane);
 }
 
+/* ================= Analyse : le risque d'abord, seule mesure vérifiée sur le passé ================= */
+const CY_RISK = { modere: ["Modéré", "good"], eleve: ["Élevé", "mid"], fort: ["Très élevé", "bad"] };
+async function cyRisks(pane) {
+  const d = await api("/crypto/analyse");
+  if (!pane.isConnected) return;
+  clearTimeout(CY.t);
+  if (d.job) CY.t = setTimeout(() => { if (pane.isConnected) cyRisks(pane).catch((e) => toast(e.message)); }, 4000);
+  if (!d.at) { pane.innerHTML = `<section class="card">${d.job ? `<p class="loading">Lecture des cours en cours…</p>` : `<p class="empty">${esc(d.error || "La source CoinGecko est désactivée.")}</p>`}</section>`; return; }
+  const b = d.btc || {}, t = CY_TREND[b.state], p = d.passe, pill = (s) => (CY_TREND[s] ? `<span class="pill cy-${CY_TREND[s][1]}">${CY_TREND[s][0]}</span>` : "");
+  const row = (c) => `<tr><td><a class="ou-coin" href="#/crypto/${encodeURIComponent(c.id)}">${lgIcon("crypto", c.id, c.name)}<span><b>${esc(c.name)}</b><small>${esc(c.symbol)}</small></span></a></td><td>${pill(c.state)}</td>
+    <td class="${cyCls(c.btc90, 0)}">${c.btc90 == null ? "—" : anPct(c.btc90, 0)}</td><td>${c.worst == null ? "—" : anPct(c.worst, 0)}</td><td>${c.emis == null ? "—" : `${anNum(c.emis, 0)} %`}</td></tr>`;
+  const card = (k) => {
+    const l = d.rows.filter((r) => r.risk === k).sort((x, y) => (x.rank || 999) - (y.rank || 999));
+    return l.length ? `<section class="card" data-k="cy-risque-${k}" data-w="12" data-pub><div class="card-h"><h2>Risque ${CY_RISK[k][0].toLowerCase()}</h2><span class="pill cy-${CY_RISK[k][1]}">${l.length}</span></div>
+      <div class="ou-tw"><table class="ou-tab ou-coins cy-rk"><thead><tr><th>Crypto</th><th>Tendance</th><th>Face au bitcoin, 3 mois</th><th>Pire baisse sur un an</th><th>Déjà émis</th></tr></thead><tbody>${l.map(row).join("")}</tbody></table></div></section>` : "";
+  };
+  pane.innerHTML = `<div class="dash" id="ou_grid">
+    <section class="card" data-k="cy-phase" data-w="5" data-pub><div class="card-h"><h2>Marché</h2><span class="muted small">${srAgo(d.at)}</span></div>
+      <div class="dm-facts cy-ph">${ouFact("Bitcoin", t ? t[0] : "—", t ? { good: "pos", bad: "neg" }[t[1]] || "" : "")}${ouFact("Sous son plus haut d'un an", b.from_high == null ? "—" : anPct(b.from_high, 0))}${ouFact("Cryptos en hausse", `${esc(d.hausse[0])} / ${esc(d.hausse[1])}`)}${ouFact("Font mieux que le bitcoin", `${esc(d.mieux[0])} / ${esc(d.mieux[1])}`)}</div></section>
+    <section class="card" data-k="cy-preuve" data-w="7" data-pub><div class="card-h"><h2>Essai sur le passé</h2><span class="muted small">${esc(p.de)}-${esc(p.a)}</span></div>
+      <p class="small">Cryptos qui ont perdu 30 % ou plus dans le mois</p>
+      <div class="bo-past bo-p3">${Object.entries(CY_RISK).map(([k, [n, c]]) => `<div><span>Risque ${n.toLowerCase()}</span><span class="cy-tr"><i class="cy-${c}" style="width:${(p.perte[k] / 30 * 100).toFixed(0)}%"></i></span><b>${anNum(p.perte[k], 0)} %</b></div>`).join("")}</div>
+      <p class="muted small">Une tendance haussière n'annonce pas la suite : un mois plus tard, moins d'une crypto sur deux avait monté.</p></section>
+    ${Object.keys(CY_RISK).map(card).join("")}</div>`;
+  ouGrid(pane);
+}
+
 /* ================= Fiche d'une crypto ================= */
 const CY_TREND = { hausse: ["Haussière", "good"], baisse: ["Baissière", "bad"], mixte: ["Indécise", "mid"] };
 async function cyCoin(app, id) {
@@ -103,6 +130,7 @@ async function cyCoin(app, id) {
     <section class="card" data-k="cy-reperes" data-w="4" data-h="5" data-pub><div class="card-h"><h2>Repères</h2>${tr ? `<span class="pill cy-${esc(tr[1])}">${tr[0]}</span>` : ""}</div><div class="an-figs">
       ${[["7 jours", d.d7], ["30 jours", d.d30], ["1 an", d.y1]].map(([l, v]) => (v == null ? "" : row(l, anPct(v), cyCls(v, 1)))).join("")}
       ${row("Moyenne 50 jours", gap(t.ma50))}${row("Moyenne 200 jours", gap(t.ma200))}${row("Sous son plus haut d'un an", anPct(t.from_high, 0))}${row("Sous son record", d.from_ath == null ? "—" : anPct(d.from_ath, 0))}
+      ${d.risk && CY_RISK[d.risk.risk] ? row("Risque", `<span class="pill cy-${CY_RISK[d.risk.risk][1]}">${CY_RISK[d.risk.risk][0]}</span>`) + (d.risk.btc90 == null ? "" : row("Face au bitcoin, 3 mois", anPct(d.risk.btc90, 0), cyCls(d.risk.btc90, 1))) + row("Pire baisse sur un an", d.risk.worst == null ? "—" : anPct(d.risk.worst, 0)) : ""}
       ${row("Variations par an", t.vol == null ? "—" : `${anNum(t.vol, 0)} %`)}${row("Capitalisation", d.cap ? `${d.rank ? `<small>n° ${d.rank}</small> · ` : ""}${anBig(d.cap, d.currency)}` : "—")}${row("Échangé en 24 h", anBig(d.volume, d.currency))}
       ${d.max_supply ? row("Déjà émis", `${anNum(d.supply / d.max_supply * 100, 0)} %`) : ""}</div></section>
     ${d.mine.map((x, i) => `<section class="card" data-k="cy-position${i || ""}" data-w="${x.key ? 8 : 12}" data-pos="${i}"></section>`).join("")}

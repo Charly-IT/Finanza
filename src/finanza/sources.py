@@ -240,6 +240,12 @@ def _http_json(url: str, body: Optional[dict] = None, text: bool = False):
         raise SourceError("Réponse illisible du service.")
 
 
+def issued(r: dict):
+    """Part déjà en circulation, en %. Vide quand CoinGecko ne connaît pas le total."""
+    a, b = r.get("circulating_supply"), r.get("max_supply") or r.get("total_supply")
+    return round(min(100, a / b * 100)) if isinstance(a, (int, float)) and isinstance(b, (int, float)) and b > 0 else None
+
+
 class Sources:
     def __init__(self, db: Database, get: Optional[Callable[[str], object]] = None):
         self.db = db
@@ -566,7 +572,7 @@ class Sources:
         pct = lambda x: round(x, 2) if isinstance(x, (int, float)) else None  # noqa: E731
         out = [{"id": r.get("id"), "symbol": str(r.get("symbol") or "").upper(), "name": r.get("name"), "price": r.get("current_price"), "rank": r.get("market_cap_rank"),
                 "cap": r.get("market_cap"), "d1": pct(r.get("price_change_percentage_24h_in_currency")), "d7": pct(r.get("price_change_percentage_7d_in_currency")),
-                "d30": pct(r.get("price_change_percentage_30d_in_currency")), "ath": pct(r.get("ath_change_percentage")),
+                "d30": pct(r.get("price_change_percentage_30d_in_currency")), "ath": pct(r.get("ath_change_percentage")), "emis": issued(r),
                 "spark": [float(f"{x:.5g}") for x in ((r.get("sparkline_in_7d") or {}).get("price") or [])[::6]]} for r in rows if r.get("current_price") is not None]
         return {"coins": out, "cap": (g.get("total_market_cap") or {}).get(c), "change": pct(g.get("market_cap_change_percentage_24h_usd")),
                 "btc_share": pct((g.get("market_cap_percentage") or {}).get("btc")), "eth_share": pct((g.get("market_cap_percentage") or {}).get("eth"))}

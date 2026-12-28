@@ -211,6 +211,7 @@ function shBuild() {
   const link = (p, cls) => `<a class="${cls}" href="#/p/${esc(p.id)}" data-route="p-${esc(p.id)}">${shIcon(p.icon)}<span>${esc(p.name)}</span></a>`;
   $("#side").innerHTML = `
     <a class="sd-brand" href="#/" aria-label="Finanza, première page"><span class="mark">${shIcon("mark")}</span><b>Finanza</b></a>
+    <button class="sd-find" type="button" data-find>${shIcon("search")}<span>Rechercher</span><kbd translate="no">Ctrl K</kbd></button>
     <nav class="sd-nav" aria-label="Pages">${pages.map((p) => link(p, "sd-sp")).join("")}</nav>
     <nav class="sd-nav sd-tools" aria-label="Outils"><span class="sd-h">Outils</span>${ouList().filter(([k]) => ouShown(k)).map(([k, t]) => `<a class="sd-sp" href="#/${k}" data-route="t-${k}">${shIcon(t.icon)}<span>${esc(t.title)}</span></a>`).join("")}</nav>
     <div class="sd-foot">
@@ -221,6 +222,7 @@ function shBuild() {
       <a class="logo" href="#/"><span class="mark">${shIcon("mark")}</span><span class="logo-t" id="sh-title">Finanza</span></a>
       <span class="spacer"></span>
       <div class="tb-acc" role="group" aria-label="Affichage">
+        <button class="icon-btn tb-find-s" type="button" title="Rechercher" aria-label="Rechercher" data-find>${shIcon("search")}</button>
         <a class="icon-btn sh-bell" id="sh-bell" href="#/alertes" title="Alertes" aria-label="Alertes">${shIcon("bell")}<em hidden></em></a>
         <button class="icon-btn" id="sh-eye" type="button" title="Masquer les montants" aria-label="Masquer les montants">${shIcon("eye")}</button>
         <button class="icon-btn sh-cur" id="sh-cur" type="button" title="Afficher en dollars" aria-label="Afficher en dollars">${esc(cdViewSym())}</button>

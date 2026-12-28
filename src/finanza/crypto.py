@@ -105,6 +105,7 @@ def holes(points: list[dict]) -> bool:
 
 class Crypto:
     def __init__(self, db, accounts, src, analyse=None):
+        self.avis = None                                     # l'analyse des risques, branchée par api.py
         self.db, self.acc, self.src, self.ana = db, accounts, src, analyse
         self.tell = None                                    # prévient d'une arrivée (alerts.tell)
 
@@ -279,7 +280,7 @@ class Crypto:
         d = self.src.coin(cid, self._cur())
         days = self._days(cid, d["symbol"], d["price"])
         mine = [r for r in self.wallet()["rows"] if r["id"] == cid]
-        return {**d, "currency": self._cur(), "trend": trend(days), "mine": mine, "on": cid in (self.db.kv_get(WATCH, None) or [])}
+        return {**d, "currency": self._cur(), "trend": trend(days), "risk": self.avis.one(cid, days) if self.avis and days else None, "mine": mine, "on": cid in (self.db.kv_get(WATCH, None) or [])}
 
     def _yahoo(self, sym: str, price: Optional[float]) -> Optional[str]:
         """Code Yahoo de cette crypto, si c'est bien elle : plusieurs portent le même sigle, le cours les départage."""
