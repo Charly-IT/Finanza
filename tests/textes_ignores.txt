@@ -163,3 +163,4 @@ liaisons.js | BoursoBank:FR|
 cryptos.py | analyse des cryptos
 app.js | Ctrl K
 recherche.js | ArrowDown
+crypto.js | Coin Sonar
