@@ -327,7 +327,7 @@ Object.assign(CD_DRAW, {
         <div class="dm-kick">Épargne · ${list.map((a) => esc(a.name)).slice(0, 3).join(" + ")}${list.length > 3 ? "…" : ""}</div>
         <div class="dm-total">${cdMoney(tot, { dec: 0 })}</div>
         ${dmChipsHtml((w.moves_by || {}).epargne)}
-        ${cu ? `<div class="dm-mid">${dmCushionBar(plan, cu)}</div>${dmCushionFacts(plan, cu)}` : months == null ? `<p class="muted small dm-lead">Importe un relevé dans Budget : Finanza calcule combien de mois de dépenses ton épargne couvre.</p>`
+        ${cu ? `<div class="dm-mid">${dmCushionBar(plan, cu)}</div>${dmCushionFacts(plan, cu)}` : months == null ? `<p class="muted small dm-lead">Importe un relevé dans Opérations : Finanza calcule combien de mois de dépenses ton épargne couvre.</p>`
           : `<div class="dm-mid">${dmGauge("Coussin de sécurité", `${dmNum(months)} mois`, pct, `<small class="muted">de dépenses (${cdMoney(avg, { dec: 0 })} / mois) · 3 à 6 conseillés</small>`, { cls: "good" })}</div>`}
       </div>${DM_CHART_HTML}</div>`;
     dmChart(b, S, "fz-epa-per", "wealth-epa", "auto");
@@ -410,7 +410,7 @@ Object.assign(CD_DRAW, {
     const [accs, bud, plan] = await Promise.all([dmAccounts(ctx), dmBudget(ctx), dmPlan(ctx)]), cu = dmCushion(plan);
     if (cu && cu.months != null) return dmStat(b, "Coussin de sécurité", `${dmNum(cu.months)} mois`, `couverts · ${cdMoney(plan.cushion, { dec: 0 })} sur ${cdMoney(plan.cushion_target, { dec: 0 })}`, cu.months >= 3 ? "pos" : "mid", "#/plan");
     const tot = accs.filter((a) => dmDom(a) === "epargne").reduce((s, a) => s + (a.balance || 0), 0), avg = dmAvgSpent(bud);
-    if (!avg) return dmStat(b, "Coussin de sécurité", "—", "importe un relevé dans Budget", "", "#/budget");
+    if (!avg) return dmStat(b, "Coussin de sécurité", "—", "importe un relevé dans Opérations", "", "#/budget");
     const m = tot / avg;
     dmStat(b, "Coussin de sécurité", `${dmNum(m)} mois`, `de dépenses · ${cdMoney(tot, { dec: 0 })}`, m >= 3 ? "pos" : "mid");
   },
@@ -421,7 +421,7 @@ Object.assign(CD_DRAW, {
   },
   async "s-epargne-mois"(b, ctx) {
     const bud = await dmBudget(ctx);
-    if (!bud || !bud.has_data) return dmStat(b, "Mis de côté ce mois", "—", "importe un relevé dans Budget", "", "#/budget");
+    if (!bud || !bud.has_data) return dmStat(b, "Mis de côté ce mois", "—", "importe un relevé dans Opérations", "", "#/budget");
     if (bud.expected) return dmStat(b, "Mis de côté ce mois", "—", "revenus du mois pas encore reçus");
     dmStat(b, "Mis de côté ce mois", cdMoney(bud.left, { sign: true, dec: 0 }), "revenus moins dépenses", dmCls(bud.left));
   },

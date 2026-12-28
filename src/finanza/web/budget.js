@@ -68,12 +68,12 @@ function buB64(buf) {
 }
 
 /* ---------- écran Budget ---------- */
-const BU_TABS = [["operations", "Opérations"], ["analyse", "Analyse du mois"], ["abonnements", "Abonnements"], ["importer", "Importer"], ["categories", "Catégories"], ["regles", "Règles"]];
+const BU_TABS = [["operations", "Liste"], ["analyse", "Analyse du mois"], ["abonnements", "Abonnements"], ["importer", "Importer"], ["categories", "Catégories"], ["regles", "Règles"]];
 async function buRender(app, r) {
   const tab = BU_TABS.some(([k]) => k === r.tab) ? r.tab : "operations";
-  $("#sh-title").textContent = "Budget";
-  document.title = "Budget · Finanza";
-  const pane = toolFrame(app, "bu_pane", `<div class="topline"><h1>Budget</h1></div>
+  $("#sh-title").textContent = "Opérations";
+  document.title = "Opérations · Finanza";
+  const pane = toolFrame(app, "bu_pane", `<div class="topline"><h1>Opérations</h1></div>
     <nav class="seg" role="tablist">${BU_TABS.map(([k, l]) => `<a href="#/budget/${k}" role="tab" aria-selected="${k === tab}">${l}</a>`).join("")}</nav>
     <div id="bu_pane" class="set-pane"></div>`);
   await buLoadCats();
@@ -496,7 +496,7 @@ Object.assign(CD_DRAW, {
   },
 });
 
-TOOLS.budget = { title: "Budget", icon: "wallet", render: buRender };
+TOOLS.budget = { title: "Opérations", was: "Budget", icon: "list", render: buRender };
 
 
 /* Réglages › Imports automatiques : les relevés qui arrivent dans un dossier */

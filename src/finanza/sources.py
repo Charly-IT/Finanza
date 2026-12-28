@@ -86,7 +86,7 @@ CATALOG = (
      "gives": ["Agenda de la semaine"], "sends": "Rien de personnel."},
     {"id": "news", "name": "Google Actualités", "category": "Actualités", "site": "news.google.com",
      "desc": "Titres de l'actualité économique et des sociétés que tu suis, pour un usage personnel.",
-     "gives": ["Page Veille", "Carte Veille"], "sends": "Le nom des sociétés suivies ou détenues. Jamais de montant."},
+     "gives": ["Page Actualités", "Carte Actualités"], "sends": "Le nom des sociétés suivies ou détenues. Jamais de montant."},
     {"id": "bce", "name": "Banque centrale européenne", "category": "Économie", "site": "data.ecb.europa.eu",
      "desc": "Taux directeur de la BCE (taux de la facilité de dépôt).",
      "gives": ["Carte Taux de la BCE"], "sends": "Rien de personnel."},

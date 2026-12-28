@@ -188,4 +188,4 @@ CD_DRAW.projection = async (b) => {
   pjChart(b.querySelector(".cd-chart"), p, 170, "projection-carte");
 };
 
-TOOLS.projection = { title: "Projection", icon: "trend", render: (app) => pjRender(app) };
+TOOLS.projection = { title: "Projection", icon: "curve", render: (app) => pjRender(app) };

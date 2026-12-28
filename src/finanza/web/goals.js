@@ -93,4 +93,4 @@ CD_DRAW.objectifs = async (b) => {
     <p class="small"><a href="#/objectifs">${list.length > 4 ? `Tous les objectifs (${list.length})` : "Gérer les objectifs"}</a></p>`;
 };
 
-TOOLS.objectifs = { title: "Objectifs", icon: "target", render: goRender };
+TOOLS.objectifs = { title: "Objectifs", icon: "flag", render: goRender };

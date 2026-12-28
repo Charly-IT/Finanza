@@ -76,7 +76,7 @@ async function plMonth(pane, data) {
       ${plSteps(p)}<div id="pl_buy"></div>${plDue(p)}${p.warnings.map((w) => `<p class="muted small">${ouTxt(w)}</p>`).join("")}</section>
     ${p.split.length ? `<section class="card" data-k="pl-mix" data-w="4"><div class="card-h"><h2>Répartition</h2><a class="more" href="#/plan/revenus">Modifier</a></div>
       <div class="ou-row"><b>${cdMoney(y.net + y.bonus, { dec: 0 })}</b><span class="muted small">${y.bonus ? `dont prime ${cdMoney(y.bonus, { dec: 0 })}` : p.settings.net == null && p.income_source ? esc(p.income_source) : "de paye"}</span></div>${plMix(p)}</section>` : ""}
-    ${p.fun ? `<section class="card" data-k="pl-fun" data-w="${p.cushion_target ? 8 : 12}"><div class="card-h"><h2 translate="no">${esc(p.fun.name)}</h2><a class="more" href="#/budget">Budget</a></div>${plFun(p.fun, true)}</section>` : ""}
+    ${p.fun ? `<section class="card" data-k="pl-fun" data-w="${p.cushion_target ? 8 : 12}"><div class="card-h"><h2 translate="no">${esc(p.fun.name)}</h2><a class="more" href="#/budget">Opérations</a></div>${plFun(p.fun, true)}</section>` : ""}
     ${p.cushion_target ? `<section class="card" data-k="pl-coussin" data-w="${p.fun ? 4 : 12}"><div class="card-h"><h2>Coussin de sécurité</h2></div>
       <div class="ou-row"><b class="cd-big">${cdMoney(p.cushion, { dec: 0 })}</b><span class="muted small">sur ${cdMoney(p.cushion_target, { dec: 0 })}</span></div>
       <div class="bu-bar"><i class="${cp >= 100 ? "done" : ""}" style="width:${cp}%"></i></div>
@@ -239,4 +239,4 @@ CD_DRAW.achats = async (b) => {
   b.innerHTML = `<div class="cd-empty"><p>${p.full && p.cushion < p.cushion_target ? "Rien à acheter ce mois-ci : la paye remplit d'abord ton coussin de sécurité." : "Rien à acheter ce mois-ci."}</p><a class="btn secondary small" href="#/analyse/plan">Voir le plan d'achat</a></div>`;
 };
 CD_ORDER.push("plan", "planifiees", "charges", "plaisir", "s-plaisir", "achats");
-TOOLS.plan = { title: "Plan du mois", icon: "check", render: plRender };
+TOOLS.plan = { title: "Plan du mois", icon: "cal", render: plRender };

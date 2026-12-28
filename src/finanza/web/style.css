@@ -243,7 +243,7 @@ code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .86
 .sd-brand b { font-family: var(--display); font-weight: 600; font-size: 1.22rem; letter-spacing: -.015em; font-stretch: 92%; }
 .sd-nav { display: flex; flex-direction: column; gap: 2px; }
 .sd-sp {
-  display: flex; align-items: center; gap: .7rem; padding: .55rem .6rem; border-radius: 10px;
+  display: flex; align-items: center; gap: .7rem; padding: .48rem .6rem; border-radius: 10px;
   color: var(--ink-2); font-weight: 600; font-size: .92rem;
 }
 .sd-sp svg { width: 19px; height: 19px; color: var(--muted); }
@@ -1935,7 +1935,7 @@ body.fzg-edit .cd-x { display: inline-grid; pointer-events: auto; position: rela
 .actions a.btn, label.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* outils et budget */
-.sd-tools { margin-top: 1rem; }
+.sd-nav + .sd-nav { margin-top: .8rem; }
 .sd-h { display: block; padding: 0 .75rem .3rem; font-size: .72rem; font-weight: 600; color: var(--muted); }
 .bu-intro { margin: -.2rem 0 .8rem; line-height: 1.5; }
 .bu-sel { min-width: 0; }

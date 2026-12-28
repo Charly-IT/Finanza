@@ -5,7 +5,7 @@ const rePlain = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[
 function rePlaces() {
   const out = state.pages.map((p) => ({ t: p.name, i: p.icon, h: `#/p/${encodeURIComponent(p.id)}` })), sub = { budget: BU_TABS, analyse: AN_TABS, crypto: CY_TABS };
   ouList().filter(([k]) => ouShown(k)).forEach(([k, t]) => {
-    out.push({ t: tr(t.title), i: t.icon, h: `#/${k}` });
+    out.push({ t: tr(t.title), a: t.was, i: t.icon, h: `#/${k}` });
     (sub[k] || []).forEach(([s, n]) => out.push({ t: tr(n), s: tr(t.title), i: t.icon, h: `#/${k}/${s}` }));
   });
   out.push({ t: tr("Alertes"), i: "bell", h: "#/alertes" }, { t: tr("Réglages"), i: "gear", h: "#/reglages" });
@@ -13,7 +13,7 @@ function rePlaces() {
   return out;
 }
 function reFind(w, l) {
-  const at = (x) => { const t = rePlain(x.t); return t === w ? 0 : t.startsWith(w) ? 1 : t.includes(` ${w}`) ? 2 : t.includes(w) ? 3 : rePlain(x.s).startsWith(w) ? 4 : 9; };
+  const at = (x) => { const t = rePlain(x.t); return t === w ? 0 : t.startsWith(w) ? 1 : t.includes(` ${w}`) ? 2 : t.includes(w) ? 3 : rePlain(x.s).startsWith(w) || rePlain(x.a).startsWith(w) ? 4 : 9; };
   return l.map((x) => [at(x), x]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0]).map(([, x]) => x).slice(0, 7);
 }
 function reOpen() {
@@ -35,7 +35,7 @@ function reOpen() {
     box.innerHTML = w.length < 2 ? "" : part("Pages", g) + (d ? part("Comptes", d.comptes.map((a) => row("#/reglages/comptes", shIcon("bank"), a.name, esc(a.institution && a.institution !== a.name ? a.institution : ""), "", true)))
       + part("Actions et ETF", d.titres.map((x) => row(`#/analyse/${encodeURIComponent(x.ticker)}`, lgIcon("stock", x.ticker, x.name), boEtf(x.name), esc(x.ticker), "", true)))
       + part("Cryptos", d.cryptos.map((c) => row(`#/crypto/${encodeURIComponent(c.id)}`, lgIcon("crypto", c.id, c.name), c.name, esc(c.symbol), "", true)))
-      + part("Objectifs", d.objectifs.map((x) => row("#/objectifs", shIcon("target"), x.name, "", "", true)))
+      + part("Objectifs", d.objectifs.map((x) => row("#/objectifs", shIcon("flag"), x.name, "", "", true)))
       + part("Opérations", [...d.operations.map((o) => row("#/budget/operations", shIcon("receipt"), o.name, cdDate(o.date), `<b class="num">${cdMoney(o.amount, { sign: true })}</b>`, true, "data-ops")), ...more]) : "");
     if (d && !box.innerHTML) box.innerHTML = `<p class="empty">Aucun résultat.</p>`;
     const a = box.querySelector("a");

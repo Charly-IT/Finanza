@@ -21,8 +21,8 @@ const HP = [
     </ul>`],
   ["Sources de données", `<p><a href="#/reglages/sources">Réglages › Sources de données</a> liste des services gratuits, sans compte : cours de bourse et de crypto, taux de change,
     adresses publiques, inflation, taux de la BCE. Elles sont activées d'office ; tu peux couper celles dont tu ne veux pas. Tes montants ne sont jamais envoyés.</p>`],
-  ["Budget", `<p>Dans l'espace client de ta banque, télécharge tes opérations au format <b>CSV, Excel, OFX ou QIF</b>, puis
-    <a href="#/budget/importer">Budget › Importer</a>. Les colonnes sont reconnues toutes seules et une opération n'est jamais importée deux fois.
+  ["Opérations", `<p>Dans l'espace client de ta banque, télécharge tes opérations au format <b>CSV, Excel, OFX ou QIF</b>, puis
+    <a href="#/budget/importer">Opérations › Importer</a>. Les colonnes sont reconnues toutes seules et une opération n'est jamais importée deux fois.
     Si une colonne est mal lue, « Choisir les colonnes » la corrige, et Finanza s'en souvient. Un import s'annule dans « Derniers imports ».
     Avec <a href="#/reglages/imports">Réglages › Imports automatiques</a>, Finanza surveille ton dossier Téléchargements et importe chaque nouveau relevé tout seul.</p>
     <p>Classe une opération à la main : Finanza propose d'en faire une règle pour les suivantes. Un virement vers ton épargne se range dans une catégorie
@@ -36,7 +36,7 @@ const HP = [
   ["Plan du mois", `<p>Le <a href="#/plan">plan du mois</a> part de ta paye : les charges, de quoi vivre, les dépenses planifiées, le coussin de sécurité, puis les placements.
     Une ligne se coche seule quand le virement apparaît dans tes comptes. Sans réglage, il utilise tes revenus et dépenses moyens ; précise-les dans <a href="#/plan/revenus">Revenus et charges</a>.</p>
     <p>Note ce qui est prévu (vacances, assurance, cadeaux) dans <a href="#/plan/planifiees">Dépenses planifiées</a> : la somme se répartit sur tes payes d'ici là.</p>`],
-  ["Bourse", `<p>Dans <a href="#/analyse">Analyse</a>, chaque action reçoit un avis (investir, attendre, ne pas investir) calculé sur ses comptes, son prix et sa tendance.
+  ["Bourse", `<p>Dans <a href="#/analyse">Actions et ETF</a>, chaque action reçoit un avis (investir, attendre, ne pas investir) calculé sur ses comptes, son prix et sa tendance.
     <a href="#/analyse/idees">Idées</a> passe en revue plus de 1 600 sociétés d'Amérique et d'Europe, une fois par jour.</p>
     <p>Le <a href="#/analyse/plan">plan d'achat</a> partage ton versement du mois entre un ETF monde et une action au plus, frais compris. Il dit quoi acheter, sur quel compte et combien virer.
     <a href="#/analyse/marches">Marchés</a> réunit la peur et l'avidité, les taux et l'agenda de la semaine. Un avis reste un calcul : il peut se tromper.</p>`],
@@ -46,7 +46,7 @@ const HP = [
     <p>La <a href="#/impots/declaration">déclaration</a> réunit tes ventes et tes dividendes, avec le prix de revient calculé selon ton pays. En France, elle donne les cases et les formulaires à remplir.</p>
     <p><a href="#/paie">Paie</a> lit tes fiches de paye en PDF, de France et de la plupart des pays proposés. Vérifie toujours les montants lus : la mise en page change d'un logiciel de paie à l'autre.</p>`],
   ["IA locale", `<p><a href="#/reglages/ia">Réglages › IA locale</a> installe Ollama et le modèle adapté à ton PC. Elle classe les opérations inconnues et résume la veille. Elle peut se tromper :
-    corrige une catégorie d'un clic dans Budget.</p>`],
+    corrige une catégorie d'un clic dans Opérations.</p>`],
   ["Téléphone et plusieurs PC", `<p><a href="#/reglages/appareils">Réglages › Téléphone et autres PC</a> explique comment ouvrir Finanza depuis ton téléphone.</p>
     <p data-comptes>Pour un autre PC, connecte-toi au même <a href="#/reglages/moncompte">compte Finanza</a> : tes comptes, tes analyses et tes réglages y reviennent, sans rien reconnecter.</p>
     <p>Sans compte, plusieurs PC se synchronisent par un dossier partagé et chiffré.</p>`],

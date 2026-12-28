@@ -217,14 +217,14 @@ const ouNews = (l) => `<ul class="list ou-news">${l.map((x) => `<li><a href="${e
 const ouNewsTop = (l, n = 12) => ouNews(l.slice(0, n)) + (l.length > n ? `<details class="bo-rest"><summary>${l.length - n} de plus</summary>${ouNews(l.slice(n))}</details>` : "");
 /* Les titres déjà lus s'affichent tout de suite ; les nouveaux arrivent à côté et prennent leur place sans vider la page. */
 async function ouWatch(app) {
-  ouTitle("Veille");
+  ouTitle("Actualités");
   const old = await api("/veille?vite=true").catch(() => null);
   if (!app.isConnected) return;
   const kept = !!(old && old.items);
   if (kept) ouWatchDraw(app, old);
   else {                                                               // toute première ouverture : le cadre de la page, qui se remplit
     const wait = (t) => `<section class="card" data-w="6"><div class="card-h"><h2>${t}</h2></div><p class="loading">Chargement…</p></section>`;
-    app.innerHTML = `<div class="topline"><h1>Veille</h1></div><div class="dash" id="ou_grid">${wait("Tes sociétés")}${wait("Économie")}</div>`;
+    app.innerHTML = `<div class="topline"><h1>Actualités</h1></div><div class="dash" id="ou_grid">${wait("Tes sociétés")}${wait("Économie")}</div>`;
     ouGrid(app);
   }
   const note = (t) => { const n = app.querySelector("#ou_new"); if (n) n.textContent = t; };
@@ -234,7 +234,7 @@ async function ouWatch(app) {
   catch (e) {
     if (!app.isConnected) return;
     if (kept) { note("Nouveaux titres indisponibles pour l'instant."); return; }
-    app.innerHTML = `<div class="topline"><h1>Veille</h1></div><section class="card" id="ou_e"></section>`; ouErr(app.querySelector("#ou_e"), e); return;
+    app.innerHTML = `<div class="topline"><h1>Actualités</h1></div><section class="card" id="ou_e"></section>`; ouErr(app.querySelector("#ou_e"), e); return;
   }
   if (!app.isConnected) return;
   if (kept && JSON.stringify(v) === JSON.stringify(old)) { note(""); return; }
@@ -244,7 +244,7 @@ async function ouWatch(app) {
 }
 function ouWatchDraw(app, v) {
   const mine = v.items.filter((x) => x.ticker), eco = v.items.filter((x) => !x.ticker);
-  app.innerHTML = `<div class="topline"><h1>Veille</h1><span class="spacer"></span><span class="ou-new" id="ou_new" role="status"></span></div><div class="dash" id="ou_grid">
+  app.innerHTML = `<div class="topline"><h1>Actualités</h1><span class="spacer"></span><span class="ou-new" id="ou_new" role="status"></span></div><div class="dash" id="ou_grid">
     <section class="card" data-k="ou-brief" data-w="12"><div class="card-h"><h2>L'essentiel du jour</h2>${v.brief ? `<span class="more">${new Date(v.brief.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>` : ""}</div>
       <p id="ou_bt" ${v.brief ? 'translate="no"' : 'class="muted"'}>${v.brief ? esc(v.brief.text) : v.ai ? "Le résumé du jour se prépare tout seul chaque matin." : "L'IA locale peut résumer les titres du jour, sur ce PC et sans rien envoyer."}</p>
       <div class="actions">${v.ai ? `<button class="btn secondary small" type="button" id="ou_br">${shIcon("sync")}${v.brief ? "Refaire le résumé" : "Résumer maintenant"}</button>` : `<a class="btn secondary small" href="#/reglages/ia">Installer l'IA locale</a>`}</div>
@@ -260,7 +260,7 @@ function ouWatchDraw(app, v) {
   app.querySelectorAll(".bo-rest").forEach((x) => x.addEventListener("toggle", () => fzgApply()));
   ouGrid(app);
 }
-CD_CATALOG.veille = { title: "Veille", desc: "Les derniers titres sur tes sociétés et l'économie.", icon: "news", w: 6 };
+CD_CATALOG.veille = { title: "Actualités", desc: "Les derniers titres sur tes sociétés et l'économie.", icon: "news", w: 6 };
 CD_DRAW.veille = async (b) => {
   const old = await api("/veille?vite=true").catch(() => null);
   if (!old || !old.items) return ouNewsCard(b, await api("/veille"));
@@ -268,7 +268,7 @@ CD_DRAW.veille = async (b) => {
   api("/veille", { bg: true }).then((v) => { if (b.isConnected && JSON.stringify(v) !== JSON.stringify(old)) ouNewsCard(b, v); }).catch(() => {});      // hors ligne : les titres gardés restent
 };
 const ouNewsCard = (b, v) => { b.innerHTML = `${v.brief ? `<p class="small" translate="no">${esc(v.brief.text)}</p>` : ""}${ouNews([...v.items.filter((x) => x.ticker).slice(0, 3), ...v.items.filter((x) => !x.ticker).slice(0, 3)])}<p class="small"><a href="#/veille">Toute la veille</a></p>`; };
-TOOLS.veille = { title: "Veille", icon: "news", render: ouWatch };
+TOOLS.veille = { title: "Actualités", was: "Veille", icon: "news", render: ouWatch };
 
 /* ================= Achats réguliers (facultatif) ================= */
 async function ouDca(app, _r, data) {
@@ -449,11 +449,9 @@ async function ouPhone(box) {
 
 /* ================= Réglages › Pages et menu : les outils ================= */
 const ouShown = (k) => (state.tools || {})[k] ?? !TOOLS[k].optional;
-/* L'ordre du menu : l'argent du mois, les projets, puis les placements */
-const OU_ORDER = ["plan", "budget", "paie", "objectifs", "projection", "expatriation", "impots", "analyse", "crypto", "veille"];
-const ouList = () => { const at = (k) => (OU_ORDER.indexOf(k) + 1 || 99); return Object.entries(TOOLS).sort(([a], [b]) => at(a) - at(b)); };
+const ouList = () => { const o = SH_MENU.flatMap(([, , t]) => t), at = (k) => (o.indexOf(k) + 1 || 99); return Object.entries(TOOLS).sort(([a], [b]) => at(a) - at(b)); };
 function ouTools(pane) {
-  pane.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-h"><h2>Outils du menu</h2></div><ul class="rg-l">${ouList().map(([k, t]) =>
+  pane.insertAdjacentHTML("beforeend", `<section class="card"><div class="card-h"><h2>Pages du menu</h2></div><ul class="rg-l">${ouList().map(([k, t]) =>
     `<li>${rgSwitch(`data-tool="${k}"`, esc(t.title), ouShown(k), esc(t.desc || "")).replace(`<span class="t">`, `${shIcon(t.icon)}<span class="t">`)}</li>`).join("")}</ul></section>`);
   pane.querySelectorAll("[data-tool]").forEach((c) => rgSave(c, async (on) => { state.tools = await send("/outils", "PUT", { [c.dataset.tool]: on }); shBuild(); shHighlight("settings"); }));
 }

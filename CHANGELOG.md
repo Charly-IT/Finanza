@@ -2,6 +2,14 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.9.0
+
+Le menu rangé par sujet, avec des noms plus clairs.
+
+- **Menu** : Accueil, Patrimoine et Projection en haut, puis trois groupes : Au quotidien, Épargne et projets, Bourse et crypto. Le même rangement sur téléphone. Une icône différente pour chaque page.
+- **Noms** : Budget devient Opérations, Analyse devient Actions et ETF, Veille devient Actualités. La recherche trouve encore les anciens noms, et les liens ne changent pas.
+- **Simulateur crypto** : place pour un deuxième bot en argent fictif, sur les installations qui en ont un.
+
 ## 2.8.0
 
 Page du simulateur crypto : les positions du deuxième bot se suivent en direct, et la page se met à jour toute seule.

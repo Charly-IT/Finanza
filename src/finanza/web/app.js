@@ -48,6 +48,7 @@ const SH_ICONS = {
 Object.assign(SH_ICONS, {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   pause: '<path d="M9 6v12M15 6v12"/>',
+  curve: '<path d="M4 4v16h16"/><path d="M7.5 15.5c4.5 0 4-7.5 11-8.5" stroke-dasharray="3 2.6"/>',
   help: '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6A8.5 8.5 0 1 1 21 11.5z"/><path d="M12 8v4M12 15h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -206,14 +207,22 @@ function route() {
   const pid = a === "p" && b ? b : (state.pages[0] || {}).id;
   return { name: `p-${pid}`, pid };
 }
+/* Le menu, par sujet. Une page ajoutée par l'utilisateur vient en haut, après l'accueil ; une page ou un outil retiré disparaît de son groupe. */
+const SH_MENU = [["", ["accueil", "patrimoine"], ["projection"]], ["Au quotidien", ["depenses"], ["budget", "plan", "paie", "impots"]],
+  ["Épargne et projets", ["epargne"], ["objectifs", "expatriation"]], ["Bourse et crypto", ["placements"], ["analyse", "crypto", "dca", "veille"]]];
+function shMenu() {
+  const known = SH_MENU.slice(1).flatMap(([, p]) => p), tools = SH_MENU.flatMap(([, , t]) => t);
+  return SH_MENU.map(([n, ps, ts], i) => [n, [...state.pages.filter((p) => (i ? ps.includes(p.id) : !known.includes(p.id))).map((p) => ({ p })),
+    ...[...ts, ...(i ? [] : Object.keys(TOOLS).filter((k) => !tools.includes(k)))].filter((k) => TOOLS[k] && ouShown(k)).map((k) => ({ k, t: TOOLS[k] }))]]).filter(([, l]) => l.length);
+}
 function shBuild() {
-  const pages = state.pages;
+  const pages = state.pages, menu = shMenu();
+  const one = ({ p, k, t }, cls) => (p ? link(p, cls) : `<a class="${cls}" href="#/${k}" data-route="t-${k}">${shIcon(t.icon)}<span>${esc(t.title)}</span></a>`);
   const link = (p, cls) => `<a class="${cls}" href="#/p/${esc(p.id)}" data-route="p-${esc(p.id)}">${shIcon(p.icon)}<span>${esc(p.name)}</span></a>`;
   $("#side").innerHTML = `
     <a class="sd-brand" href="#/" aria-label="Finanza, première page"><span class="mark">${shIcon("mark")}</span><b>Finanza</b></a>
     <button class="sd-find" type="button" data-find>${shIcon("search")}<span>Rechercher</span><kbd translate="no">Ctrl K</kbd></button>
-    <nav class="sd-nav" aria-label="Pages">${pages.map((p) => link(p, "sd-sp")).join("")}</nav>
-    <nav class="sd-nav sd-tools" aria-label="Outils"><span class="sd-h">Outils</span>${ouList().filter(([k]) => ouShown(k)).map(([k, t]) => `<a class="sd-sp" href="#/${k}" data-route="t-${k}">${shIcon(t.icon)}<span>${esc(t.title)}</span></a>`).join("")}</nav>
+    ${menu.map(([n, l]) => `<nav class="sd-nav" ${n ? `aria-label="${n}"><span class="sd-h">${n}</span>` : `aria-label="Pages">`}${l.map((x) => one(x, "sd-sp")).join("")}</nav>`).join("")}
     <div class="sd-foot">
       <a class="sd-sp" href="#/reglages" data-route="settings">${shIcon("gear")}<span>Réglages</span></a>
       <a class="sd-sp" href="#" role="button" title="Signaler un problème" data-support>${shIcon("help")}<span>Support</span></a>
@@ -232,9 +241,8 @@ function shBuild() {
   const tab = pages.slice(0, 4);
   $("#tabbar").innerHTML = tab.map((p) => link(p, "")).join("")
     + `<button type="button" id="sh-more" aria-haspopup="dialog">${shIcon("grid")}<span>Menu</span></button>`;
-  $("#sheet").innerHTML = `<div class="sh-grip" aria-hidden="true"></div><h4>Pages</h4><div class="grid">${pages.map((p) =>
-    `<a href="#/p/${esc(p.id)}" data-route="p-${esc(p.id)}">${shIcon(p.icon)}<span>${esc(p.name)}</span></a>`).join("")}
-    ${ouList().filter(([k]) => ouShown(k)).map(([k, t]) => `<a href="#/${k}" data-route="t-${k}">${shIcon(t.icon)}<span>${esc(t.title)}</span></a>`).join("")}
+  $("#sheet").innerHTML = `<div class="sh-grip" aria-hidden="true"></div>${menu.map(([n, l]) => `${n ? `<h4>${n}</h4>` : ""}<div class="grid">${l.map((x) => one(x, "")).join("")}</div>`).join("")}
+    <h4>Finanza</h4><div class="grid">
     <a href="#/reglages" data-route="settings">${shIcon("gear")}<span>Réglages</span></a>
     <a href="#" role="button" title="Signaler un problème" data-support>${shIcon("help")}<span>Support</span></a></div>`;
   $("#sh-more").addEventListener("click", () => { $("#sheet").classList.add("open"); $("#sheet-back").classList.add("open"); });

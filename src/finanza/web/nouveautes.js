@@ -2,6 +2,18 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.9.0", art: [["mois", "Menu rangé par sujet"], ["reg", "Noms plus clairs"]], parts: [
+    { cat: "Pages", t: "Un menu rangé par sujet",
+      p: "Le même rangement sur PC et sur téléphone.",
+      l: [["wallet", "Au quotidien", "Dépenses, opérations, plan du mois, paie et impôts."],
+        ["target", "Épargne et projets", "Épargne, objectifs et expatriation."],
+        ["trend", "Bourse et crypto", "Placements, actions et ETF, crypto et actualités."]] },
+    { cat: "Pages", t: "Trois pages changent de nom",
+      p: "Leur contenu reste le même, et la recherche trouve encore les anciens noms.",
+      l: [["list", "Opérations", "Remplace Budget : relevés, catégories et règles."],
+        ["bars", "Actions et ETF", "Remplace Analyse : avis, idées, secteurs et marchés."],
+        ["news", "Actualités", "Remplace Veille : les titres sur tes sociétés."]] },
+  ] },
   { v: "2.7.0", art: [["reg", "Barre de recherche"], ["vif", "Analyse des cryptos"]], go: ["#/crypto/analyse", "Voir l'analyse"], parts: [
     { cat: "Pages", t: "Une barre de recherche partout",
       p: "En haut du menu sur PC, la loupe sur téléphone. Rien de ce que tu tapes ne sort de ton PC.",
