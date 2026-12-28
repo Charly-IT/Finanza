@@ -3054,7 +3054,8 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
 .te-px { font-family: var(--display); font-size: 1.65rem; font-weight: 600; min-width: 8.5rem; } .te .pos { color: var(--good); } .te .neg { color: var(--bad); }
 .te-st { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; } .te-st span { display: block; font-size: .74rem; color: var(--muted); } .te-st b { font-size: .86rem; font-weight: 600; }
 .te-bar { display: flex; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; margin-bottom: .6rem; min-height: 32px; }
-.te-ma { display: flex; gap: .8rem; font-size: .76rem; } .te-m0 { color: var(--mid); } .te-m1 { color: var(--accent); } .te-m2 { color: var(--muted); }
+.te-ma { display: flex; flex-wrap: wrap; gap: .2rem .8rem; font-size: .76rem; } .te-m0 { color: var(--mid); } .te-m1 { color: var(--accent); } .te-m2 { color: var(--muted); }
+.te-avis { display: inline-flex; flex-wrap: wrap; gap: .2rem .6rem; color: var(--ink); } .te-avis b { font-weight: 600; }
 .te-cv { flex: 1; min-height: 430px; position: relative; touch-action: pan-y; }
 .te-cv .fzc-over { cursor: crosshair; }
 .te-tabs { display: flex; gap: 1.1rem; overflow-x: auto; scrollbar-width: none; max-width: 100%; } .te-tabs::-webkit-scrollbar { display: none; }

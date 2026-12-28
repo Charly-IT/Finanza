@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.10.2
+
+Terminal crypto : sur le graphique, les noms de deux niveaux proches (entrée, stop, objectif) ne se chevauchent plus.
+
 ## 2.10.1
 
 Terminal crypto : les boutons ne clignotent plus et gardent chaque clic pendant que les cours se mettent à jour. La liste des positions garde aussi sa place.

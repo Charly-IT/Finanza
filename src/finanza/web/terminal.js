@@ -21,6 +21,12 @@ function teGain(o) {
   const p = TE.prix && TE.prix[`${o.nom}USDT`], s = o.sens || -1, vu = o.prix * (1 + s * o.gain);
   return p && Math.abs(p / vu - 1) < 0.05 ? { gain: s * (p / o.prix - 1), prix: p } : { gain: o.gain, prix: vu };
 }
+/* La position du bot sur le contrat affiché : celle qui a été touchée dans la liste, sinon la plus récente */
+const teLigne = (o) => `${o.nom}${o.t}${o.canal}${o.prix}`;
+function teSuivie() {
+  const b = teBot(), cours = TE.d && TE.d.ticker.prix, L = b && cours ? b.ouvertes.filter((o) => `${o.nom}USDT` === TE.paire && Math.abs(o.prix / cours - 1) < 0.5) : [];
+  return L.find((o) => teLigne(o) === TE.ligne) || L[0] || null;
+}
 const teBotVal = (b) => b.valeur + b.ouvertes.reduce((n, o) => n + o.mise * (teGain(o).gain - o.gain), 0);
 
 /* Écrit ce HTML dans el en ne touchant qu'à ce qui change : un bouton garde son survol, son clic et sa place pendant que les chiffres bougent.
@@ -166,11 +172,12 @@ function teChart() {
   const mien = TE.d.compte.positions.filter((p) => p.paire === TE.paire && p.place === TE.place);
   for (const p of mien) niv.push([p.entree, tr("Entrée"), p.sens > 0 ? "good" : "bad"], [p.stop, tr("Stop"), "bad"], [p.but, tr("Objectif"), "good"], [p.liq, tr("Liquidation"), "mid"]);
   for (const o of TE.d.compte.ordres.filter((x) => x.paire === TE.paire && x.place === TE.place)) niv.push([o.prix, tr("Limite"), "accent"]);
-  const l = TE.ligne;
-  if (l && l.paire === TE.paire) niv.push([l.prix, tr("Entrée du bot"), l.sens > 0 ? "good" : "bad"], [l.stop, tr("Stop du bot"), "bad"]);
+  const l = teSuivie(), z = l && l.trace;
+  if (l) niv.push([l.prix, tr("Entrée du bot"), "accent"], [l.stop, tr("Stop du bot"), "bad"], [l.but, tr("Objectif du bot"), "good"]);
+  if (z) for (const [k, nom] of [["r", "Résistance"], ["s", "Support du cours"]]) for (const [p] of z[k]) niv.push([p, tr(nom), "mid"]);
   const der = pts[pts.length - 1];
-  teMets($("#te_ma"), [5, 10, 30].map((k, i) => (der[`m${k}`] ? `<span class="te-m${i}">MA${k} ${teN(der[`m${k}`], TE.d.dec)}</span>` : "")).join(""));
-  fzChart(box, { key: `te-${TE.place}-${TE.paire}-${TE.unite}`, height: () => box.clientHeight, mode: "candle", points: pts, fmt: (v) => teN(v, TE.d.dec), mas: ["m5", "m10", "m30"], levels: niv.filter((x) => x[0]) });
+  teMets($("#te_ma"), [5, 10, 30].map((k, i) => (der[`m${k}`] ? `<span class="te-m${i}">MA${k} ${teN(der[`m${k}`], TE.d.dec)}</span>` : "")).join("") + (z ? `<span class="te-avis">${teSens(l.sens)} <span>${{ resistance: "Sur une résistance", support: "Sur un support" }[z.ou] || "Entre deux niveaux"}</span> <b class="${z.tendance > 0 ? "pos" : "neg"}">${z.tendance > 0 ? "Tendance en hausse" : "Tendance en baisse"}</b></span>` : ""));
+  fzChart(box, { key: `te-${TE.place}-${TE.paire}-${TE.unite}`, height: () => box.clientHeight, mode: "candle", points: pts, fmt: (v) => teN(v, TE.d.dec), mas: ["m5", "m10", "m30"], levels: niv.filter((x) => x[0]), cadre: l ? [l.stop, l.but].filter(Boolean) : [], apres: z ? (box.clientWidth < 600 ? 5 : 10) : 0, traces: z ? [[z.l[0] * 1000, z.l[1], z.l[2] * 1000, z.l[3], z.tendance > 0 ? "good" : "bad"]] : [] });
 }
 function teZoom(box) {
   box.addEventListener("wheel", (e) => { e.preventDefault(); TE.vue = Math.max(25, Math.min(400, Math.round(TE.vue * (e.deltaY > 0 ? 1.15 : 0.87)))); teChart(); }, { passive: false });
@@ -280,7 +287,7 @@ function tePos(b, c) {
   const R = [], tous = b && TE.qui === "tous";
   if (teMoi()) for (const p of c.positions) R.push(`<tr data-cle="${esc(p.id)}">${teNomCase(p, p.place, "")}${teQui(false)}${teC("Marge", cyUsd(p.marge))}${teC("Entrée", teP(p.entree))}${teC("Cours", teP(p.prix))}${teC("Liquidation", teP(p.liq))}${TE.modif === p.id ? `<td data-l="${esc(tr("Stop / objectif"))}" class="te-ed"><input data-stop inputmode="decimal" aria-label="Stop" value="${p.stop ? String(p.stop).replace(".", ",") : ""}" placeholder="Stop"><input data-but inputmode="decimal" aria-label="Objectif" value="${p.but ? String(p.but).replace(".", ",") : ""}" placeholder="Objectif"><button type="button" class="btn small" data-garder="${esc(p.id)}">OK</button></td>`
     : teC("Stop / objectif", `<button type="button" class="te-lk" data-modif="${esc(p.id)}">${p.stop || p.but ? `${teP(p.stop)} / ${teP(p.but)}` : tr("Ajouter")}</button>`, "te-so")}${teC("Gain", `<b class="${cyCls(p.gain)}">${cyUsd(p.gain, 2, true)}</b><small>${cyR(p.gain / p.marge)}</small>`, "te-g")}<td class="te-ac"><button type="button" class="btn secondary small" data-fermer="${esc(p.id)}" data-part="50">50 %</button><button type="button" class="btn secondary small" data-fermer="${esc(p.id)}" data-part="100">Fermer</button></td></tr>`);
-  if (teLui()) for (const o of b.ouvertes) { const g = teGain(o); R.push(`<tr data-cle="${esc(`${o.nom}${o.t}${o.canal}${o.prix}`)}">${teNomCase(o, "binance", `data-entree="${+o.prix}" data-arret="${+o.stop || 0}" data-sens="${o.sens > 0 ? 1 : -1}"`)}${teQui(true)}${teC("Marge", cyUsd(o.mise))}${teC("Entrée", teP(o.prix))}${teC("Cours", teP(g.prix))}${teC("Liquidation", "—")}${teC("Stop / objectif", o.stop ? `${teP(o.stop)} / —` : "—", "te-so")}${teC("Gain", `<b class="${cyCls(g.gain)}">${cyUsd(o.mise * g.gain, 2, true)}</b><small>${cyR(g.gain)}</small>`, "te-g")}<td class="te-ac"><small class="muted">${o.fin ? `Ferme à ${new Date(o.fin).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""}</small></td></tr>`); }
+  if (teLui()) for (const o of b.ouvertes) { const g = teGain(o); R.push(`<tr data-cle="${esc(teLigne(o))}">${teNomCase(o, "binance", `data-ligne="${esc(teLigne(o))}"`)}${teQui(true)}${teC("Marge", cyUsd(o.mise))}${teC("Entrée", teP(o.prix))}${teC("Cours", teP(g.prix))}${teC("Liquidation", "—")}${teC("Stop / objectif", o.stop ? `${teP(o.stop)} / ${teP(o.but)}` : "—", "te-so")}${teC("Gain", `<b class="${cyCls(g.gain)}">${cyUsd(o.mise * g.gain, 2, true)}</b><small>${cyR(g.gain)}</small>`, "te-g")}<td class="te-ac"><small class="muted">${o.fin ? `Ferme à ${new Date(o.fin).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""}</small></td></tr>`); }
   return teTab(["Contrat", ...(tous ? ["Compte"] : []), "Marge", "Entrée", "Cours", "Liquidation", "Stop / objectif", "Gain", ""], R, "Aucune position ouverte");
 }
 function teOrd(_b, c) {
@@ -336,7 +343,7 @@ async function teClick(e) {
   else if (d.px) { TE.type = "limite"; teForm(); $("#te_f").elements.prix.value = d.px.replace(".", ","); teCompte(); }
   else if (d.onglet) { TE.onglet = d.onglet; teBas(true); }
   else if (d.qui) { TE.qui = d.qui; teBas(true); }
-  else if (d.voir) { TE.ligne = d.entree ? { paire: d.voir, prix: +d.entree, stop: +d.arret, sens: +d.sens } : null; await teVoir({ place: d.place, paire: d.voir }); if (window.innerWidth < 1024) $("#te_top").scrollIntoView({ block: "start" }); }
+  else if (d.voir) { TE.ligne = d.ligne || null; await teVoir({ place: d.place, paire: d.voir }); if (window.innerWidth < 1024) $("#te_top").scrollIntoView({ block: "start" }); }
   else if (d.fermer) fait(() => send(`/terminal/fermer/${encodeURIComponent(d.fermer)}`, "POST", { part: +d.part }), "Position fermée.");
   else if (d.annuler) fait(() => api(`/terminal/ordre/${encodeURIComponent(d.annuler)}`, { method: "DELETE" }), "Ordre annulé.");
   else if (d.modif) { TE.modif = d.modif; teBas(true); $("[data-stop]").focus(); }

@@ -240,12 +240,12 @@ class FzChart {
     ctx.font = `11px ${C.font}`;
     // largeur de l'axe de droite selon les libellés
     const items0 = candle ? this.candles(Math.floor(W / 6)) : pts;
-    const lo0 = Math.min(...items0.map((p) => (candle ? p.l : Math.min(p.c, p.lo ?? p.c, p.w ?? p.c))), ...(this.d.ref ? [this.d.ref] : []));
-    const hi0 = Math.max(...items0.map((p) => (candle ? p.h : Math.max(p.c, p.hi ?? p.c, p.w ?? p.c))), ...(this.d.ref ? [this.d.ref] : []));
+    const lo0 = Math.min(...items0.map((p) => (candle ? p.l : Math.min(p.c, p.lo ?? p.c, p.w ?? p.c))), ...(this.d.ref ? [this.d.ref] : []), ...(this.d.cadre || []));
+    const hi0 = Math.max(...items0.map((p) => (candle ? p.h : Math.max(p.c, p.hi ?? p.c, p.w ?? p.c))), ...(this.d.ref ? [this.d.ref] : []), ...(this.d.cadre || []));      // cadre : prix à garder visibles
     const R = Math.max(46, Math.ceil(Math.max(ctx.measureText(this.fmtV(hi0, true)).width, ctx.measureText(this.fmtV(lo0, true)).width)) + 18);
     const P = { l: 6, r: R, t: 12, b: 24 + VB };
     const x0 = P.l, x1 = W - P.r, y0 = P.t, y1 = H - P.b;
-    const items = candle ? this.candles(Math.floor((x1 - x0) / 6)) : pts;
+    const items = candle ? this.candles(Math.floor((x1 - x0) / 6) - (this.d.apres || 0)) : pts;
     const n = items.length;
     let lo = lo0, hi = hi0;
     const less = ((this.d.minSpan || 0) - (hi - lo)) / 2;          // une variation minuscule ne doit pas ressembler à une chute
@@ -275,7 +275,7 @@ class FzChart {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const slot = (x1 - x0) / n;
+    const slot = (x1 - x0) / (n + (this.d.apres || 0));             // apres : place vide à droite, pour prolonger un tracé
     const xAt = candle ? (i) => x0 + (i + 0.5) * slot : (i) => x0 + (i / Math.max(1, n - 1)) * (x1 - x0);
     const yAt = (v) => y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0);
     const ref = this.d.ref;
@@ -370,13 +370,27 @@ class FzChart {
       items.forEach((c, i) => { const v = this.d.pts[c.i1][k]; if (v == null) return; if (on) ctx.lineTo(xAt(i), yAt(v)); else ctx.moveTo(xAt(i), yAt(v)); on = true; });
       ctx.stroke();
     });
+    // tracés : une droite entre deux moments, prolongée en pointillé dans la place vide à droite
+    for (const [ta, va, tb, vb, c] of candle ? this.d.traces || [] : []) {
+      const T = items.map((q) => +new Date(q.t)), pas = (T[n - 1] - T[0]) / Math.max(1, n - 1), ou = (t) => xAt((t - T[n - 1]) / pas + n - 1);
+      const xa = ou(ta), xb = ou(tb), pen = (vb - va) / (xb - xa || 1), xn = Math.max(xb, xAt(n - 1)), y = (x) => yAt(va + pen * (x - xa));
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+      ctx.strokeStyle = C[c] || C.accent; ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(xa, y(xa)); ctx.lineTo(xn, y(xn)); ctx.stroke();
+      ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.moveTo(xn, y(xn)); ctx.lineTo(x1, y(x1)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
     // niveaux : entrée, stop, objectif, liquidation
+    const noms = [];
     for (const [v, nom, c] of this.d.levels || []) {
       if (v <= lo || v >= hi) continue;
       const y = Math.round(yAt(v)) + 0.5, cc = C[c] || C.accent;
       ctx.strokeStyle = fzcAlpha(cc, 0.8); ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
       ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = cc; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(nom, x0 + 4, y - 4); ctx.textBaseline = "middle";
+      ctx.fillStyle = cc; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; const lg = ctx.measureText(nom).width + 10;
+      let nx = x0 + 4;
+      for (const [ny, a, b] of noms) if (Math.abs(ny - y) < 13 && nx < b && nx + lg > a) nx = b;       // deux niveaux proches : leurs noms se suivent
+      noms.push([y, nx, nx + lg]); ctx.fillText(nom, nx, y - 4); ctx.textBaseline = "middle";
     }
     // dates à repérer : un trait fin et son nom en haut
     if (p >= 1) for (const m of this.d.marks || []) {
