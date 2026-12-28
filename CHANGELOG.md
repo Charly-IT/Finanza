@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.7.2
+
+Page du simulateur crypto : le deuxième bot en argent fictif peut suivre plusieurs canaux.
+
 ## 2.7.1
 
 Page du simulateur crypto : place pour un deuxième bot en argent fictif, sur les installations qui en ont un.

@@ -344,8 +344,10 @@ function cyBot(b) {
       <p class="muted small">Montées trop rapides pour être saines. Depuis 2023, 7 sur 10 ont baissé dans la semaine.</p></section>`}`;
 }
 /* Le bot d'alertes : ce qu'il a pris, ce qu'il a laissé, gains et pertes ensemble */
+const CY_CANAL = { envolees: "Envolées", baleines: "Baleines", sonar: "Coin Sonar" };
+function cyCanal(b) { return (b.canaux || {})[CY.canal] || b; }
 function cyAlert(b) {
-  const n = (v) => cyUsd(v, cyDec(v)), g = b.valeur - b.capital, B = b.bilan, nb = B.gagnes + B.perdus, k = (l, v, s) => `<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`, E = b.essai || {};
+  const n = (v) => cyUsd(v, cyDec(v)), g = b.valeur - b.capital, B = b.bilan, nb = B.gagnes + B.perdus, k = (l, v, s) => `<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`, E = b.essai || {}, achat = b.sens > 0;
   const min = (m) => (m < 60 ? `${anNum(m, 0)} min` : `${anNum(m / 60, 0)} h`), row = (t, v) => `<div class="two"><span>${t}</span><b>${v}</b></div>`;
   return `<section class="card" data-k="cy-al" data-w="12" data-pub><div class="card-h"><h2>Bot alertes <span class="pill">Argent fictif</span></h2><span class="muted small">${srAgo(Date.parse(b.vu) / 1000)}</span></div>
       <div class="bo-kpi">${k("Valeur", cyUsd(b.valeur), `${cyUsd(b.capital, 0)} au départ`)}${k("Résultat", `<span class="${cyCls(g)}">${cyUsd(g, 2, true)}</span>`, cyR(g / b.capital))}
@@ -354,7 +356,7 @@ function cyAlert(b) {
     <section class="card" data-k="cy-al-bilan" data-w="4" data-pub><div class="card-h"><h2>Résultats</h2><span class="muted small">${anNum(b.prises, 0)} / ${anNum(b.recues, 0)}</span></div>
       ${nb ? `<div class="al-res">${row("Gagnés", `<span class="pos">${anNum(B.gagnes, 0)}</span>`)}${row("Perdus", `<span class="neg">${anNum(B.perdus, 0)}</span>`)}${row("Gain moyen", B.gain == null ? "–" : cyR(B.gain, 1))}${row("Perte moyenne", B.perte == null ? "–" : cyR(B.perte, 1))}${row("Série en cours", `${anNum(Math.abs(B.serie), 0)} ${B.serie > 0 ? "gagnés" : "perdus"}`)}${row("Durée habituelle", min(B.minutes))}</div>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}</section>
     <section class="card" data-k="cy-al-ouvertes" data-w="4" data-pub><div class="card-h"><h2>Positions ouvertes</h2></div>
-      ${b.ouvertes.length ? `<ul class="list cy-log bo-w1">${b.ouvertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>Vente à ${n(o.prix)} · ${cyWhen(o.t)}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.mise, 0)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position ouverte</p>`}</section>
+      ${b.ouvertes.length ? `<ul class="list cy-log bo-w1">${b.ouvertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>${achat ? `Achat à ${n(o.prix)} · ${cyWhen(o.t)}` : `Vente à ${n(o.prix)} · ${cyWhen(o.t)}`}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.mise, 0)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position ouverte</p>`}</section>
     <section class="card" data-k="cy-al-fermees" data-w="4" data-pub><div class="card-h"><h2>Positions fermées</h2></div>
       ${b.fermees.length ? `<ul class="list cy-log bo-w1">${b.fermees.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>${esc(o.motif)} · ${min(o.minutes)}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.somme, 2, true)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}</section>
     <section class="card" data-k="cy-al-recues" data-w="4" data-pub><div class="card-h"><h2>Dernières alertes</h2></div>
@@ -369,12 +371,13 @@ async function cySimu(pane) {
   if (!pane.isConnected) return;
   const V = [d.bot && ["bot", "Bot crypto"], d.alertes && ["alertes", "Bot alertes"], ["simu", "Ma simulation"]].filter(Boolean), vue = (V.find(([x]) => x === CY.vue) || V[0])[0], mix = V.length > 1, bot = vue === "bot", al = vue === "alertes";                              // le bot et la simulation ne se mélangent pas
   if (bot || al) Object.assign(d, { actif: false, cryptos: [], tests: [], erreur: "" });
+  const canaux = al && d.alertes.canaux ? ["envolees", ...Object.keys(d.alertes.canaux)] : [], ab = al ? cyCanal(d.alertes) : null, canal = ab && ab !== d.alertes ? CY.canal : "envolees";
   const L = d.cryptos || [], c = L.find((x) => x.crypto === CY.coin) || L[0], left = (pane.querySelector(".cy-chips") || {}).scrollLeft || 0, y = window.scrollY;
-  pane.innerHTML = `${mix ? `<div class="seg bo-vue" role="group" aria-label="Simulateur">${V.map(([x, t]) => `<button type="button" data-vue="${x}" aria-pressed="${x === vue}">${t}</button>`).join("")}</div>` : ""}${d.actif && !CY.form ? `<div class="ou-row cy-bar"><span class="muted small">${CY_BG[d.bougie]}${d.vu ? ` · ${srAgo(Date.parse(d.vu) / 1000)}` : ""}</span><span class="spacer"></span>
+  pane.innerHTML = `${mix ? `<div class="seg bo-vue" role="group" aria-label="Simulateur">${V.map(([x, t]) => `<button type="button" data-vue="${x}" aria-pressed="${x === vue}">${t}</button>`).join("")}</div>` : ""}${canaux.length ? `<div class="seg bo-vue" role="group" aria-label="Canal">${canaux.map((x) => `<button type="button" data-canal="${esc(x)}" aria-pressed="${x === canal}">${CY_CANAL[x] || esc(x)}</button>`).join("")}</div>` : ""}${d.actif && !CY.form ? `<div class="ou-row cy-bar"><span class="muted small">${CY_BG[d.bougie]}${d.vu ? ` · ${srAgo(Date.parse(d.vu) / 1000)}` : ""}</span><span class="spacer"></span>
       <button class="btn secondary small" type="button" id="cy_p">${d.marche ? "Mettre en pause" : "Reprendre"}</button><button class="btn secondary small" type="button" id="cy_n">Recommencer</button></div>` : ""}
     ${d.erreur ? `<p class="neg small">Hyperliquid ne répond pas. La simulation rattrapera son retard.</p>` : ""}
     ${c ? `<div class="cy-chips" role="group" aria-label="Cryptos suivies">${L.map((x) => `<button type="button" data-c="${esc(x.crypto)}" aria-pressed="${x === c}" title="${CY_ST[x.etat].n}">${cyIc(x.etat)}<b>${esc(x.crypto)}</b><small>${cyP(x.confiance, d.seuil)}</small></button>`).join("")}</div>` : ""}
-    <div class="dash" id="ou_grid">${bot ? cyBot(d.bot) : al ? cyAlert(d.alertes) : !d.actif || CY.form ? cyForm(d) : ""}${d.actif ? cyBook(d) : ""}
+    <div class="dash" id="ou_grid">${bot ? cyBot(d.bot) : al ? cyAlert(ab) : !d.actif || CY.form ? cyForm(d) : ""}${d.actif ? cyBook(d) : ""}
       ${c ? cyProb(d, c) + cyMat(d, c) + d.etats.map((e) => cyState(d, e)).join("") + cyOpen(d) + cyLog(d)
     : d.actif && d.marche ? `<section class="card" data-k="cy-attente" data-w="8" data-pub><p class="loading">${d.lus < d.total ? `Lecture des cours : ${d.lus} sur ${d.total}` : "Apprentissage du modèle…"}</p></section>` : ""}
       ${d.actif || d.tests.length ? cyPast(d) : ""}</div>`;
@@ -382,9 +385,10 @@ async function cySimu(pane) {
   if (d.actif && d.courbe.length > 1) fzChart($("#cy_cv"), { key: `cy-simu-${d.debut}`, height: 120, candles: false, fmt: (v) => cyUsd(v), points: d.courbe.map(([t, v]) => ({ t, c: v })) });
   if (bot && d.bot.courbe && d.bot.courbe.length > 1) fzChart($("#cy_bot"), { key: `cy-bot-${d.bot.depuis}`, height: () => $("#cy_bot").clientHeight, candles: false, color: "accent", minSpan: d.bot.capital * 0.02, fmt: (v, axis) => cyUsd(v, axis ? 0 : 2),
     points: d.bot.courbe.map(([t, v], i) => ({ t, c: v, ...(d.bot.courbe_btc ? { w: d.bot.courbe_btc[i] } : {}) })), extra: (i) => (d.bot.courbe_btc ? `<span class="muted">Bitcoin gardé : ${cyUsd(d.bot.courbe_btc[i])}</span>` : "") });
-  if (al && d.alertes.courbe.length > 1) fzChart($("#cy_al"), { key: `cy-al-${d.alertes.depuis}`, height: () => $("#cy_al").clientHeight, candles: false, color: "accent", minSpan: d.alertes.capital * 0.02, fmt: (v, axis) => cyUsd(v, axis ? 0 : 2), points: d.alertes.courbe.map(([t, v]) => ({ t, c: v })) });
+  if (al && ab.courbe.length > 1) fzChart($("#cy_al"), { key: `cy-al-${canal}-${ab.depuis}`, height: () => $("#cy_al").clientHeight, candles: false, color: "accent", minSpan: ab.capital * 0.02, fmt: (v, axis) => cyUsd(v, axis ? 0 : 2), points: ab.courbe.map(([t, v]) => ({ t, c: v })) });
   pane.querySelectorAll("[data-bh]").forEach((x) => x.addEventListener("click", act(() => { CY.bh = +x.dataset.bh; })));
   pane.querySelectorAll("[data-vue]").forEach((x) => x.addEventListener("click", act(() => { CY.vue = x.dataset.vue; })));
+  pane.querySelectorAll("[data-canal]").forEach((x) => x.addEventListener("click", act(() => { CY.canal = x.dataset.canal; })));
   if (left) pane.querySelector(".cy-chips").scrollLeft = left;
   const f = $("#cy_f"), on = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", act(fn)); };
   if (f) f.addEventListener("submit", (e) => {

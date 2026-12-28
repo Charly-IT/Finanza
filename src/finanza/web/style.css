@@ -2890,7 +2890,7 @@ a.ou-coin { color: var(--ink); } a.ou-coin:hover { text-decoration: none; color:
 .cy-av { width: auto; min-width: 48px; padding: 0 .4rem; font-size: .72rem; font-weight: 700; }
 .cy-log { max-height: 420px; overflow-y: auto; }
 /* bot : chiffres clés, anneau, prévisions en barres */
-.bo-all { margin-top: .7rem; } .bo-vue { margin-bottom: 1rem; }
+.bo-all { margin-top: .7rem; } .bo-vue { margin: 0 .6rem 1rem 0; }
 .bo-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .bo-kpi > div { display: grid; gap: .15rem; padding: 0 1.25rem; border-left: 1px solid var(--line); min-width: 0; } .bo-kpi > div:first-child { padding-left: 0; border-left: 0; }
 .bo-kpi span { font-size: .8rem; color: var(--muted); } .bo-kpi b { font-size: 1.6rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; } .bo-kpi b span { font-size: inherit; } .bo-kpi small { font-size: .82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; } .bo-kpi small span { font-size: inherit; }
 .al-ess + p { margin-top: 1rem; } .al-ess { row-gap: 1rem; }
