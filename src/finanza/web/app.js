@@ -366,7 +366,7 @@ async function liveDraw() {
     const [pages, tools] = await Promise.all([api("/pages"), api("/outils")]);
     if (JSON.stringify([pages, tools]) !== JSON.stringify([state.pages, state.tools])) { state.pages = pages; state.tools = tools; shBuild(); shHighlight(route().name); }
     const r = route(), p = pages.find((x) => x.id === r.pid);
-    if (p) await cdLive($("#app"), p); else if (r.pid || r.name === "alerts" || LIVE_TOOLS.includes(r.tool)) await render();
+    if (p) await cdLive($("#app"), p); else if (r.pid || r.name === "alerts" || (LIVE_TOOLS.includes(r.tool) && !teVit())) await render();
   } catch { /* serveur arrêté ou verrouillé : au prochain passage */ }
   setTimeout(() => { LIVE.busy = FX.calm = false; document.body.style.minHeight = ""; }, 400);
 }

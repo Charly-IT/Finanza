@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.10.1
+
+Terminal crypto : les boutons ne clignotent plus et gardent chaque clic pendant que les cours se mettent à jour. La liste des positions garde aussi sa place.
+
 ## 2.10.0
 
 Crypto : le Simulateur devient le Terminal, un seul écran de trading en argent fictif.
