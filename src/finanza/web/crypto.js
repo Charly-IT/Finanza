@@ -344,26 +344,27 @@ function cyBot(b) {
       <p class="muted small">Montées trop rapides pour être saines. Depuis 2023, 7 sur 10 ont baissé dans la semaine.</p></section>`}`;
 }
 /* Le bot d'alertes : ce qu'il a pris, ce qu'il a laissé, gains et pertes ensemble */
-const CY_CANAL = { envolees: "Envolées", baleines: "Baleines", sonar: "Coin Sonar" };
-function cyCanal(b) { return (b.canaux || {})[CY.canal] || b; }
+const CY_CANAL = { apprenti: "Apprenti", envolees: "Envolées", baleines: "Baleines", sonar: "Coin Sonar" };
+function cyCanal(b) { const c = b.canaux || {}; return CY.canal === "envolees" ? b : c[CY.canal] || c.apprenti || b; }
 function cyAlert(b) {
-  const n = (v) => cyUsd(v, cyDec(v)), g = b.valeur - b.capital, B = b.bilan, nb = B.gagnes + B.perdus, k = (l, v, s) => `<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`, E = b.essai || {}, achat = b.sens > 0;
+  const n = (v) => cyUsd(v, cyDec(v)), g = b.valeur - b.capital, B = b.bilan, nb = B.gagnes + B.perdus, k = (l, v, s) => `<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`, E = b.essai || {}, X = b.ecole, lignes = X ? X.tri : E.lignes;
+  const de = (o) => (o.canal ? ` <span class="muted small">${CY_CANAL[o.canal] || ""}</span>` : "");
   const min = (m) => (m < 60 ? `${anNum(m, 0)} min` : `${anNum(m / 60, 0)} h`), row = (t, v) => `<div class="two"><span>${t}</span><b>${v}</b></div>`;
   return `<section class="card" data-k="cy-al" data-w="12" data-pub><div class="card-h"><h2>Bot alertes <span class="pill">Argent fictif</span></h2><span class="muted small">${srAgo(Date.parse(b.vu) / 1000)}</span></div>
       <div class="bo-kpi">${k("Valeur", cyUsd(b.valeur), `${cyUsd(b.capital, 0)} au départ`)}${k("Résultat", `<span class="${cyCls(g)}">${cyUsd(g, 2, true)}</span>`, cyR(g / b.capital))}
         ${k("Face au bitcoin", cyPl(g / b.capital - b.bitcoin), `Bitcoin : ${cyR(b.bitcoin)}`)}${k("Pire baisse", `${anNum(b.chute * 100, 1)} %`, "depuis le plus haut")}</div></section>
-    <section class="card" data-k="cy-al-courbe" data-w="8" data-pub><div class="card-h"><h2>Évolution</h2></div><div id="cy_al" class="cy-cv"></div><p class="muted small">Depuis le ${cyDay(b.depuis)}. Aucun ordre réel n'est envoyé.</p></section>
+    <section class="card" data-k="cy-al-ouvertes" data-w="8" data-pub><div class="card-h"><h2>Positions ouvertes</h2><span class="muted small">${b.ouvertes.length ? anNum(b.encours || b.ouvertes.length, 0) : ""}</span></div>
+      ${b.ouvertes.length ? `<ul class="list cy-log bo-w1">${b.ouvertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}${de(o)}<small>${(o.sens || b.sens) > 0 ? `Achat à ${n(o.prix)} · ${cyWhen(o.t)}` : `Vente à ${n(o.prix)} · ${cyWhen(o.t)}`}</small></span><span class="r">${cyR(o.gain, 1)}<small><span class="${cyCls(o.gain)}">${cyUsd(o.mise * o.gain, 2, true)}</span></small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position ouverte</p>`}</section>
     <section class="card" data-k="cy-al-bilan" data-w="4" data-pub><div class="card-h"><h2>Résultats</h2><span class="muted small">${anNum(b.prises, 0)} / ${anNum(b.recues, 0)}</span></div>
       ${nb ? `<div class="al-res">${row("Gagnés", `<span class="pos">${anNum(B.gagnes, 0)}</span>`)}${row("Perdus", `<span class="neg">${anNum(B.perdus, 0)}</span>`)}${row("Gain moyen", B.gain == null ? "–" : cyR(B.gain, 1))}${row("Perte moyenne", B.perte == null ? "–" : cyR(B.perte, 1))}${row("Série en cours", `${anNum(Math.abs(B.serie), 0)} ${B.serie > 0 ? "gagnés" : "perdus"}`)}${row("Durée habituelle", min(B.minutes))}</div>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}</section>
-    <section class="card" data-k="cy-al-ouvertes" data-w="4" data-pub><div class="card-h"><h2>Positions ouvertes</h2></div>
-      ${b.ouvertes.length ? `<ul class="list cy-log bo-w1">${b.ouvertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>${achat ? `Achat à ${n(o.prix)} · ${cyWhen(o.t)}` : `Vente à ${n(o.prix)} · ${cyWhen(o.t)}`}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.mise, 0)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position ouverte</p>`}</section>
-    <section class="card" data-k="cy-al-fermees" data-w="4" data-pub><div class="card-h"><h2>Positions fermées</h2></div>
-      ${b.fermees.length ? `<ul class="list cy-log bo-w1">${b.fermees.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>${esc(o.motif)} · ${min(o.minutes)}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.somme, 2, true)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}</section>
+    <section class="card" data-k="cy-al-courbe" data-w="8" data-pub><div class="card-h"><h2>Évolution</h2></div><div id="cy_al" class="cy-cv"></div><p class="muted small">Depuis le ${cyDay(b.depuis)}. Aucun ordre réel n'est envoyé.</p></section>
     <section class="card" data-k="cy-al-recues" data-w="4" data-pub><div class="card-h"><h2>Dernières alertes</h2></div>
-      ${b.alertes.length ? `<ul class="list cy-log bo-w1">${b.alertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}<small>${cyWhen(o.t)} · ${cyR(o.hausse, 1)}</small></span><span class="r">${o.raison ? `<small>${esc(o.raison)}</small>` : `<span class="pill">Prise</span>`}</span></li>`).join("")}</ul>` : `<p class="empty">En attente de la prochaine alerte</p>`}</section>
-    ${!E.lignes ? "" : `<section class="card" data-k="cy-al-passe" data-w="12" data-pub><div class="card-h"><h2>Essai sur le passé</h2></div>
-      <div class="bo-kpi al-ess">${E.lignes.map((x) => k(esc(x.nom), cyR(x.gain, 2), `${anNum(x.trades, 0)} positions · marge de ${cyR(x.marge[0], 1)} à ${cyR(x.marge[1], 1)}`)).join("")}</div>
-      <p class="muted small"><span>Gain moyen par position, frais compris.</span> <span>${E.prouve ? "Le passé ne garantit rien." : "La marge d'erreur touche zéro : la méthode n'est pas prouvée."}</span></p></section>`}`;
+      ${b.alertes.length ? `<ul class="list cy-log bo-w1">${b.alertes.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}${de(o)}<small>${cyWhen(o.t)} · ${cyR(o.hausse, 1)}</small></span><span class="r">${o.raison ? `<small>${esc(o.raison)}</small>` : `<span class="pill">Prise</span>`}</span></li>`).join("")}</ul>` : `<p class="empty">En attente de la prochaine alerte</p>`}</section>
+    <section class="card" data-k="cy-al-fermees" data-w="${lignes ? 4 : 12}" data-pub><div class="card-h"><h2>Positions fermées</h2></div>
+      ${b.fermees.length ? `<ul class="list cy-log bo-w1">${b.fermees.map((o) => `<li>${cyLg(o.nom)}<span class="t">${esc(o.nom)}${de(o)}<small>${esc(o.motif)} · ${min(o.minutes)}</small></span><span class="r">${cyR(o.gain, 1)}<small>${cyUsd(o.somme, 2, true)}</small></span></li>`).join("")}</ul>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}</section>
+    ${!lignes ? "" : `<section class="card" data-k="cy-al-passe" data-w="8" data-pub><div class="card-h"><h2>${X ? "Apprentissage" : "Essai sur le passé"}</h2></div>
+      ${lignes.length ? `<div class="bo-kpi al-ess">${lignes.map((x) => k(esc(x.nom), cyR(x.gain, 2), x.marge ? `${anNum(x.trades, 0)} positions · marge de ${cyR(x.marge[0], 1)} à ${cyR(x.marge[1], 1)}` : `${anNum(x.trades, 0)} positions`)).join("")}</div>` : `<p class="empty">Aucune position fermée pour l'instant</p>`}
+      <p class="muted small"><span>Gain moyen par position, frais compris.</span> <span>${X ? `${anNum(X.neuves, 0)} alertes apprises en direct.` : E.prouve ? "Le passé ne garantit rien." : "La marge d'erreur touche zéro : la méthode n'est pas prouvée."}</span>${X && X.moment ? ` <span>Dernier apprentissage : ${cyWhen(X.moment)}</span>` : ""}</p></section>`}`;
 }
 async function cySimu(pane) {
   clearTimeout(CY.t);
@@ -371,8 +372,8 @@ async function cySimu(pane) {
   if (!pane.isConnected) return;
   const V = [d.bot && ["bot", "Bot crypto"], d.alertes && ["alertes", "Bot alertes"], ["simu", "Ma simulation"]].filter(Boolean), vue = (V.find(([x]) => x === CY.vue) || V[0])[0], mix = V.length > 1, bot = vue === "bot", al = vue === "alertes";                              // le bot et la simulation ne se mélangent pas
   if (bot || al) Object.assign(d, { actif: false, cryptos: [], tests: [], erreur: "" });
-  const canaux = al && d.alertes.canaux ? ["envolees", ...Object.keys(d.alertes.canaux)] : [], ab = al ? cyCanal(d.alertes) : null, canal = ab && ab !== d.alertes ? CY.canal : "envolees";
-  const L = d.cryptos || [], c = L.find((x) => x.crypto === CY.coin) || L[0], left = (pane.querySelector(".cy-chips") || {}).scrollLeft || 0, y = window.scrollY;
+  const canaux = al && d.alertes.canaux ? Object.keys(CY_CANAL).filter((x) => x === "envolees" || d.alertes.canaux[x]) : [], ab = al ? cyCanal(d.alertes) : null, canal = al ? canaux.find((x) => d.alertes.canaux[x] === ab) || "envolees" : "";
+  const L = d.cryptos || [], c = L.find((x) => x.crypto === CY.coin) || L[0], left = (pane.querySelector(".cy-chips") || {}).scrollLeft || 0, y = window.scrollY, listes = Object.fromEntries([...pane.querySelectorAll("[data-k] > .cy-log")].map((x) => [x.parentNode.dataset.k, x.scrollTop]));
   pane.innerHTML = `${mix ? `<div class="seg bo-vue" role="group" aria-label="Simulateur">${V.map(([x, t]) => `<button type="button" data-vue="${x}" aria-pressed="${x === vue}">${t}</button>`).join("")}</div>` : ""}${canaux.length ? `<div class="seg bo-vue" role="group" aria-label="Canal">${canaux.map((x) => `<button type="button" data-canal="${esc(x)}" aria-pressed="${x === canal}">${CY_CANAL[x] || esc(x)}</button>`).join("")}</div>` : ""}${d.actif && !CY.form ? `<div class="ou-row cy-bar"><span class="muted small">${CY_BG[d.bougie]}${d.vu ? ` · ${srAgo(Date.parse(d.vu) / 1000)}` : ""}</span><span class="spacer"></span>
       <button class="btn secondary small" type="button" id="cy_p">${d.marche ? "Mettre en pause" : "Reprendre"}</button><button class="btn secondary small" type="button" id="cy_n">Recommencer</button></div>` : ""}
     ${d.erreur ? `<p class="neg small">Hyperliquid ne répond pas. La simulation rattrapera son retard.</p>` : ""}
@@ -401,8 +402,10 @@ async function cySimu(pane) {
   on("#cy_p", () => send("/simulateur", "PUT", { marche: !d.marche }));
   pane.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", act(() => { CY.coin = b.dataset.c; })));
   ouGrid(pane);
+  if (al) pane.querySelectorAll("[data-k] > .cy-log").forEach((x) => { x.scrollTop = listes[x.parentNode.dataset.k] || 0; });
   if (window.scrollY !== y) window.scrollTo(0, y);
-  if (d.actif && d.marche) cyNext(pane, c ? 20000 : 3000);
+  if (al) cyNext(pane, 15000);
+  else if (d.actif && d.marche) cyNext(pane, c ? 20000 : 3000);
 }
 /* La page suit la simulation toute seule, sans couper une saisie ni un détail ouvert */
 function cyNext(pane, ms) {
