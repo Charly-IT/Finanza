@@ -26,7 +26,7 @@ function fzcColors() {
   const read = (v, fb) => { probe.style.color = fb; probe.style.color = `var(${v}, ${fb})`; return getComputedStyle(probe).color || fb; };
   const c = {
     good: read("--good", "#3ddc97"), bad: read("--bad", "#ff6b81"), accent: read("--accent", "#7c9cff"),
-    muted: read("--muted", "#8b93a7"), ink: read("--ink", "#ffffff"), grid: read("--chart-grid", "rgba(255,255,255,.08)"),
+    mid: read("--mid", "#f2c55c"), muted: read("--muted", "#8b93a7"), ink: read("--ink", "#ffffff"), grid: read("--chart-grid", "rgba(255,255,255,.08)"),
     line2: read("--line-2", "rgba(255,255,255,.18)"), card: read("--card-hi", "#1b1f2a"),
   };
   probe.remove();
@@ -93,7 +93,7 @@ class FzChart {
   /* Bouton courbe / bougies, dans le coin du graphique */
   syncBtn() {
     let b = this.box.querySelector(":scope > .fzc-mode");
-    if (this.d && this.d.candles === false) { if (b) b.remove(); return; }
+    if (this.d && (this.d.candles === false || this.d.mode)) { if (b) b.remove(); return; }
     if (!b) {
       b = document.createElement("button");
       b.type = "button"; b.className = "fzc-mode";
@@ -113,7 +113,7 @@ class FzChart {
     const pts = (d.points || []).map((p) => {
       const c = +p.c;
       return { t: typeof p.t === "number" ? p.t : Date.parse(p.t), c, o: p.o != null ? +p.o : null, h: p.h != null ? +p.h : null, l: p.l != null ? +p.l : null, v: +p.v || 0,
-        ...(p.lo != null ? { lo: +p.lo, hi: +p.hi } : {}), ...(p.w != null ? { w: +p.w } : {}) };
+        ...(p.lo != null ? { lo: +p.lo, hi: +p.hi } : {}), ...(p.w != null ? { w: +p.w } : {}), ...Object.fromEntries((d.mas || []).map((k) => [k, p[k]])) };
     }).filter((p) => Number.isFinite(p.c) && Number.isFinite(p.t));
     const sameKey = this.key === d.key && this.d;
     this.d = { ...d, pts };
@@ -234,7 +234,7 @@ class FzChart {
       this.geo = null; this.dot.style.opacity = 0;
       return;
     }
-    const candle = FZC.mode === "candle" && this.d.candles !== false;
+    const candle = (this.d.mode || FZC.mode) === "candle" && this.d.candles !== false;
     const vmaxRaw = Math.max(...pts.map((p) => p.v));
     const VB = vmaxRaw > 0 && this.d.volume !== false ? Math.round(Math.min(56, H * 0.17)) : 0;
     ctx.font = `11px ${C.font}`;
@@ -363,6 +363,21 @@ class FzChart {
       }
     }
     ctx.restore();
+    // moyennes mobiles : un trait fin par moyenne
+    if (candle) (this.d.mas || []).forEach((k, j) => {
+      ctx.strokeStyle = [C.mid, C.accent, C.muted][j % 3]; ctx.lineWidth = 1.2; ctx.beginPath();
+      let on = false;
+      items.forEach((c, i) => { const v = this.d.pts[c.i1][k]; if (v == null) return; if (on) ctx.lineTo(xAt(i), yAt(v)); else ctx.moveTo(xAt(i), yAt(v)); on = true; });
+      ctx.stroke();
+    });
+    // niveaux : entrée, stop, objectif, liquidation
+    for (const [v, nom, c] of this.d.levels || []) {
+      if (v <= lo || v >= hi) continue;
+      const y = Math.round(yAt(v)) + 0.5, cc = C[c] || C.accent;
+      ctx.strokeStyle = fzcAlpha(cc, 0.8); ctx.lineWidth = 1; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = cc; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.fillText(nom, x0 + 4, y - 4); ctx.textBaseline = "middle";
+    }
     // dates à repérer : un trait fin et son nom en haut
     if (p >= 1) for (const m of this.d.marks || []) {
       if (m.i <= 0 || m.i >= n) continue;

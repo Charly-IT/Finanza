@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.10.0", art: [["vif", "Terminal"], ["reg", "Carnet d'ordres"]], go: ["#/crypto/simulateur", "Ouvrir le Terminal"], parts: [
+    { cat: "Crypto", t: "Un écran de trading, en argent fictif",
+      p: "Le Terminal remplace le Simulateur, dans Crypto.",
+      l: [["trend", "Graphique et carnet d'ordres", "Les vrais cours de MEXC, suivis toutes les deux secondes."],
+        ["list", "Tes ordres d'essai", "Achat ou vente, levier, stop et objectif, frais compris."],
+        ["shield", "Aucun argent réel", "Rien n'est envoyé à une plateforme, et aucun compte n'est demandé."]] },
+  ] },
   { v: "2.9.0", art: [["mois", "Menu rangé par sujet"], ["reg", "Noms plus clairs"]], parts: [
     { cat: "Pages", t: "Un menu rangé par sujet",
       p: "Le même rangement sur PC et sur téléphone.",

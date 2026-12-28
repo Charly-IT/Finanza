@@ -6,7 +6,7 @@ function rePlaces() {
   const out = state.pages.map((p) => ({ t: p.name, i: p.icon, h: `#/p/${encodeURIComponent(p.id)}` })), sub = { budget: BU_TABS, analyse: AN_TABS, crypto: CY_TABS };
   ouList().filter(([k]) => ouShown(k)).forEach(([k, t]) => {
     out.push({ t: tr(t.title), a: t.was, i: t.icon, h: `#/${k}` });
-    (sub[k] || []).forEach(([s, n]) => out.push({ t: tr(n), s: tr(t.title), i: t.icon, h: `#/${k}/${s}` }));
+    (sub[k] || []).forEach(([s, n, was]) => out.push({ t: tr(n), a: was, s: tr(t.title), i: t.icon, h: `#/${k}/${s}` }));
   });
   out.push({ t: tr("Alertes"), i: "bell", h: "#/alertes" }, { t: tr("Réglages"), i: "gear", h: "#/reglages" });
   Object.entries(RG).forEach(([k, [n]]) => out.push({ t: tr(n), s: tr("Réglages"), i: "gear", h: `#/reglages/${k}` }));

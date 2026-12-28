@@ -38,7 +38,7 @@ Pour enlever Finanza : **Désinstaller Finanza**, dans son dossier, ou la liste 
 - **Impôts** : calendrier fiscal de 11 pays, rappels, ventes et dividendes rangés par case de la déclaration, et comparaison des enveloppes (PEA ou compte-titres, ISA, CELI, Roth IRA…).
 - **Fiches de paye** : lues en PDF sur ton PC, pour la France et 13 autres pays. Un dossier leur est réservé : ce que tu y déposes s'ajoute tout seul.
 - **Veille** : l'actualité de tes sociétés et de l'économie, résumée chaque matin par une **IA locale** facultative (Ollama) que Finanza installe et règle.
-- **Facultatif** : marché crypto, simulateur en argent fictif, achats réguliers (DCA), comparaison de villes pour s'expatrier, notifications sur le téléphone.
+- **Facultatif** : marché crypto, terminal de trading en argent fictif, achats réguliers (DCA), comparaison de villes pour s'expatrier, notifications sur le téléphone.
 - **Compte Finanza**, facultatif : tes comptes, tes analyses et tes réglages reviennent sur un autre PC, sans rien reconnecter. Tout est chiffré sur ton ordinateur avant de partir ; le serveur ne peut rien lire.
 - **Plusieurs PC sans compte** : synchronisation par un dossier partagé, chiffrée avec ta phrase secrète.
 - **Ton pays** : taux de l'épargne réglementée, fiscalité des gains et inflation de ton pays ; rendements calculés automatiquement d'après les marchés.
@@ -63,7 +63,7 @@ Pour enlever Finanza : **Désinstaller Finanza**, dans son dossier, ou la liste 
 Toutes gratuites et sans compte. Elles se coupent une par une dans Réglages › Sources de données, où tu vois ce que chacune reçoit. Tes montants ne sont jamais envoyés.
 
 - **Bourse** : Yahoo Finance, Nasdaq et Forex Factory (agenda de la semaine).
-- **Crypto** : CoinGecko, Alternative.me (sentiment du marché), Hyperliquid (simulateur en argent fictif, à activer).
+- **Crypto** : CoinGecko, Alternative.me (sentiment du marché), MEXC et Binance (cours publics du Terminal, en argent fictif), Hyperliquid (simulation automatique, à activer).
 - **Adresses publiques** : mempool.space (Bitcoin), Blockscout (Ethereum), Solana, nœuds publics de sept réseaux compatibles Ethereum, litecoinspace.org (Litecoin), Koios (Cardano).
 - **Économie** : Banque centrale européenne, Eurostat, Trésor américain, Frankfurter (taux de change).
 - **Actualités et logos** : Google Actualités ; Financial Modeling Prep, CoinGecko et Parqet.

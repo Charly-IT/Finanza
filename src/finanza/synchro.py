@@ -25,7 +25,7 @@ from .db import LOCAL, atomic
 CONF, META = "sync_conf", "sync_meta"
 VOLATILE = {"accounts": ("auto",),                 # recalculé par chaque PC : ne compte pas comme une modification
             "~alertes": ("last", "armed", "last_price", "done", "error")}
-WHOLE = ("simulateur",)                            # d'un seul bloc : les parties n'ont de sens qu'ensemble
+WHOLE = ("simulateur", "terminal")                            # d'un seul bloc : les parties n'ont de sens qu'ensemble
 MAGIC = b"FINANZA1"
 MAX_FILE = 80_000_000
 TOMB_S = 400 * 86400

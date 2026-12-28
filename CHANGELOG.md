@@ -2,6 +2,16 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.10.0
+
+Crypto : le Simulateur devient le Terminal, un seul écran de trading en argent fictif.
+
+- Graphique en bougies avec moyennes, carnet d'ordres et derniers échanges, sur les vrais cours publics de MEXC (Binance pour les cryptos que MEXC n'a pas).
+- Ordres d'essai au marché ou à prix limité : achat ou vente, levier, stop, objectif, liquidation et frais du contrat. Rien n'est envoyé à une plateforme.
+- Positions, ordres, historique et résultats sous le graphique, sur PC et sur téléphone. Une position fermée pendant que Finanza était éteint est retrouvée sur les vrais cours.
+- La source « MEXC » se coupe dans Réglages. Seuls les noms des cryptos regardées sont demandés, jamais rien de personnel.
+- Le financement des positions n'est pas compté.
+
 ## 2.9.1
 
 Simulateur crypto : le suivi d'un deuxième bot passe entre les appareils d'un même compte admin. Rien ne change dans tes pages.

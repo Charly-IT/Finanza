@@ -37,6 +37,12 @@ CATALOG = (
     {"id": "hyperliquid", "name": "Hyperliquid", "category": "Crypto", "site": "hyperliquid.xyz",
      "desc": "Cours publics de 30 cryptos, minute par minute. Lecture seule, sans compte.",
      "gives": ["Simulateur crypto, avec de l'argent fictif"], "sends": "Rien de personnel (les cryptos demandées)."},
+    {"id": "mexc", "name": "MEXC", "category": "Crypto", "site": "mexc.com",
+     "desc": "Cours, bougies et carnet d'ordres publics des contrats crypto. Lecture seule, sans compte ni clé.",
+     "gives": ["Terminal crypto, avec de l'argent fictif"], "sends": "Rien de personnel (les cryptos demandées)."},
+    {"id": "binance", "name": "Binance", "category": "Crypto", "site": "binance.com",
+     "desc": "Cours publics des contrats crypto. Lecture seule, sans compte ni clé.",
+     "gives": ["Terminal crypto : les contrats absents de MEXC"], "sends": "Rien de personnel (les cryptos demandées)."},
     {"id": "frankfurter", "name": "Frankfurter", "category": "Devises", "site": "frankfurter.dev",
      "desc": "Taux de change de référence publiés chaque jour par la Banque centrale européenne.",
      "gives": ["Conversion des titres cotés dans une autre devise", "Carte Devises"],
@@ -373,6 +379,10 @@ class Sources:
             self.rates("EUR")
         elif sid == "hyperliquid":
             self.live("hyperliquid", "https://api.hyperliquid.xyz/info", {"type": "meta"})
+        elif sid == "mexc":
+            self.live("mexc", "https://contract.mexc.com/api/v1/contract/ping", None)
+        elif sid == "binance":
+            self.live("binance", "https://fapi.binance.com/fapi/v1/ping", None)
         elif sid == "mempool":
             self._call("mempool", "https://mempool.space/api/blocks/tip/height", 60)
         elif sid == "blockscout":

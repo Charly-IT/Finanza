@@ -55,7 +55,7 @@ def _hostname(h: str) -> str:
     return (m[1] or m[2]) if m else ""
 
 
-ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "secteurs", "etf", "plan-achat", "crypto", "crypto/analyse", "simulateur", "exclusif",
+ESSAI = ("onboarding", "pages", "pages/defaults", "layouts", "profile", "fond", "accounts", "wealth", "performance", "suivi", "titres", "idees", "secteurs", "etf", "plan-achat", "crypto", "crypto/analyse", "simulateur", "terminal", "exclusif",
          "budget/abonnements", "budget/analyse", "budget/summary", "budget/tx", "budget/imports", "budget/categories", "budget/rules", "goals", "plan", "plan/achats", "prevues",
          "epargne/mouvements", "epargne/rendement", "afaire", "expatriation", "impots", "impots/enveloppes", "impots/declaration", "paie/aide", "dca", "outils", "projection",
          "bank", "finary", "ibkr", "courtiers", "watch", "alerts", "export")                    # ce que lisent les pages, pour essayer un export avant de le garder
@@ -164,12 +164,14 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     from .paie import Payroll
     from .plan import Plan
     from .simulateur import Simulateur
+    from .terminal import Terminal
     from .synchro import Sync
     from .veille import News
     finary, ibkr, courtiers = Finary(db, acc, src), Ibkr(db, acc, src), Courtiers(db, acc, src)
     # lu directement chez le courtier : la copie de Finary ne sert plus
     finary.taken = lambda name: ibkr.linked() if name == "Interactive Brokers" else any(x["accounts"] for x in courtiers.list() if x["name"].lower() == str(name or "").lower())
     crypto, simu = Crypto(db, acc, src, ana), Simulateur(db, src)
+    term = Terminal(db, src)
     crypto.tell = alerts.tell
     crypto.avis = Cryptos(db, src, ana, crypto)
     acc.after.append(crypto.record)                         # chaque lecture des soldes met à jour les entrées et le prix moyen
@@ -201,7 +203,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     tasks: list = []                                      # tâches de fond : (fonction, toutes les n secondes), lancées aussi au démarrage
     app = FastAPI(title="Finanza", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, default_response_class=Sortie)      # le plan des routes ne se donne à personne
     app.state.compte, app.state.donnees, app.state.updater, app.state.exclusif = compte, donnees, upd, exclu
-    app.state.finary, app.state.ibkr, app.state.courtiers, app.state.simulateur = finary, ibkr, courtiers, simu
+    app.state.finary, app.state.ibkr, app.state.courtiers, app.state.simulateur, app.state.terminal = finary, ibkr, courtiers, simu, term
     app.state.sources, app.state.backups, app.state.tasks, app.state.alerts = src, bk, tasks, alerts
     app.state.direct, app.state.crypto = direct, crypto
     tasks.append((bk.auto, 900))
@@ -237,6 +239,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     tasks.append((compte.tick, 3600))                      # ne fait rien sans compte
     tasks.append((exclu.tick, 300))                        # une lecture par heure, et rien sans droit
     tasks.append((donnees.run, 30))                         # donne elle-même le rythme : 90 secondes après un changement, 5 minutes sinon
+    tasks.append((term.tick, 5))                           # ne fait rien sans position fictive
     tasks.append((simu.tick, 20))                          # ne fait rien sans simulation
     tasks.append((fiches_paye, 60))
     tasks.append((soldes_auto, 300))                       # se limite elle-même à une lecture par demi-heure
@@ -927,6 +930,38 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.delete("/api/simulateur")
     def simu_drop():
         return simu.drop()
+
+    @app.get("/api/terminal")
+    def terminal_get(place: str = "mexc", paire: str = "BTCUSDT", unite: str = "15m", leger: bool = False, bot: bool = False):
+        return src_guard(term.marche, place, paire, unite, leger, bot)
+
+    @app.get("/api/terminal/contrats")
+    def terminal_contrats():
+        return src_guard(term.cours.tous)
+
+    @app.post("/api/terminal/source/{place}")
+    def terminal_source(place: str):
+        return src_guard(term.ouvrir_source, place)
+
+    @app.post("/api/terminal/ordre")
+    def terminal_ordre(body: dict):
+        return src_guard(term.ordre, body)
+
+    @app.post("/api/terminal/fermer/{i}")
+    def terminal_fermer(i: str, body: dict):
+        return src_guard(term.fermer, i, body)
+
+    @app.put("/api/terminal/position/{i}")
+    def terminal_proteger(i: str, body: dict):
+        return src_guard(term.proteger, i, body)
+
+    @app.delete("/api/terminal/ordre/{i}")
+    def terminal_annuler(i: str):
+        return src_guard(term.annuler, i)
+
+    @app.post("/api/terminal/recommencer")
+    def terminal_recommencer(body: dict):
+        return src_guard(term.recommencer, body)
 
     @app.get("/api/comparaison")
     def comparaison():
