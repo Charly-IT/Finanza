@@ -68,9 +68,9 @@ class Ideas:
         return self.db.kv_get(KEY, None) or {}
 
     def tick(self) -> None:
-        """Tâche de fond : une recherche par jour, seulement pour qui s'en sert (page ouverte une fois, placement ou action suivie)."""
+        """Tâche de fond : une recherche par jour (tout de suite si la dernière date d'avant le classement), seulement pour qui s'en sert (page ouverte une fois, placement ou action suivie)."""
         s, now = self._saved(), time.time()
-        if time.monotonic() - self._born < START_S or now - (s.get("at") or 0) < EVERY_S or now - self._tried < RETRY_S:
+        if time.monotonic() - self._born < START_S or (now - (s.get("at") or 0) < EVERY_S and "liste" in s) or now - self._tried < RETRY_S:
             return
         used = s.get("on") or self.ana._watch() or any(a["type"] == "bourse" for a in self.acc.list())
         if used and self.ana.src.installed("yahoo"):

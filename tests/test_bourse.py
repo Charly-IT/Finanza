@@ -89,6 +89,9 @@ def test_recherche_automatique_seulement_si_utile(base, monkeypatch):
         assert len(calls) == expected
     base.kv_set("idees", {"on": True, "at": __import__("time").time(), "items": []})
     calls.clear(); x.tick()
+    assert len(calls) == 1                                                                             # faite avant le classement : refaite sans attendre
+    base.kv_set("idees", {**base.kv_get("idees", {}), "liste": []})
+    calls.clear(); x.tick()
     assert not calls                                                                                   # déjà faite aujourd'hui
 
 
