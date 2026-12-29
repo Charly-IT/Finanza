@@ -20,7 +20,7 @@ from typing import Optional
 from ..sources import SourceError
 from . import classement as cl
 from . import tendances as td
-from .avis import BUY, NO, UNKNOWN, WAIT
+from .avis import BUY, METHODE, NO, UNKNOWN, WAIT
 
 KEY = "idees"                       # résultat propre à ce PC : un autre appareil fait sa propre recherche
 LIST = Path(__file__).with_name("societes.json")
@@ -68,9 +68,9 @@ class Ideas:
         return self.db.kv_get(KEY, None) or {}
 
     def tick(self) -> None:
-        """Tâche de fond : une recherche par jour (tout de suite si la dernière date d'avant le classement), seulement pour qui s'en sert (page ouverte une fois, placement ou action suivie)."""
+        """Tâche de fond : une recherche par jour (tout de suite si la façon de juger a changé depuis la dernière), seulement pour qui s'en sert (page ouverte une fois, placement ou action suivie)."""
         s, now = self._saved(), time.time()
-        if time.monotonic() - self._born < START_S or (now - (s.get("at") or 0) < EVERY_S and "liste" in s) or now - self._tried < RETRY_S:
+        if time.monotonic() - self._born < START_S or (now - (s.get("at") or 0) < EVERY_S and s.get("methode") == METHODE) or now - self._tried < RETRY_S:
             return
         used = s.get("on") or self.ana._watch() or any(a["type"] == "bourse" for a in self.acc.list())
         if used and self.ana.src.installed("yahoo"):
@@ -218,7 +218,7 @@ class Ideas:
             infos = {r["ticker"]: r for r in rows}
             suivi = cl.suit(suivi, {"classement": liste, "investir": [r["ticker"] for r in self._montrees(rows, liste)]}, closes, infos, self._taux("EUR"), jour)
             with self.db.lock:
-                self.db.kv_set(KEY, {"on": True, "at": int(time.time()), "read": len(sigs), "items": rows, "trimestre": trim, "liste": liste,
+                self.db.kv_set(KEY, {"on": True, "at": int(time.time()), "methode": METHODE, "read": len(sigs), "items": rows, "trimestre": trim, "liste": liste,
                                      "notes": {t: N[t] for t in infos if t in N}})
                 self.db.kv_set(cl.SUIVI, suivi)
                 if sect:

@@ -2,6 +2,14 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.11.1
+
+Corrections après une revue complète de la sécurité, des calculs et de toutes les pages.
+
+- ETF et idées : quand la façon de juger change, les avis sont refaits tout de suite. Après la 2.11.0, les anciens restaient affichés jusqu'au lendemain, et la page ETF pouvait indiquer « 0 sur 0 ».
+- Projection : l'impôt « si tout est vendu » compte aussi la plus-value déjà faite aujourd'hui, et plus seulement celle à venir.
+- Sauvegardes : les copies du jour n'emportent plus les cours gardés en mémoire. Elles contiennent les mêmes données et prennent beaucoup moins de place.
+
 ## 2.11.0
 
 Actions et ETF : une nouvelle recherche d'idées, et chaque idée suivie face à un ETF Monde.

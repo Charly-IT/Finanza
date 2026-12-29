@@ -55,3 +55,17 @@ def test_restaurer_une_copie(tmp_path):
     assert c.post("/api/backups/..%2Fx/restore").status_code in (404, 405, 422)
     assert c.post("/api/backups/finanza-2020-01-01.db/restore").status_code == 404
     assert len(c.delete(f"/api/backups/{name}").json()["items"]) >= 1
+
+
+def test_la_copie_laisse_les_cours_gardes(tmp_path):
+    """Les réponses des sources pèsent presque tout et se redemandent : la copie n'emporte que les données."""
+    import sqlite3
+    c = _c(tmp_path)
+    c.post("/api/accounts", json={"name": "Courant", "type": "courant", "balance": 50})
+    db, bk = c.app.state.backups.db, c.app.state.backups
+    db.cache_set("an:gros", "x" * 3_000_000)
+    p = bk.folder / bk.create()["name"]
+    con = sqlite3.connect(p)
+    assert con.execute("SELECT count(*) FROM cache").fetchone()[0] == 0 and con.execute("SELECT count(*) FROM kv WHERE key='accounts'").fetchone()[0] == 1
+    con.close()
+    assert p.stat().st_size < 500_000 and db.cache_get("an:gros", 1e9)                                 # l'original garde les siennes

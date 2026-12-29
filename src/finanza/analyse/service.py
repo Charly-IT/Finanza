@@ -65,7 +65,7 @@ class Analyse:
     def avis(self, ticker: str, refresh: bool = False) -> dict:
         t = clean(ticker)
         if not refresh:
-            hit = self.db.cache_get(f"avis:{t}", AVIS_TTL)
+            hit = self._garde(t)
             if hit:
                 return {**hit, "followed": self.followed(t)}
         md, pro = self.y.load(t, BENCH)
@@ -124,8 +124,14 @@ class Analyse:
             "events": earnings_window(md.earnings_dates), "regime": reg,
             "computed_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         })
+        out["methode"] = av.METHODE
         self.db.cache_set(f"avis:{t}", out)
         return {**out, "followed": self.followed(t)}
+
+    def _garde(self, t: str) -> Optional[dict]:
+        """L'avis encore valable : récent, et rendu avec la méthode d'aujourd'hui."""
+        a = self.db.cache_get(f"avis:{t}", AVIS_TTL)
+        return a if a and a.get("methode") == av.METHODE else None
 
     def _cached(self, ticker: str) -> Optional[dict]:
         return self.db.cache_get(f"avis:{ticker}", 7 * 86400)
@@ -406,7 +412,7 @@ class Analyse:
         for t in dict.fromkeys([w["ticker"] for w in self._watch()] + list(held)):
             if done >= limit:
                 break
-            if self.db.cache_get(f"avis:{t}", AVIS_TTL) is None:
+            if self._garde(t) is None:
                 try:
                     self.avis(t, refresh=True)
                 except (SourceError, ValueError, KeyError, ZeroDivisionError):

@@ -126,3 +126,14 @@ def test_projection_impot_selon_l_age_et_longue_duree(tmp_path, monkeypatch):
     t = time.perf_counter()
     q = c.get("/api/projection?years=40").json()
     assert time.perf_counter() - t < 3 and len(q["series"]) == 41 and q["end"]["nominal"] > p["end"]["nominal"] and len(q["milestones"]) <= 6
+
+
+def test_projection_impot_sur_les_gains_deja_faits(tmp_path):
+    """« Si tout est vendu » : la plus-value d'aujourd'hui est imposée avec celle à venir, une moins-value la réduit."""
+    c = TestClient(create_app(str(tmp_path / "g.db"), lock=False, defaults=False))
+    a = c.post("/api/accounts", json={"name": "Titres", "type": "bourse", "balance": 1300}).json()
+    c.put(f"/api/accounts/{a['id']}", json={"invested": 1000})
+    p = c.put("/api/projection", json={"rates": {"bourse": 5}, "inflation": {"mode": "aucune"}, "years": 1}).json()
+    assert abs(p["tax"] - (300 + 65) * .314) < .02
+    c.put(f"/api/accounts/{a['id']}", json={"invested": 1500})
+    assert c.get("/api/projection").json()["tax"] in (None, 0)

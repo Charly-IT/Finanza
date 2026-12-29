@@ -89,8 +89,8 @@ def test_recherche_automatique_seulement_si_utile(base, monkeypatch):
         assert len(calls) == expected
     base.kv_set("idees", {"on": True, "at": __import__("time").time(), "items": []})
     calls.clear(); x.tick()
-    assert len(calls) == 1                                                                             # faite avant le classement : refaite sans attendre
-    base.kv_set("idees", {**base.kv_get("idees", {}), "liste": []})
+    assert len(calls) == 1                                                                             # jugée avec l'ancienne méthode : refaite sans attendre
+    base.kv_set("idees", {**base.kv_get("idees", {}), "liste": [], "methode": idees.METHODE})
     calls.clear(); x.tick()
     assert not calls                                                                                   # déjà faite aujourd'hui
 
@@ -317,3 +317,15 @@ def test_memoire_des_sources_nettoyee(tmp_path):
         con.execute("UPDATE cache SET stored_at = stored_at - ? WHERE key != 'an:neuf'", (40 * 86400,))
     db.cache_purge()
     assert [db.cache_get(k, 1e9) is not None for k in ("an:vieux", "avis:VIEUX", "src:vieux", "logo:stock:X", "an:neuf")] == [False, False, False, True, True]
+
+
+def test_un_avis_d_une_autre_methode_est_refait(tmp_path):
+    from finanza.analyse.avis import METHODE
+    from finanza.analyse.service import Analyse
+    a = create_app(tmp_path / "v.db", background=False, lock=False, defaults=False)
+    db = a.state.workspace.db
+    ana = Analyse(db, a.state.sources)
+    db.cache_set("avis:ZED", {"ticker": "ZED"})
+    assert ana._garde("ZED") is None and ana._cached("ZED")                                            # il reste affiché en attendant le neuf
+    db.cache_set("avis:ZED", {"ticker": "ZED", "methode": METHODE})
+    assert ana._garde("ZED")

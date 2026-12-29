@@ -110,10 +110,13 @@ class Database:
                       (now - 2 * 86400, now - 8 * 86400, now - 32 * 86400))
 
     def backup_to(self, dest: str | Path) -> None:
-        """Copie cohérente de la base, même pendant qu'elle sert."""
+        """Copie cohérente de la base, même pendant qu'elle sert. Sans les réponses des sources : elles pèsent presque tout et se redemandent."""
         out = sqlite3.connect(str(dest))
         try:
             with self._lock:
                 self._conn.backup(out)
+            out.execute("DELETE FROM cache")
+            out.commit()
+            out.execute("VACUUM")
         finally:
             out.close()

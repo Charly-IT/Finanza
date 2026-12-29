@@ -267,11 +267,12 @@ class Projection:
         final = end_of
         # Impôt dû si tout était vendu au bout de la projection : taux du pays, appliqué aux gains de chaque compte
         code, tax, taxed, by = self.country(), 0.0, False, {a["id"]: a for a in accs}
+        latent = {x["id"]: x["gain"] for x in self.acc.performance()["accounts"]}                       # la plus-value déjà là aujourd'hui sera imposée aussi
         for r in rows:
             t = pays.tax_rate(code, r["type"])
             if r["debt"] or t is None:
                 continue
-            gain = final.get(r["id"], 0.0) - r["balance"] - paid_in[r["id"]]
+            gain = final.get(r["id"], 0.0) - r["balance"] - paid_in[r["id"]] + latent.get(r["id"], 0.0)
             if gain > 0:
                 due = self.due(by.get(r["id"]), gain, n / 12) if self.due else None                     # un PEA de plus de cinq ans est moins imposé
                 tax += gain * t / 100 if due is None else due

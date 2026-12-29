@@ -19,6 +19,7 @@ from .models import Fundamentals, Prices
 W_PAST, W_NOW, W_FUTURE = 0.35, 0.30, 0.35
 SICK = "Entreprise en mauvaise santé aujourd'hui"
 TREND = {"Favorable": "favorable", "Prudent": "prudente", "Défensif": "défensive"}
+METHODE = 2                # à monter quand la façon de juger change : les avis gardés sont alors refaits, sans attendre
 BUY, WAIT, NO, UNKNOWN = "Investir", "Attendre", "Ne pas investir", "Pas assez de données"
 
 
