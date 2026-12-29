@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.1
+
+- Idées : les pépites et les autres sociétés à investir sont rangées de la meilleure note à la moins bonne, sur la page et sur la carte de l'accueil. Avant, celles du classement du trimestre passaient devant.
+
 ## 2.12.0
 
 Thème Verre : une galerie de 24 fonds d'écran.

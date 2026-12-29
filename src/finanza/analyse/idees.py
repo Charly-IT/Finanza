@@ -250,7 +250,8 @@ class Ideas:
                 self.db.kv_set(KEY, {**self._saved(), "on": True})
         rows, liste, notes = self.rows(), s.get("liste") or [], s.get("notes") or {}
         rows = [{**r, "rang": liste.index(r["ticker"]) + 1 if r["ticker"] in liste else None} for r in rows]
-        par, bonnes = {r["ticker"]: r for r in rows}, self._montrees(rows, liste)
+        par = {r["ticker"]: r for r in rows}
+        bonnes = sorted(self._montrees(rows, liste), key=lambda r: (-(r["score"] or 0), -(r.get("potentiel") or 0), r["ticker"]))     # de la meilleure note à la moins bonne
         return {"at": s.get("at"), "read": s.get("read") or 0, "count": len(rows), "counts": {**{d: sum(1 for r in rows if r["decision"] == d) for d in RANK}, BUY: len(bonnes)},
                 "pepites": [r for r in bonnes if r["pepite"]], "investir": [r for r in bonnes if not r["pepite"]],
                 "liste": [{**par[t], **{k: (notes.get(t) or {}).get(k) for k in ("rentable", "cash", "elan", "secteur")}} for t in liste if t in par],

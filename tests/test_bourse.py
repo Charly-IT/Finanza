@@ -78,6 +78,15 @@ def test_recherche_et_resultat(base):
     assert x.state()["read"] == 4                                                                      # panne de Yahoo : la dernière liste reste
 
 
+def test_idees_de_la_meilleure_note_a_la_moins_bonne(base):
+    ligne = lambda t, note, pepite, pot=70: {"ticker": t, "name": t, "decision": "Investir", "score": note, "pepite": pepite, "potentiel": pot, "price": 1.0}
+    items = [ligne("A1", 82, True), ligne("A2", 91, True), ligne("A3", 76, True, 66), ligne("A4", 76, True, 80), ligne("B1", 70, False), ligne("B2", 88, False)]
+    base.kv_set(idees.KEY, {"on": True, "at": 1, "methode": idees.METHODE, "read": 6, "items": items, "liste": ["A1", "B1"]})
+    s = idees.Ideas(base, FauxAna(), types.SimpleNamespace(list=list), pause=0).state()
+    assert [x["ticker"] for x in s["pepites"]] == ["A2", "A1", "A4", "A3"] and [x["ticker"] for x in s["investir"]] == ["B2", "B1"]
+    assert s["pepites"][1]["rang"] == 1                                                                # le rang du trimestre reste écrit, il ne décide plus de l'ordre
+
+
 def test_recherche_automatique_seulement_si_utile(base, monkeypatch):
     calls = []
     acc = types.SimpleNamespace(list=lambda: [{"type": "livret"}])
