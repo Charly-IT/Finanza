@@ -3,6 +3,26 @@
 
 const BO = { t: 0, amount: null, week: "" };
 const boSoon = (pane, fn, s = 4) => { clearTimeout(BO.t); BO.t = setTimeout(() => { if (pane.isConnected) fn(); }, s * 1000); };
+/* Mise à jour toute seule : ni animation rejouée, ni page qui remonte */
+async function boCalme(fn) {
+  FX.calm = true;
+  if (window.scrollY) document.body.style.minHeight = `${document.documentElement.scrollHeight}px`;
+  try { await fn(); } finally { setTimeout(() => { FX.calm = false; document.body.style.minHeight = ""; }, 400); }
+}
+/* Pendant la recherche du jour, la page reste telle quelle : elle n'est refaite qu'une fois, quand « neuf » dit que le résultat a changé.
+   Jamais pendant une saisie ni avec un volet ouvert. lire : relit les données ; court : la recherche tourne encore. */
+function boVeille(pane, lire, court, neuf, refaire, s = 4) {
+  const encore = (x) => boVeille(pane, lire, court, neuf, refaire, x);
+  boSoon(pane, async () => {
+    let d;
+    try { d = await lire(); } catch { if (pane.isConnected) encore(30); return; }
+    if (!pane.isConnected) return;
+    if (neuf(d)) {
+      if (pane.querySelector("details[open]") || (pane.contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) encore(s);
+      else await boCalme(refaire).catch((e) => toast(e.message));
+    } else if (court(d)) encore(s);
+  }, s);
+}
 const boBad = (el, e) => { if (el.isConnected) ouErr(el, e); };
 
 /* ================= Mes titres (onglet Suivi) ================= */
@@ -31,11 +51,11 @@ function boJob(j) {
 async function boIdeas(pane, data) {
   const d = data || await api("/idees"), n = d.counts || {};
   if (!pane.isConnected) return;
-  const again = () => boIdeas(pane).catch((e) => toast(e.message));
+  const again = () => boCalme(() => boIdeas(pane)).catch((e) => toast(e.message));
   if (d.job) boSoon(pane, again);
   const group = (k, title, l) => (l.length ? `<section class="card" data-k="${k}" data-w="12"><div class="card-h"><h2>${title}</h2><span class="muted small">${l.length}</span></div><div class="an-tiles">${l.map(boIdea).join("")}</div></section>` : "");
   const old = pane.querySelector(".bo-job");
-  if (old && d.job && d.at === +pane.dataset.at) { old.outerHTML = boJob(d.job); return; }       // recherche en cours : seule la barre avance
+  if (old && d.job && (d.at || 0) === +pane.dataset.at) { old.outerHTML = boJob(d.job); return; }       // recherche en cours : seule la barre avance
   pane.dataset.at = d.at || 0;
   pane.innerHTML = `<div class="dash" id="ou_grid"><section class="card" data-k="bo-tri" data-w="12"><div class="card-h"><h2>Recherche</h2><span class="spacer"></span>${d.at ? `<span class="muted small">${srAgo(d.at)}</span>` : ""}
       ${d.job ? "" : `<button class="icon-btn" type="button" id="bo_go" title="Relancer la recherche" aria-label="Relancer la recherche">${shIcon("sync")}</button>`}</div>
@@ -55,8 +75,12 @@ async function boIdeas(pane, data) {
 const BO_D = ["3 mois", "6 mois", "1 an"];
 const boPc = (v, d = 1) => `<span class="${cyCls(v, d)}">${anPct(v, d)}</span>`;
 /* Tant que la première recherche tourne, ou si elle a échoué */
-function boWait(pane, d, again) {
-  if (d.job) boSoon(pane, again);
+function boWait(pane, d, url, again) {
+  if (d.job) boVeille(pane, () => api(url), (x) => {
+    const b = pane.querySelector(".bo-job");
+    if (b && x.job) b.outerHTML = boJob(x.job);                                                // première recherche : seule la barre avance
+    return x.job;
+  }, (x) => x.at !== d.at || (!d.at && !x.job), again);
   if (d.at) return false;
   pane.innerHTML = `<section class="card">${d.job ? boJob(d.job) : `<p class="empty">${esc(d.error || "La source Yahoo Finance est désactivée.")}</p>`}</section>`;
   return true;
@@ -65,7 +89,7 @@ const boEtf = (n) => String(n || "").replace(/\s+(UCITS )?ETF\b.*$/, "");       
 const boMini = (x) => `<a class="bo-mi" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span translate="no">${esc(x.name)}</span>${anBadge(x)}</a>`;
 async function boSect(pane) {
   const d = await api("/secteurs"), h = BO.dur ?? 1;
-  if (!pane.isConnected || boWait(pane, d, () => boSect(pane).catch((e) => toast(e.message)))) return;
+  if (!pane.isConnected || boWait(pane, d, "/secteurs", () => boSect(pane))) return;
   const R = [...d.rang].sort((a, b) => b.gains[h] - a.gains[h]), top = Math.max(1, ...R.map((r) => Math.abs(r.gains[h]))), on = new Set(d.tete.map((x) => x.nom)), p = d.passe;
   const bar = (t, v, c) => `<div><span>${t}</span><span class="cy-tr"><i class="${c}" style="width:${(v / 16 * 100).toFixed(0)}%"></i></span><b>${anPct(v)}</b></div>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">
@@ -86,7 +110,7 @@ async function boSect(pane) {
 }
 async function boFunds(pane) {
   const d = await api("/etf");
-  if (!pane.isConnected || boWait(pane, d, () => boFunds(pane).catch((e) => toast(e.message)))) return;
+  if (!pane.isConnected || boWait(pane, d, "/etf", () => boFunds(pane))) return;
   const row = (x) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span class="t"><span translate="no">${esc(boEtf(x.name))}</span><small>${esc(x.ticker)}${x.pea ? " · PEA" : ""}${x.fees_pct == null ? "" : ` · <span>Frais ${anNum(x.fees_pct, 2)} %</span>`}</small></span>
       <span class="r">${x.cagr_pct == null ? "—" : boPc(x.cagr_pct)}<small>${x.cagr_pct == null ? "" : x.cagr_years > 1 ? `par an sur ${x.cagr_years} ans` : "sur un an"}</small></span>${anBadge(x)}</a></li>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">${d.familles.map((f, i) => `<section class="card" data-k="bo-etf-${i}" data-w="${i > 3 ? 12 : 6}" data-pub><div class="card-h"><h2>${esc(f.nom)}</h2><span class="muted small">${f.etf.length}</span></div>
@@ -124,10 +148,10 @@ function boOrder(o, names) {
     <p class="bo-pour">${o.why.map((w) => `<span>${ouTxt(w)}</span>`).join("")}</p></li>`;
 }
 async function boPlan(pane, data) {
-  const d = data || await api(`/plan-achat${BO.amount == null ? "" : `?montant=${encodeURIComponent(BO.amount)}`}`), s = d.settings, m = d.mood, f = s.fees;
+  const lire = () => api(`/plan-achat${BO.amount == null ? "" : `?montant=${encodeURIComponent(BO.amount)}`}`), d = data || await lire(), s = d.settings, m = d.mood, f = s.fees;
   if (!pane.isConnected) return;
   const redraw = () => boPlan(pane).catch((e) => toast(e.message)), pct = Math.round(s.core_pct), now = d.core_pct_now;
-  if (d.searching) boSoon(pane, () => { if (!pane.contains(document.activeElement) || document.activeElement.tagName !== "INPUT") redraw(); }, 8);
+  if (d.searching) boVeille(pane, lire, (x) => x.searching, (x) => !x.searching, () => boPlan(pane), 8);
   const r = d.reserve, acts = d.orders.length, row = (k, v) => `<div class="an-f"><span>${k}</span><b>${v}</b></div>`;
   pane.innerHTML = `<div class="dash" id="ou_grid">
     <section class="card" data-k="bo-acheter" data-w="8"><div class="card-h"><h2>${d.month ? esc(ouMonth(d.month)) : "Ce mois-ci"}</h2><span class="spacer"></span><span class="pill cy-${BO_MOOD[m.level] || "mid"}">${esc(m.label)}</span></div>

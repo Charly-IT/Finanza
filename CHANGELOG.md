@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.10.3
+
+Actions et ETF : pendant la recherche du jour, les onglets Secteurs, ETF et Plan d'achat ne se rechargent plus en boucle. Ils se mettent à jour une seule fois, à la fin.
+
 ## 2.10.2
 
 Terminal crypto : sur le graphique, les noms de deux niveaux proches (entrée, stop, objectif) ne se chevauchent plus.
