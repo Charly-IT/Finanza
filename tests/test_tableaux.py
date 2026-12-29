@@ -46,6 +46,27 @@ def test_photo_de_fond(tmp_path):
     assert c.delete("/api/fond").status_code == 200 and not list(tmp_path.glob("fond-*")) and c.get("/api/health").json()["fond"] is None
 
 
+def test_galerie_de_fonds(tmp_path):
+    """Une image de la galerie se choisit sans perdre la photo gardée ; un nom inconnu ne mène à aucun fichier."""
+    c = TestClient(create_app(str(tmp_path / "f.db"), lock=False))
+    pick = lambda n: c.put("/api/fond", json={"choix": n})                                                         # noqa: E731
+    js = (WEB / "app.js").read_text(encoding="utf-8")
+    noms = re.findall(r'^  \["([a-z-]+)", "[^"]+", "([a-z]+)", \d+, \d+\],$', js, re.M)
+    css = (WEB / "style.css").read_text(encoding="utf-8")
+    assert len(noms) == 24 and {n for n, _ in noms} == {f.stem for f in (WEB / "fonds").glob("*.webp")} == {f.stem for f in (WEB / "fonds" / "p").glob("*.webp")}
+    assert all(a == "bleu" or f'[data-accent="{a}"]' in css for _, a in noms)                                      # bleu : la couleur du thème
+    assert pick("photo").status_code == 422                                                                        # aucune photo encore
+    assert pick("lac").json() == {"g": "lac", "v": None, "d": 0} == c.get("/api/health").json()["fond"]
+    assert c.get("/fonds/lac.webp").content[8:12] == b"WEBP"
+    for bad in ("inconnu", "../style", "p/lac", "", "LAC"):
+        assert pick(bad).status_code == 422
+    v = c.put("/api/fond", json={"data": base64.b64encode(WEBP).decode(), "dim": 30}).json()
+    assert v["g"] == "photo" and pick("dunes").json() == {**v, "g": "dunes"} and c.get("/api/fond").status_code == 200
+    assert pick("sans").json()["g"] == "sans" and pick("photo").json() == v
+    pick("dunes")
+    assert c.delete("/api/fond").json() == {"g": "dunes", "v": None, "d": 0} and pick("sans").json() is None
+
+
 def test_echeances_qui_concernent_l_utilisateur(tmp_path):
     c = TestClient(create_app(str(tmp_path / "f.db"), lock=False))
     per = lambda: next(x for x in c.get("/api/impots").json()["items"] if x["key"].endswith(":per"))                 # noqa: E731

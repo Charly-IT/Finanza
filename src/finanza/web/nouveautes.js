@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.12.0", art: [["reg", "Fond d'écran"], ["vif", "Couleurs assorties"]], go: ["#/reglages", "Choisir un fond"], parts: [
+    { cat: "Apparence", t: "24 fonds d'écran",
+      p: "Pour le thème Verre, dans Réglages, Fond d'écran.",
+      l: [["image", "Une galerie prête", "Paysages, villes, matières et graphiques, ou ta propre photo."],
+        ["palette", "Couleurs assorties", "Les boutons et les courbes prennent la couleur du fond choisi."],
+        ["eye", "Toujours lisible", "Les cartes s'assombrissent sous une image."]] },
+  ] },
   { v: "2.11.0", art: [["vif", "Classement des sociétés"], ["mois", "Idées suivies en direct"]], go: ["#/analyse/idees", "Voir les idées"], parts: [
     { cat: "Bourse", t: "Une nouvelle recherche d'idées",
       p: "Finanza lit maintenant les comptes des sociétés, plus seulement leurs cours.",

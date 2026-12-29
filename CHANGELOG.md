@@ -2,6 +2,15 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.0
+
+Thème Verre : une galerie de 24 fonds d'écran.
+
+- Réglages › Fond d'écran : paysages, villes, matières et graphiques, ou ta propre photo, qui reste gardée quand tu en changes.
+- Chaque fond donne sa couleur aux boutons, aux courbes et aux sélections, et se cadre sur son sujet quand l'écran est en hauteur.
+- Sous une image, les cartes s'assombrissent pour que tous les textes restent lisibles.
+- Changer de page n'attend plus les logos lents de la page précédente.
+
 ## 2.11.1
 
 Corrections après une revue complète de la sécurité, des calculs et de toutes les pages.

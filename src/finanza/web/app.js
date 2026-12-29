@@ -187,14 +187,48 @@ document.addEventListener("click", (e) => {
   location.href = `microsoft-edge:${a.href}`;
 });
 
-/* Photo de fond du thème Verre (Réglages) : f = { v: son numéro, d: part de noir en %, pour que le texte reste lisible } */
+/* Fonds d'écran du thème Verre (fichiers dans fonds/, vignettes dans fonds/p/) : nom, libellé, accent, place du sujet en % (écran en hauteur), part de noir en %. Images d'origine, sans marque ni texte. */
+const FONDS = [
+  ["montagne", "Sommet", "bleu", 74, 46],
+  ["lac", "Lac", "violet", 78, 35],
+  ["cascade", "Cascade", "bleu", 80, 28],
+  ["aurore", "Aurore", "menthe", 74, 0],
+  ["ocean", "Océan", "or", 70, 0],
+  ["dunes", "Dunes", "cuivre", 84, 0],
+  ["palmiers", "Palmiers", "cuivre", 76, 0],
+  ["pagode", "Pagode", "rose", 84, 40],
+  ["terre", "Terre", "bleu", 76, 0],
+  ["ville", "Ville", "cuivre", 90, 17],
+  ["villa", "Villa", "or", 82, 29],
+  ["loft", "Bureau de nuit", "or", 78, 0],
+  ["bureau", "Salle des marchés", "bleu", 80, 0],
+  ["montre", "Montre", "argent", 82, 7],
+  ["statue", "Statue", "or", 80, 45],
+  ["taureau", "Taureau", "cuivre", 80, 0],
+  ["marbre", "Marbre noir", "or", 78, 0],
+  ["facettes", "Facettes", "or", 76, 0],
+  ["soie-or", "Soie noire", "or", 70, 0],
+  ["soie-bleue", "Soie bleue", "bleu", 74, 0],
+  ["soie-verte", "Soie verte", "menthe", 74, 0],
+  ["soie-violette", "Soie violette", "violet", 74, 0],
+  ["bougies-or", "Bougies dorées", "or", 84, 22],
+  ["bougies-vertes", "Bougies vertes", "menthe", 86, 45],
+];
+/* Le fond choisi : f = { g: nom dans la galerie, « photo » ou « sans », v: numéro de la photo gardée, d: sa part de noir en %, pour que le texte reste lisible } */
 function shFond(f) {
   let el = document.getElementById("fond");
   state.fond = f || null;
-  if (!f) { if (el) el.remove(); return; }
+  const k = f && FONDS.find(([n]) => n === f.g);
+  if (k) document.documentElement.dataset.accent = k[2]; else delete document.documentElement.dataset.accent;
+  const vu = k || (f && f.g === "photo" && f.v);
+  document.documentElement.toggleAttribute("data-fond", !!vu);                  // sous une image, le verre s'assombrit : le texte reste lisible partout
+  if (!vu) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "fond"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
-  const url = `/api/fond?v=${Number(f.v)}`, im = new Image();
-  im.onload = () => { el.style.setProperty("--fd", Number(f.d) / 100); el.style.setProperty("--fi", `url("${url}")`); el.classList.add("on"); };
+  const url = k ? `/fonds/${k[0]}.webp` : `/api/fond?v=${Number(f.v)}`, im = new Image();
+  im.onload = () => {
+    if (state.fond !== f) return;                              // un autre fond a été choisi entre-temps
+    el.style.setProperty("--fd", (k ? k[4] : Number(f.d)) / 100); el.style.setProperty("--fx", `${k ? k[3] : 50}%`); el.style.setProperty("--fi", `url("${url}")`); el.classList.add("on");
+  };
   im.src = url;
 }
 

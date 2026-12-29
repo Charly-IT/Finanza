@@ -80,8 +80,9 @@ async function rgHome(pane) {
       field("lang", "Langue", "rg_la", pick("rg_la", Object.entries(I18N_NAMES), p.lang, true)),
       `<li><div class="rg-r">${shIcon("palette")}<span class="t">Thème</span><span class="rg-th" role="group" aria-label="Thème">${SH_THEMES.map((t) =>
         `<button type="button" data-theme-pick="${esc(t.id)}" aria-pressed="${t.id === th}" title="${esc(t.name)}" aria-label="${esc(t.name)}" style="background:${esc(t.sw[0])}"><i style="background:${esc(t.sw[2])}"></i></button>`).join("")}</span></div></li>`,
-      `<li class="rg-fd"><div class="rg-r">${shIcon("image")}<span class="t">Photo de fond</span><input type="file" id="rg_fi" accept="image/jpeg,image/png,image/webp" hidden>
-        <button type="button" class="btn secondary small" id="rg_fd">${state.fond ? "Changer" : "Choisir"}</button><button type="button" class="icon-btn" id="rg_fx" title="Retirer la photo" aria-label="Retirer la photo" ${state.fond ? "" : "hidden"}>${shIcon("trash")}</button></div></li>`])}
+      `<li class="rg-fd"><div class="rg-r">${shIcon("image")}<span class="t">Fond d'écran</span><input type="file" id="rg_fi" accept="image/jpeg,image/png,image/webp" hidden>
+        <button type="button" class="btn secondary small" id="rg_fd" aria-expanded="false" aria-controls="rg_fg">Choisir</button></div>
+        <div class="rg-fg" id="rg_fg" hidden></div></li>`])}
     ${card("Finances", [
       rgLink("comptes", "wallet", many(s.accounts, "compte", "comptes")),
       rgLink("liaisons", "bank", rgBank(s), !s.bank_check && s.banks.length === 1 && !s.links),
@@ -124,16 +125,29 @@ async function rgHome(pane) {
     location.reload();
   });
   pane.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => { shSetTheme(b.dataset.themePick); save({ theme: b.dataset.themePick }); }));
-  const fond = async (go) => {
-    $("#rg_fd").disabled = $("#rg_fx").disabled = true;
-    try { shFond(await go()); } catch (e) { toast(e.message); }
-    if (!$("#rg_fd")) return;
-    $("#rg_fd").disabled = $("#rg_fx").disabled = false; $("#rg_fi").value = "";
-    $("#rg_fd").textContent = state.fond ? "Changer" : "Choisir"; $("#rg_fx").hidden = !state.fond;
+  const fg = $("#rg_fg"), fgDraw = () => {
+    const f = state.fond || { g: "sans" }, tile = (id, name, html) => `<button type="button" data-fond="${esc(id)}" aria-pressed="${id === f.g}" title="${esc(name)}" aria-label="${esc(name)}">${html}</button>`;
+    fg.innerHTML = `<div role="group" aria-label="Fond d'écran">${tile("sans", "Sans image", "Sans image")}${f.v ? tile("photo", "Ma photo", `<img src="/api/fond?v=${Number(f.v)}" alt="">`) : ""}
+      ${FONDS.map(([n, name]) => tile(n, name, `<img src="/fonds/p/${n}.webp" alt="" loading="lazy" width="320" height="180">`)).join("")}</div>
+      <p><button type="button" class="btn secondary small" id="rg_fa">${f.v ? "Changer ma photo" : "Ajouter une photo"}</button>${f.v ? `<button type="button" class="btn secondary small" id="rg_fx">Retirer ma photo</button>` : ""}</p>`;
   };
-  $("#rg_fd").addEventListener("click", () => $("#rg_fi").click());
+  const fond = async (go) => {
+    try { shFond(await go()); } catch (e) { toast(e.message); }
+    if ($("#rg_fi")) $("#rg_fi").value = "";
+    if (fg.isConnected) fgDraw();
+  };
+  $("#rg_fd").addEventListener("click", (e) => { fg.hidden = !fg.hidden; if (!fg.hidden) fgDraw(); e.target.setAttribute("aria-expanded", String(!fg.hidden)); e.target.textContent = fg.hidden ? "Choisir" : "Fermer"; });
+  fg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "rg_fa") $("#rg_fi").click();
+    else if (b.id === "rg_fx") fond(() => send("/fond", "DELETE"));
+    else {
+      fg.querySelectorAll("[data-fond]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      send("/fond", "PUT", { choix: b.dataset.fond }).then(shFond).catch((x) => { toast(x.message); if (fg.isConnected) fgDraw(); });       // sans redessiner la galerie : elle garde sa place et le clavier son repère
+    }
+  });
   $("#rg_fi").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) fond(async () => send("/fond", "PUT", await rgPhoto(f))); });
-  $("#rg_fx").addEventListener("click", () => fond(async () => { await send("/fond", "DELETE"); return null; }));
   if ($("#rg_go")) $("#rg_go").addEventListener("click", () => gdOpen());
   api("/ia").then((i) => {                                   // demande à Ollama : la page ne l'attend pas
     const v = pane.querySelector('[data-rg="ia"]');

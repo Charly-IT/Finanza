@@ -1037,7 +1037,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.delete("/api/fond")
     def backdrop_delete():
         backdrop.delete()
-        return {"ok": True}
+        return backdrop.info()
 
     # --- accueil des Réglages ------------------------------------------------------------------
     @app.get("/api/reglages")
