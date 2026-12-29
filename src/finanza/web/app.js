@@ -302,7 +302,10 @@ setInterval(updBanner, 6 * 3600 * 1000);
    La même page redessinée ne rejoue pas son arrivée : elle disparaîtrait un instant. */
 function freshApp(nav) {
   const old = $("#app"), app = old.cloneNode(false);
-  if (nav) app.innerHTML = `<p class="loading">Chargement…</p>`; else app.append(...old.childNodes);
+  if (nav) {
+    app.innerHTML = `<p class="loading">Chargement…</p>`;
+    for (const i of old.querySelectorAll("img")) if (!i.complete) i.removeAttribute("src");       // un logo lent de la page quittée occupe une des six connexions : la suivante l'attendrait
+  } else app.append(...old.childNodes);
   app.classList.toggle("fx-still", !nav);
   old.replaceWith(app);
   fxWatch(app); fzgWatch(app);
