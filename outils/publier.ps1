@@ -18,6 +18,13 @@ if (git tag --list "v$Version") { throw "La version $Version est déjà publiée
 if ((git branch --show-current) -ne "main") { throw "Passe sur la branche main." }
 $py = if (Test-Path ".venv\Scripts\python.exe") { ".venv\Scripts\python.exe" } else { "python" }
 
+# Seules la version et ses notes s'enregistrent ici : le reste doit déjà l'être, sinon un fichier modifié pendant les tests partirait sans avoir été essayé.
+function Assert-Propre {
+    $autres = git status --porcelain | Where-Object { $_ -notmatch 'src/finanza/__init__\.py$|CHANGELOG\.md$|notes/' }
+    if ($autres) { throw "Modifications non enregistrées, rien n'est publié : $($autres -join ' ; ')" }
+}
+Assert-Propre
+
 $init = "src\finanza\__init__.py"
 $txt = [IO.File]::ReadAllText((Join-Path $root $init))
 [IO.File]::WriteAllText((Join-Path $root $init), ($txt -replace '__version__ = ".+?"', "__version__ = `"$Version`""))
@@ -28,6 +35,7 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) "finanza-publier-$PID"
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 if ($code) { throw "Tests en échec : rien n'est publié." }
 
+Assert-Propre
 git add -A
 git diff --cached --quiet
 if ($LASTEXITCODE -or $Essai) {                                       # tout peut être déjà enregistré ; « (essai) » se lit dans release.yml
