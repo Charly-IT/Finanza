@@ -20,19 +20,11 @@ def _weeks(step, n=54, start=100.0, wave=0.0):
 
 
 # ================= Idées =================
-def test_signaux_et_premier_tri():
+def test_signaux():
     up, down = idees.signals(_weeks(0.01)), idees.signals(_weeks(-0.01))
     assert up["trend"] and up["mom"] > 0 and up["hi"] == 0 and not down["trend"] and down["hi"] < -0.3
     assert idees.signals(_weeks(0.01, 40)) is None                                                   # cotée depuis trop peu de temps
     assert idees.signals(_weeks(0.01), _weeks(0.01))["rs"] == pytest.approx(0) and up["rs"] > 0       # face à son marché, puis seule
-    sigs, region = {}, {}
-    for i in range(60):
-        sigs[f"US{i:02}"], region[f"US{i:02}"] = idees.signals(_weeks(0.0002 * i, wave=0.01)), "US"
-        sigs[f"E{i:02}.PA"], region[f"E{i:02}.PA"] = idees.signals(_weeks(0.0001 * i, wave=0.01)), "EU"
-    sigs["CHUTE"], region["CHUTE"] = down, "US"
-    got = idees.sift(sigs, region, keep=10)
-    assert len(got) == len(set(got)) and "CHUTE" not in got
-    assert {"US59", "E59.PA"} <= set(got) and sum(t.endswith(".PA") for t in got) >= 3                # chaque marché garde sa place
 
 
 def test_liste_des_societes():

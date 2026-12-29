@@ -27,6 +27,7 @@ class YearData:
     fcf: Optional[float] = None
     capex: Optional[float] = None
     da: Optional[float] = None
+    shares: Optional[float] = None
 
 
 @dataclass

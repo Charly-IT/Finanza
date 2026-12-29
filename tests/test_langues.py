@@ -160,7 +160,8 @@ def test_phrases_de_l_analyse(tmp_path):
         good = rnd.random() < .4
         p = _prices(rnd, rnd.choice((40, 180, 520, 1300)), rnd.uniform(.0003, .002) if good else rnd.uniform(-.0015, .0015), rnd.uniform(.008, .03))
         ys = [YearData(year=f"{2025 - i}-12", revenue=100 * (rnd.uniform(.7, .95) if good else rnd.uniform(.8, 1.2)) ** i, operating_income=r(5, 35) if good else r(-8, 30),
-                       net_income=r(5, 25) if good else r(-10, 20), total_debt=r(0, 90), cash=r(0, 50), fcf=r(1, 20) if good else r(-5, 15)) for i in range(rnd.choice((1, 3, 4, 4)))]
+                       net_income=r(5, 25) if good else r(-10, 20), total_debt=r(0, 90), cash=r(0, 50), fcf=rnd.uniform(1, 20) * 1e8 if good else r(-5, 15),
+                       shares=100 * rnd.uniform(.94, 1.06) ** i) for i in range(rnd.choice((1, 3, 4, 4)))]
         f = Fundamentals(ticker="ZZZ", name="Zorglub", price=p.close[-1], market_cap=rnd.choice((5e8, 1.6e9, 5e9, 5e10, 5e11, None)), years=ys)
         pro = {"forward_pe": r(3, 45), "growth_next_pct": r(8, 45) if good else r(-20, 40), "eps_chg_90d_1y": r(1, 12) if good else r(-12, 12), "rev_net_30d": r(-1, 1),
                "rev_up_30d": 4, "rev_down_30d": 2, "surprise_avg_pct": r(-8, 12), "bank_net": r(-1, 1), "bull_share": r(.2, .95), "short_pct": r(0, .2),
@@ -170,7 +171,7 @@ def test_phrases_de_l_analyse(tmp_path):
     for _ in range(300):
         keep(fonds.judge_fund(rnd.choice(("ETF", "MUTUALFUND", "CRYPTOCURRENCY")), rnd.choice(("Zorglub World", "Zorglub 2x Leveraged")),
                               _prices(rnd, rnd.choice((90, 400, 800, 1300)), rnd.uniform(-.001, .0015), rnd.uniform(.004, .05)), rnd.choice(bench), r(.0005, .02),
-                              {"state": rnd.choice(("Favorable", "Prudent", "Défensif"))}))
+                              {"state": rnd.choice(("Favorable", "Prudent", "Défensif"))}, genre=rnd.choice((None, "theme", "secteur"))))
     texts = sorted(seen.values())
     assert len(texts) > 80
     fr = re.compile(r"[éèêàçùûôî]|\b(le|la|les|des|du|une|un|et|sur|pour|dans|avec|jours?|mois|est|pas|depuis|par|qui|que|ans?|sans|en|ou)\b", re.I)

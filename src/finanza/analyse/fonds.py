@@ -22,11 +22,11 @@ def _cagr(c: list[float], dates: list[str], years: int) -> Optional[float]:
     if not c or not dates:
         return None
     end = dt.date.fromisoformat(dates[-1])
-    lim = (end - dt.timedelta(days=int(365.25 * years))).isoformat()
-    old = [(d, v) for d, v in zip(dates, c) if d <= lim]
-    if not old or (dt.date.fromisoformat(dates[0]) > dt.date.fromisoformat(lim) + dt.timedelta(days=20)):
+    lim = end - dt.timedelta(days=int(365.25 * years))
+    if dt.date.fromisoformat(dates[0]) > lim + dt.timedelta(days=20):
         return None
-    return (c[-1] / old[-1][1]) ** (1 / years) - 1 if old[-1][1] else None
+    old = [v for d, v in zip(dates, c) if d <= lim.isoformat()] or c[:1]          # un jour férié peut faire commencer le cours un jour trop tard
+    return (c[-1] / old[-1]) ** (1 / years) - 1 if old[-1] else None
 
 
 def _drawdown(c: list[float]) -> Optional[float]:
@@ -49,7 +49,7 @@ def _vol(c: list[float], n: int = 252) -> Optional[float]:
 
 
 def judge_fund(kind: str, name: str, prices: Prices, bench: Prices, fees: Optional[float] = None,
-               regime: Optional[dict] = None, weekly: bool = False) -> dict:
+               regime: Optional[dict] = None, weekly: bool = False, genre: Optional[str] = None) -> dict:
     """kind : « ETF », « MUTUALFUND » ou « CRYPTOCURRENCY ». prices / bench : cours journaliers sur 5 ans."""
     c, d = prices.close, prices.dates
     crypto = kind == "CRYPTOCURRENCY"
@@ -107,6 +107,12 @@ def judge_fund(kind: str, name: str, prices: Prices, bench: Prices, fees: Option
         lim = (.6, .9) if crypto else (.18, .30)
         risk.add(1 if vol <= lim[0] else 0 if vol <= lim[1] else -2, 1,
                  f"Variations : {_n(vol * 100, 0)} % par an" + (" (forte agitation)" if vol > lim[1] else ""), "vol")
+    if genre:
+        theme = genre == "theme"
+        risk.add(-2 if theme else -1, 2, "ETF thématique : ces ETF ont souvent été lancés après la hausse, et ont ensuite fait moins bien que le marché" if theme
+                 else "Un seul secteur : bien moins réparti qu'un ETF Monde", "niche")
+        if ref is not None and bref is not None and ref < bref:
+            waits.append("Il a moins rapporté qu'un ETF Monde, pour plus de risque.")
     if LEVER.search(name or ""):
         vetoes.append("Produit à effet de levier ou inversé : fait pour quelques jours, il perd de la valeur s'il est gardé longtemps.")
         risk.add(-2, 2, "Effet de levier ou position inversée", "lever")
@@ -145,4 +151,4 @@ def judge_fund(kind: str, name: str, prices: Prices, bench: Prices, fees: Option
             "pillars": [past.out(), now.out(), risk.out()], "vetoes": vetoes, "waits": waits, "entry_price": None,
             "thesis": {"pourquoi": pos[:4], "risques": neg[:3] or ["Aucun point faible majeur dans les données disponibles."]},
             "change_mind": change, "horizon": "5 ans et plus" if not crypto else "long terme, petite part", "kind": kind,
-            "fees": fees, "volatility": vol, "drawdown": dd, "cagr": ref, "cagr_years": yrs}
+            "fees": fees, "volatility": vol, "drawdown": dd, "cagr": ref, "cagr_years": yrs, "world": None if crypto else bref}

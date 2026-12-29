@@ -23,11 +23,13 @@ PASSE = {"debut": 1990, "fin": 2026, "secteurs": 13.7, "marche": 10.9, "depuis20
 ETF = {
     "EU": {"Monde": ["WPEA.PA", "DCAM.PA", "IWDA.AS", "VWCE.DE"], "États-Unis": ["PSP5.PA", "CSPX.AS", "PANX.PA", "CNDX.AS"], "Europe": ["MEUD.PA", "IMAE.AS"],
            "Pays émergents": ["PAEEM.PA", "IS3N.DE"], "Petites sociétés et styles": ["IUSN.DE", "IWQU.L", "IWVL.L", "IWMO.L"],
-           "Secteurs": ["QDVE.DE", "VVSM.DE", "L0CK.DE", "IU5C.DE", "QDVG.DE", "2B70.DE", "QDVH.DE", "EXV1.DE", "EXH5.DE", "2B7C.DE", "DFEN.DE", "QDVK.DE", "EXV5.DE", "EXV9.DE",
-                        "2B7D.DE", "QDVF.DE", "2B7A.DE", "2B7B.DE", "G2X.DE", "4COP.DE", "NUKL.DE", "IQQQ.DE", "IQQ6.DE"]},
+           "Secteurs": ["QDVE.DE", "IU5C.DE", "QDVG.DE", "QDVH.DE", "EXV1.DE", "EXH5.DE", "2B7C.DE", "QDVK.DE", "EXV5.DE", "EXV9.DE",
+                        "2B7D.DE", "QDVF.DE", "2B7A.DE", "2B7B.DE", "IQQ6.DE"],
+           "Thématiques": ["VVSM.DE", "L0CK.DE", "2B70.DE", "DFEN.DE", "G2X.DE", "4COP.DE", "NUKL.DE", "IQQQ.DE"]},
     "US": {"Monde": ["VT"], "États-Unis": ["VOO", "QQQM"], "Europe": ["VGK"], "Pays émergents": ["IEMG"], "Petites sociétés et styles": ["VTWO", "AVUV"],
-           "Secteurs": ["XLK", "SMH", "IGV", "CIBR", "XLC", "XLV", "IBB", "IHI", "XLF", "KBE", "KIE", "XLI", "ITA", "JETS", "XLY", "XHB", "XLP", "XLE", "XOP", "OIH", "XLU", "XLB", "GDX",
-                        "COPX", "URA", "XLRE", "GLDM"]},
+           "Secteurs": ["XLK", "XLC", "XLV", "XLF", "XLI", "XLY", "XLP", "XLE", "XLU", "XLB",
+                        "XLRE", "GLDM"],
+           "Thématiques": ["SMH", "IGV", "CIBR", "IBB", "IHI", "KBE", "KIE", "ITA", "JETS", "XHB", "XOP", "OIH", "GDX", "COPX", "URA"]},
 }
 # ETF le plus proche de chaque secteur (Europe, États-Unis). Absent : aucun ne lui ressemble assez
 PROCHE = {
@@ -50,6 +52,16 @@ SANS_RENTABLES = {"Banques", "Assurance", "Gestion et bourses", "Paiement et cr�
 def secteurs() -> dict[str, list]:
     """Secteur → [code, taille en milliards de dollars, rentabilité], de la plus grande à la plus petite."""
     return json.loads(LIST.read_text(encoding="utf-8"))["secteurs"]
+
+
+def date() -> str:
+    """Jour où les tailles ont été lues."""
+    return json.loads(LIST.read_text(encoding="utf-8"))["le"]
+
+
+def genre(ticker: str) -> Optional[str]:
+    """« theme » ou « secteur » pour un ETF qui ne couvre qu'une partie du marché."""
+    return next((g for l in ETF.values() for f, g in (("Thématiques", "theme"), ("Secteurs", "secteur")) if ticker.upper() in l[f]), None)
 
 
 def zone(country: Optional[str]) -> str:
@@ -134,7 +146,20 @@ def vue(e: dict, avis: dict[str, dict], country: Optional[str]) -> dict:
 
 
 def vue_etf(e: dict, country: Optional[str]) -> dict:
-    """La page ETF : chaque famille, du mieux noté au moins bien noté."""
-    etf = {x["ticker"]: x for x in e.get("etf") or []}
-    ordre = lambda x: ({"Investir": 0, "Attendre": 1}.get(x["decision"], 2), -(x["score"] or 0), x["ticker"])      # noqa: E731
-    return {"at": e.get("at"), "familles": [{"nom": f, "etf": sorted((etf[t] for t in l if t in etf), key=ordre)} for f, l in ETF[zone(country)].items() if any(t in etf for t in l)]}
+    """La page ETF : l'ETF Monde qui sert de repère, puis chaque famille, ses ETF classés entre eux."""
+    etf, Z = {x["ticker"]: x for x in e.get("etf") or []}, ETF[zone(country)]
+    dans = lambda f: [etf[t] for t in Z[f] if t in etf]                                        # noqa: E731
+    monde = max(range_etf(dans("Monde")), key=lambda x: (x.get("cagr_years") or 0, x.get("fees_pct") is not None), default=None)      # le plus long passé, frais connus
+    autres = [x for f in Z if f != "Monde" for x in dans(f) if x.get("cagr_pct") is not None and x.get("world_pct") is not None]
+    return {"at": e.get("at"), "familles": [{"nom": f, "etf": l} for f in Z if (l := range_etf(dans(f)))],
+            "monde": monde and {**monde, "devant": sum(1 for x in autres if x["cagr_pct"] > x["world_pct"]), "compares": len(autres)}}
+
+
+def range_etf(l: list[dict]) -> list[dict]:
+    """ETF d'une même famille, comparés entre eux : les frais comptent double (c'est ce qui prédit le mieux la suite), puis le gain par an et la pire baisse."""
+    def rang(k: str, sens: int) -> dict[str, float]:
+        c = sorted({x[k] for x in l if x.get(k) is not None}, key=lambda v: sens * v)
+        return {x["ticker"]: (c.index(x[k]) / (len(c) - 1) if len(c) > 1 else .5) if x.get(k) is not None else .5 for x in l}
+    frais, gain, chute = rang("fees_pct", -1), rang("cagr_pct", 1), rang("drawdown_pct", 1)
+    n = {t: 2 * frais[t] + gain[t] + chute[t] for t in frais}
+    return sorted(l, key=lambda x: ({"Investir": 0, "Attendre": 1}.get(x["decision"], 2), -n[x["ticker"]], x["ticker"]))

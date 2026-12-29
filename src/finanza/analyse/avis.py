@@ -152,6 +152,12 @@ def judge(f: Fundamentals, prices: Prices, bench: Prices, quality: dict, pro: di
             past.add(-1, 1, "Brûle du cash sur le dernier exercice", "fcf")
         else:
             past.add(0, 1, "Cash généré irrégulier", "fcf")
+    sh = [y.shares for y in f.years[:2]]
+    if len(sh) == 2 and all(sh) and .7 < sh[0] / sh[1] < 1.6:      # au-delà : division d'actions, pas une création
+        dil = (sh[0] / sh[1] - 1) * 100
+        if abs(dil) >= 1:
+            past.add(1 if dil < 0 else 0 if dil <= 3 else -1 if dil <= 8 else -2, 1,
+                     f"Rachète ses actions : {_n(-dil, 1)} % de moins sur un an" if dil < 0 else f"Crée des actions : {_n(dil, 1)} % de plus sur un an", "dilution")
     if y0 and (y0.ebit or y0.operating_income):
         ebit = y0.ebit or y0.operating_income
         net_debt = (y0.total_debt or 0) - (y0.cash or 0)
@@ -202,6 +208,10 @@ def judge(f: Fundamentals, prices: Prices, bench: Prices, quality: dict, pro: di
                     f"Prix / bénéfices attendus {_n(fpe, 0)} pour {_n(gr, 0)} % de croissance attendue (ratio {_n(peg, 1)})", "peg")
     elif fpe and fpe > 0:
         now.add(1 if fpe <= 15 else 0 if fpe <= 30 else -1, 2, f"Prix / bénéfices attendus : {_n(fpe, 0)}", "peg")
+    if y0 and y0.fcf is not None and f.market_cap and f.sector not in ("Financial Services", "Real Estate"):      # sans objet pour une banque ou une foncière
+        cy = y0.fcf / f.market_cap * 100
+        now.add(2 if cy >= 6 else 1 if cy >= 3.5 else 0 if cy >= 1.5 else -1, 2,
+                f"Dégage en cash {_n(cy, 1)} % de son prix en bourse par an" if cy > 0 else "Ne dégage pas de cash aujourd'hui", "cash_yield")
     ma50, ma200 = _ma(close, 50), _ma(close, 200)
     if ma50 and ma200 and price:
         if price > ma50 and ma50 > ma200:

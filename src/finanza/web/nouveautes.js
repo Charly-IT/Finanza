@@ -2,6 +2,13 @@
    Une entrée par version qui apporte quelque chose, la plus récente d'abord. Une version de corrections n'en a pas : rien ne s'ouvre.
    Une entrée : v, deux dessins (NV_ART) avec leur légende, un bouton facultatif, et des parties de trois points, tous vrais et courts. */
 const NV = [
+  { v: "2.11.0", art: [["vif", "Classement des sociétés"], ["mois", "Idées suivies en direct"]], go: ["#/analyse/idees", "Voir les idées"], parts: [
+    { cat: "Bourse", t: "Une nouvelle recherche d'idées",
+      p: "Finanza lit maintenant les comptes des sociétés, plus seulement leurs cours.",
+      l: [["trend", "Vingt sociétés classées", "Rentables, riches en cash et portées par la bourse. Trois au plus par secteur."],
+        ["bars", "Résultats suivis", "Chaque idée est comparée à un ETF Monde dès le jour où elle paraît."],
+        ["target", "ETF comparés entre eux", "L'ETF Monde sert de repère, et les ETF thématiques sont jugés plus durement."]] },
+  ] },
   { v: "2.10.0", art: [["vif", "Terminal"], ["reg", "Carnet d'ordres"]], go: ["#/crypto/simulateur", "Ouvrir le Terminal"], parts: [
     { cat: "Crypto", t: "Un écran de trading, en argent fictif",
       p: "Le Terminal remplace le Simulateur, dans Crypto.",

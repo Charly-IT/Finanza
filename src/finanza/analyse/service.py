@@ -11,7 +11,7 @@ from typing import Optional
 from ..db import atomic
 from ..sources import SourceError
 from . import avis as av
-from . import perf
+from . import perf, tendances
 from .fees import trade_costs
 from .events import earnings_window
 from .fonds import judge_fund
@@ -21,6 +21,7 @@ from .regime import market_regime
 from .yahoo import Yahoo
 
 TICKER_RE = re.compile(r"[A-Z0-9.^=\-]{1,20}")
+MONDE = {"EUR": "IWDA.AS", "GBP": "SWDA.L"}      # le même marché mondial, dans la devise du fonds : sinon c'est le dollar qu'on mesure
 BENCH = "URTH"            # ETF MSCI World coté en dollars : le marché mondial, pour le contexte et la comparaison
 WORLD_EUR = "IWDA.AS"     # le même indice, en euros : la comparaison de tes placements
 AVIS_TTL = 6 * 3600
@@ -85,7 +86,12 @@ class Analyse:
         reg = market_regime(md.benchmark.close) if len(md.benchmark) else {}
         qt = pro.get("quote_type") or "EQUITY"
         if qt in ("ETF", "MUTUALFUND", "CRYPTOCURRENCY", "INDEX"):
-            out = judge_fund(qt, f.name or t, p5, b5, pro.get("fees"), reg)
+            if qt in ("ETF", "MUTUALFUND") and (meme := MONDE.get(f.quote_currency)):
+                try:
+                    b5 = self.y.prices(meme, "5y")
+                except SourceError:
+                    pass
+            out = judge_fund(qt, f.name or t, p5, b5, pro.get("fees"), reg, genre=tendances.genre(t))
             quality = {}
         else:
             out = av.judge(f, p5, b5, quality, pro, ctx={"regime": reg}, fin_to_usd=md.fin_to_usd)
@@ -109,6 +115,7 @@ class Analyse:
                 "trend_gap_pct": round((close[-1] / ma200 - 1) * 100, 1) if ma200 else None,        # écart à la moyenne 200 jours
                 "quality": quality.get("grade"), "fees_pct": round(pro["fees"] * 100, 2) if pro.get("fees") is not None else None,
                 "cagr_pct": round(out["cagr"] * 100, 1) if out.get("cagr") is not None else None, "cagr_years": out.get("cagr_years"),
+                "world_pct": round(out["world"] * 100, 1) if out.get("world") is not None else None,
                 "volatility_pct": round(out["volatility"] * 100, 0) if out.get("volatility") is not None else None,
                 "drawdown_pct": round(out["drawdown"] * 100, 0) if out.get("drawdown") is not None else None,
             },

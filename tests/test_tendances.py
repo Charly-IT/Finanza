@@ -1,4 +1,5 @@
 """Secteurs en tête et sélection d'ETF, sur des cours inventés."""
+import collections
 import datetime as dt
 import types
 
@@ -59,7 +60,7 @@ def test_recherche_complete(tmp_path):
         juges.append(t)
         f = t in td.ETF["EU"]["Monde"]
         return {"quote_type": "ETF" if f else "EQUITY", "name": f"{t} PEA", "decision": "Investir", "score": 70, "price": 1.0, "currency": "EUR", "figures": {"fees_pct": .2, "cagr_pct": 9.0, "cagr_years": 5}}
-    ana = types.SimpleNamespace(src=types.SimpleNamespace(installed=lambda s: True), y=types.SimpleNamespace(weekly=lambda l: {t: cours(pas.get(t, 0.0)) for t in l}),
+    ana = types.SimpleNamespace(src=types.SimpleNamespace(installed=lambda s: True), y=types.SimpleNamespace(weekly=lambda l: {t: cours(pas.get(t, 0.0)) for t in l}, fx=lambda a, b: 1.0, brut=lambda u: {}),
                                 _watch=lambda: [], held=lambda a: [], _cached=lambda t: None, avis=avis)
     x = idees.Ideas(base, ana, types.SimpleNamespace(list=lambda: []), pause=0)
     assert x.sectors()["at"] is None and x.funds()["familles"] == []
@@ -67,4 +68,10 @@ def test_recherche_complete(tmp_path):
     v, dernier = x.sectors(), list(S)[-1]
     assert v["tete"][0]["nom"] == dernier and len(v["tete"]) == 5 and v["tete"][0]["chefs"] and len(v["rang"]) >= 40 and v["solides"]
     assert [f["nom"] for f in x.funds()["familles"]] == ["Monde"] and x.funds()["familles"][0]["etf"][0]["pea"]
+    e, l = x.state(), x.state()["liste"]
+    assert len(l) == 20 and [r["rang"] for r in l] == list(range(1, 21)) and all(0 <= r[k] <= 100 for r in l for k in ("rentable", "cash", "elan"))
+    assert max(collections.Counter(r["secteur"] for r in l).values()) <= 3 and not {r["secteur"] for r in l} & td.SANS_RENTABLES
+    assert e["suivi"]["classement"]["idees"] == 20 and e["suivi"]["classement"]["gain"] is None and not e["suivi"]["lignes"]
+    x.run()                                                                                                # le lendemain : même liste, rien d'inscrit deux fois
+    assert [r["ticker"] for r in x.state()["liste"]] == [r["ticker"] for r in l] and x.state()["suivi"]["classement"]["idees"] == 20
     assert td.etudie({}, {}, dt.date(2026, 1, 1)) == {}                                                   # sans cours, le classement d'hier reste

@@ -40,12 +40,23 @@ async function boMine(card) {
 
 /* ================= Idées ================= */
 const boIdea = (x) => `<a class="an-tile bo-idea" href="#/analyse/${encodeURIComponent(x.ticker)}" data-pub>
-  <div class="an-tile-h">${lgIcon("stock", x.ticker, x.name)}<div><b>${esc(x.name)}</b><small>${esc(x.ticker)}</small></div></div>
+  <div class="an-tile-h">${lgIcon("stock", x.ticker, x.name)}<div><b>${esc(x.name)}</b><small>${esc(x.ticker)}${x.rang ? ` · <span>Rang ${x.rang}</span>` : ""}</small></div></div>
   <div class="an-tile-p"><b${lvAt(x.ticker, "px", x.price, x.currency)}>${anPx(x.price, x.currency)}</b><span class="${cyCls(x.change_pct)}"${lvAt(x.ticker, "day", x.price)}>${anPct(x.change_pct, 2)}</span></div>
   <p class="bo-why" translate="no">${esc(anReason(x))}</p><div class="an-tile-a">${anBadge(x)}</div></a>`;
+const BO_P = [["rentable", "Rentabilité"], ["cash", "Cash"], ["elan", "Élan"]];
+const boPart = (t, v) => `<span><small>${t}</small><span class="cy-tr"><i class="${v >= 67 ? "cy-good" : v >= 34 ? "cy-mid" : "cy-bad"}" style="width:${anNum(v, 0)}%"></i></span></span>`;
+const boRang = (x, i) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.ticker)}"><b class="bo-no">${i + 1}</b>${lgIcon("stock", x.ticker, x.name)}<span class="t"><span translate="no">${esc(x.name)}</span><small>${esc(x.secteur || "")}</small></span>
+  <span class="bo-3">${BO_P.map(([k, t]) => boPart(t, x[k] ?? 50)).join("")}</span>${anBadge(x)}</a></li>`;
+/* Ce que les idées ont donné depuis le jour où elles ont paru, face à l'ETF Monde */
+function boSuivi(s) {
+  const pc = (v) => (v == null ? "—" : boPc(v)), row = (t, b) => `<tr><td>${t}</td><td>${anNum(b.idees, 0)}</td><td>${pc(b.gain)}</td><td>${pc(b.monde)}</td></tr>`, n = s.classement.jugees + s.investir.jugees;
+  return `<section class="card" data-k="bo-suivi" data-w="6" data-pub><div class="card-h"><h2>Résultats</h2>${s.depuis ? `<span class="muted small">Depuis ${esc(ouMonth(s.depuis.slice(0, 7)).toLowerCase())}</span>` : ""}</div>
+    <table class="ou-tab"><thead><tr><th>Liste</th><th>Idées</th><th>Gain moyen</th><th>ETF Monde</th></tr></thead><tbody>${row("Classement", s.classement)}${row("À investir", s.investir)}</tbody></table>
+    <p class="muted small">${n ? `${s.classement.devant + s.investir.devant} idées sur ${n} font mieux que l'ETF Monde. En euros, sans les dividendes des actions.` : "Chaque idée est inscrite le jour où elle paraît. Premiers résultats au bout d'une semaine."}</p></section>`;
+}
 function boJob(j) {
-  const pct = j.total ? Math.round(j.done / j.total * 100) : 0, cours = j.step === "cours";
-  return `<div class="bo-job"><div class="ou-row"><b>${cours ? "Lecture des cours" : "Analyse des meilleures"}</b><span class="spacer"></span><span class="muted small">${j.total ? `${anNum(j.done, 0)} sur ${anNum(j.total, 0)}` : ""}</span></div>
+  const pct = j.total ? Math.round(j.done / j.total * 100) : 0, titre = { cours: "Lecture des cours", comptes: "Lecture des comptes" }[j.step] || "Analyse des meilleures";
+  return `<div class="bo-job"><div class="ou-row"><b>${titre}</b><span class="spacer"></span><span class="muted small">${j.total ? `${anNum(j.done, 0)} sur ${anNum(j.total, 0)}` : ""}</span></div>
     <div class="bu-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>`;
 }
 async function boIdeas(pane, data) {
@@ -61,8 +72,16 @@ async function boIdeas(pane, data) {
       ${d.job ? "" : `<button class="icon-btn" type="button" id="bo_go" title="Relancer la recherche" aria-label="Relancer la recherche">${shIcon("sync")}</button>`}</div>
       ${d.job ? boJob(d.job) : ""}${d.error && !d.job ? `<p class="neg small">${esc(d.error)}</p>` : ""}
       ${d.at ? `<div class="dm-facts bo-n" data-pub>${ouFact("Sociétés lues", anNum(d.read, 0))}${ouFact("À investir", n.Investir || 0, "pos")}${ouFact("À attendre", n.Attendre || 0)}${ouFact("À éviter", n["Ne pas investir"] || 0)}</div>` : ""}
-      ${!d.at && !d.job ? `<p class="muted small">Finanza lit un an de cours des grandes sociétés américaines et européennes, puis analyse les meilleures.</p>` : ""}</section>
+      ${!d.at && !d.job ? `<p class="muted small">Finanza lit les cours et les comptes des grandes sociétés américaines et européennes, puis analyse les meilleures.</p>` : ""}</section>
     ${group("bo-pepites", "Pépites", d.pepites)}${group("bo-investir", "Aussi à investir", d.investir)}
+    ${d.liste && d.liste.length ? `<section class="card" data-k="bo-classement" data-w="12" data-pub><div class="card-h"><h2>Classement du trimestre</h2><span class="muted small">${ouMonth(d.trimestre)}</span></div>
+      <p class="muted small">Les sociétés les plus rentables, les plus riches en cash pour leur prix et les mieux portées par la bourse. L'avis dit si c'est le moment d'acheter.</p><ol class="list cy-l bo-cl">${d.liste.map(boRang).join("")}</ol></section>
+    ${boSuivi(d.suivi)}
+    <section class="card" data-k="bo-cl-passe" data-w="6" data-pub><div class="card-h"><h2>Essai sur le passé</h2><span class="muted small">${d.essai.debut}-${d.essai.fin}</span></div>
+      <div class="bo-past bo-p3 bo-p4"><h3>Gain par an du classement</h3>${[["Classement", d.essai.classement, "cy-good"], ["Toutes les grandes", d.essai.toutes, ""], ["ETF Monde", d.essai.monde, ""]].map(([t, v, c]) => `<div><span>${t}</span><span class="cy-tr"><i class="${c}" style="width:${(v / 20 * 100).toFixed(0)}%"></i></span><b>${anPct(v)}</b></div>`).join("")}</div>
+      <p class="muted small">Sociétés américaines, frais compris. Cette avance vient surtout de cinq actions : elle est trop fragile pour écarter le hasard.</p></section>
+    ${d.suivi.lignes.length ? `<section class="card" data-k="bo-suivies" data-w="12" data-pub><div class="card-h"><h2>Idées suivies</h2><span class="muted small">${d.suivi.lignes.length}</span></div>
+      <ul class="list cy-l bo-pep">${d.suivi.lignes.map((x) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span class="t"><span translate="no">${esc(x.name)}</span><small>${cyDay(x.le)} · <span>${x.liste === "classement" ? "Classement" : "À investir"}</span></small></span><span class="r">${boPc(x.gain)}<small><span>ETF Monde</span> ${anPct(x.monde)}</small></span></a></li>`).join("")}</ul></section>` : ""}` : ""}
     ${d.at && !d.pepites.length && !d.investir.length ? `<section class="card" data-k="bo-vide" data-w="12"><p class="empty">Aucune société ne passe tous les critères aujourd'hui.</p></section>` : ""}</div>
     ${d.at ? `<p class="muted small bo-foot">Une idée n'est pas une garantie de gain.</p>` : ""}`;
   const b = $("#bo_go");
@@ -112,10 +131,11 @@ async function boFunds(pane) {
   const d = await api("/etf");
   if (!pane.isConnected || boWait(pane, d, "/etf", () => boFunds(pane))) return;
   const row = (x) => `<li><a class="cy-a" href="#/analyse/${encodeURIComponent(x.ticker)}">${lgIcon("stock", x.ticker, x.name)}<span class="t"><span translate="no">${esc(boEtf(x.name))}</span><small>${esc(x.ticker)}${x.pea ? " · PEA" : ""}${x.fees_pct == null ? "" : ` · <span>Frais ${anNum(x.fees_pct, 2)} %</span>`}</small></span>
-      <span class="r">${x.cagr_pct == null ? "—" : boPc(x.cagr_pct)}<small>${x.cagr_pct == null ? "" : x.cagr_years > 1 ? `par an sur ${x.cagr_years} ans` : "sur un an"}</small></span>${anBadge(x)}</a></li>`;
-  pane.innerHTML = `<div class="dash" id="ou_grid">${d.familles.map((f, i) => `<section class="card" data-k="bo-etf-${i}" data-w="${i > 3 ? 12 : 6}" data-pub><div class="card-h"><h2>${esc(f.nom)}</h2><span class="muted small">${f.etf.length}</span></div>
-      <ul class="list cy-l bo-ef${i > 3 ? " two" : ""}">${f.etf.map(row).join("")}</ul></section>`).join("")}</div>
-    <p class="muted small bo-foot">Classés par note : résultats passés, frais, tendance et risque. Les gains passés ne se répètent pas forcément.</p>`;
+      <span class="r">${x.cagr_pct == null ? "—" : boPc(x.cagr_pct)}<small>${x.cagr_pct == null ? "" : x.cagr_years > 1 ? `par an sur ${x.cagr_years} ans` : "sur un an"}</small>${x.monde || x.cagr_pct == null || x.world_pct == null ? "" : `<small class="${cyCls(x.cagr_pct - x.world_pct, 1)}">${anNum(Math.abs(x.cagr_pct - x.world_pct), 1)} ${x.cagr_pct >= x.world_pct ? "de plus que le Monde" : "de moins que le Monde"}</small>`}</span>${anBadge(x)}</a></li>`, m = d.monde;
+  pane.innerHTML = `<div class="dash" id="ou_grid">${m ? `<section class="card" data-k="bo-etf-repere" data-w="12" data-pub><div class="card-h"><h2>Le repère : un ETF Monde</h2><a class="more" href="#/analyse/${encodeURIComponent(m.ticker)}" translate="no">${esc(boEtf(m.name))}</a></div>
+      <div class="dm-facts bo-n">${ouFact(m.cagr_years > 1 ? `Gain par an sur ${m.cagr_years} ans` : "Gain sur un an", m.cagr_pct == null ? "—" : anPct(m.cagr_pct))}${ouFact("Pire baisse", m.drawdown_pct == null ? "—" : anPct(m.drawdown_pct, 0))}${ouFact("Frais par an", m.fees_pct == null ? "—" : `${anNum(m.fees_pct, 2)} %`)}${ouFact("ETF qui ont fait mieux", `${m.devant} sur ${m.compares}`)}</div></section>` : ""}${d.familles.map((f, i) => `<section class="card" data-k="bo-etf-${i}" data-w="${i > 3 ? 12 : 6}" data-pub><div class="card-h"><h2>${esc(f.nom)}</h2><span class="muted small">${f.etf.length}</span></div>
+      <ul class="list cy-l bo-ef${i > 3 ? " two" : ""}">${f.etf.map((x) => row(f.nom === "Monde" ? { ...x, monde: 1 } : x)).join("")}</ul></section>`).join("")}</div>
+    <p class="muted small bo-foot">Dans chaque famille, les ETF sont comparés entre eux : frais d'abord, puis gain et pire baisse. Les gains passés ne se répètent pas forcément.</p>`;
   ouGrid(pane);
 }
 

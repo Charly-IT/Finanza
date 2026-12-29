@@ -41,6 +41,7 @@ ROWS = {
     "invested_capital": ["InvestedCapital"],
     "fcf": ["FreeCashFlow"],
     "capex": ["CapitalExpenditure"],
+    "shares": ["OrdinarySharesNumber"],
     "da": ["DepreciationAndAmortization", "DepreciationAmortizationDepletion"],
 }
 
@@ -194,6 +195,12 @@ class Yahoo:
         url = SPARK + urllib.parse.quote(",".join(tickers[:20])) + f"&range={rng}&interval={step}"
         d = self.src.ask(url, lambda: self._fetch(url))
         return {t: [c for c in (v or {}).get("close") or [] if c] for t, v in (d or {}).items() if isinstance(v, dict)}
+
+    def brut(self, url: str):
+        """Une réponse lue sans la garder : ce qu'on en tire est rangé ailleurs."""
+        if not self.src.installed("yahoo"):
+            raise SourceError("La source Yahoo Finance est désactivée.")
+        return self.src.ask(url, lambda: self._fetch(url))
 
     def fx(self, base: str, quote: str) -> float:
         """Combien de `quote` pour 1 `base`."""
