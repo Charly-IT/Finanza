@@ -125,9 +125,11 @@ async function rgHome(pane) {
     location.reload();
   });
   pane.querySelectorAll("[data-theme-pick]").forEach((b) => b.addEventListener("click", () => { shSetTheme(b.dataset.themePick); save({ theme: b.dataset.themePick }); }));
+  let fgOwn = {};
   const fg = $("#rg_fg"), fgDraw = () => {
     const f = state.fond || { g: "sans" }, tile = (id, name, html) => `<button type="button" data-fond="${esc(id)}" aria-pressed="${id === f.g}" title="${esc(name)}" aria-label="${esc(name)}">${html}</button>`;
     fg.innerHTML = `<div role="group" aria-label="Fond d'écran">${tile("sans", "Sans image", "Sans image")}${f.v ? tile("photo", "Ma photo", `<img src="/api/fond?v=${Number(f.v)}" alt="">`) : ""}
+      ${Object.entries(fgOwn).map(([n, p]) => tile(n, p.t, `<img src="${esc(fondPrive(n, p))}" alt="">`)).join("")}
       ${FONDS.map(([n, name]) => tile(n, name, `<img src="/fonds/p/${n}.webp" alt="" loading="lazy" width="320" height="180">`)).join("")}</div>
       <p><button type="button" class="btn secondary small" id="rg_fa">${f.v ? "Changer ma photo" : "Ajouter une photo"}</button>${f.v ? `<button type="button" class="btn secondary small" id="rg_fx">Retirer ma photo</button>` : ""}</p>`;
   };
@@ -136,7 +138,7 @@ async function rgHome(pane) {
     if ($("#rg_fi")) $("#rg_fi").value = "";
     if (fg.isConnected) fgDraw();
   };
-  $("#rg_fd").addEventListener("click", (e) => { fg.hidden = !fg.hidden; if (!fg.hidden) fgDraw(); e.target.setAttribute("aria-expanded", String(!fg.hidden)); e.target.textContent = fg.hidden ? "Choisir" : "Fermer"; });
+  $("#rg_fd").addEventListener("click", (e) => { fg.hidden = !fg.hidden; if (!fg.hidden) { fgDraw(); api("/fonds").then((o) => { if (Object.keys(o).length && fg.isConnected) { fgOwn = o; fgDraw(); } }).catch(() => {}); } e.target.setAttribute("aria-expanded", String(!fg.hidden)); e.target.textContent = fg.hidden ? "Choisir" : "Fermer"; });
   fg.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;

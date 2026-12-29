@@ -67,6 +67,30 @@ def test_galerie_de_fonds(tmp_path):
     assert c.delete("/api/fond").json() == {"g": "dunes", "v": None, "d": 0} and pick("sans").json() is None
 
 
+def test_fonds_propres_a_une_installation(tmp_path, monkeypatch):
+    """Un fond privé n'existe que là où son dossier est branché, derrière le verrou ; ailleurs, rien n'en paraît."""
+    from finanza import fond
+    c = TestClient(create_app(str(tmp_path / "f.db"), lock=False))
+    pick = lambda n: c.put("/api/fond", json={"choix": n})                                                         # noqa: E731
+    assert c.get("/api/fonds").json() == {} and pick("prive-essai").status_code == 422 and c.get("/api/fond/prive-essai").status_code == 404
+    d = tmp_path / "prives"
+    d.mkdir()
+    (d / "essai.webp").write_bytes(WEBP)
+    (d / "liste.json").write_text('[{"nom": "essai", "titre": "Essai", "accent": "or", "x": 70, "noir": 20}, {"nom": "../f", "titre": "", "accent": "or", "x": 1, "noir": 0}]', "utf-8")
+    monkeypatch.setattr(fond, "PRIVES", d)
+    assert list(c.get("/api/fonds").json()) == ["prive-essai"]
+    f = pick("prive-essai").json()
+    assert (f["p"]["a"], f["p"]["x"], f["p"]["d"]) == ("or", 70, 20) and c.get("/api/health").json()["fond"] == f
+    r = c.get("/api/fond/prive-essai")
+    assert r.content == WEBP and "immutable" in r.headers["cache-control"]
+    for bad in ("prive-autre", "prive-..%2Ff", "lac"):
+        assert c.get(f"/api/fond/{bad}").status_code == 404
+    ferme = TestClient(create_app(str(tmp_path / "g.db"), lock=True))
+    assert ferme.get("/api/fonds").status_code == ferme.get("/api/fond/prive-essai").status_code == 401
+    monkeypatch.setattr(fond, "PRIVES", None)
+    assert c.get("/api/health").json()["fond"] is None                                                             # dossier retiré : fond d'origine
+
+
 def test_echeances_qui_concernent_l_utilisateur(tmp_path):
     c = TestClient(create_app(str(tmp_path / "f.db"), lock=False))
     per = lambda: next(x for x in c.get("/api/impots").json()["items"] if x["key"].endswith(":per"))                 # noqa: E731

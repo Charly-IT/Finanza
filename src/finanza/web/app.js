@@ -215,16 +215,18 @@ const FONDS = [
   ["bougies-vertes", "Bougies vertes", "menthe", 86, 45],
 ];
 /* Le fond choisi : f = { g: nom dans la galerie, « photo » ou « sans », v: numéro de la photo gardée, d: sa part de noir en %, pour que le texte reste lisible } */
+/* p : un fond propre à cette installation, lu derrière le verrou */
+const fondPrive = (nom, p) => `/api/fond/${encodeURIComponent(nom)}?v=${Number(p.v)}`;
 function shFond(f) {
   let el = document.getElementById("fond");
   state.fond = f || null;
-  const k = f && FONDS.find(([n]) => n === f.g);
+  const k = f && (f.p ? [f.g, f.p.t, f.p.a, f.p.x, f.p.d] : FONDS.find(([n]) => n === f.g));
   if (k) document.documentElement.dataset.accent = k[2]; else delete document.documentElement.dataset.accent;
   const vu = k || (f && f.g === "photo" && f.v);
   document.documentElement.toggleAttribute("data-fond", !!vu);                  // sous une image, le verre s'assombrit : le texte reste lisible partout
   if (!vu) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "fond"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); }
-  const url = k ? `/fonds/${k[0]}.webp` : `/api/fond?v=${Number(f.v)}`, im = new Image();
+  const url = f.p ? fondPrive(f.g, f.p) : k ? `/fonds/${k[0]}.webp` : `/api/fond?v=${Number(f.v)}`, im = new Image();
   im.onload = () => {
     if (state.fond !== f) return;                              // un autre fond a été choisi entre-temps
     el.style.setProperty("--fd", (k ? k[4] : Number(f.d)) / 100); el.style.setProperty("--fx", `${k ? k[3] : 50}%`); el.style.setProperty("--fi", `url("${url}")`); el.classList.add("on");

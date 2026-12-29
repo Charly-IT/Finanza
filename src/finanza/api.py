@@ -360,7 +360,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
             if request.method != "GET" and resp.status_code < 400 and not path.startswith(("/api/auth", "/api/sec")):
                 ws.bump_rev()
             resp.headers["X-Fz-Rev"], resp.headers["X-Fz-V"] = str(ws.data_rev()), __version__
-            if path != "/api/fond" or resp.status_code != 200:       # la photo de fond change d'adresse à chaque fois : elle peut rester dans le navigateur
+            if not (path == "/api/fond" or path.startswith("/api/fond/prive-")) or resp.status_code != 200:       # la photo de fond change d'adresse à chaque fois : elle peut rester dans le navigateur
                 resp.headers["Cache-Control"] = "no-store"
         elif "cache-control" not in resp.headers:
             resp.headers["Cache-Control"] = "no-cache"
@@ -1028,6 +1028,15 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     @app.get("/api/fond")
     def backdrop_get():
         raw, kind = guard(backdrop.get)
+        return Response(content=raw, media_type=kind, headers={"Cache-Control": "private, max-age=31536000, immutable", **IMAGE})
+
+    @app.get("/api/fonds")
+    def backdrop_own():
+        return backdrop.prives()
+
+    @app.get("/api/fond/{nom}")
+    def backdrop_one(nom: str):
+        raw, kind = guard(backdrop.prive, nom)
         return Response(content=raw, media_type=kind, headers={"Cache-Control": "private, max-age=31536000, immutable", **IMAGE})
 
     @app.put("/api/fond")
