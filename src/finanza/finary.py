@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -27,6 +28,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Finanza"        # le pare-feu de
 PROTOCOL = "2025-06-18"
 EVERY, RETRY = 3600, 600                                       # secondes : lecture normale, et nouvel essai après une panne passagère
 PENDING = 900
+EARLY, GRACE = 7200, 1800                                    # secondes : l'appareil qui tient l'accès le renouvelle avant la fin, les autres lui laissent ce délai
 KEY = "finary"
 PERIODS = ("all", "1y", "6m", "3m", "1m")                       # du plus large au plus fin : le plus fin l'emporte à date égale
 
@@ -89,9 +91,14 @@ def _token(form: dict, http) -> dict:
     if st >= 500 or st == 429:
         raise Paused("Finary est momentanément indisponible.")
     if st != 200:
+        why = re.search(rb'"error"\s*:\s*"([a-z_]{1,40})"', raw or b"")
+        print(time.strftime("%Y-%m-%d %H:%M:%S"), "finary oauth", st, why[1].decode() if why else "", flush=True)
+        if st not in (400, 401):                               # un pare-feu ou une page d'erreur : l'accord, lui, vaut toujours
+            raise Paused("Finary est momentanément indisponible.")
         raise Ended("La connexion à Finary a expiré : reconnecte-toi.")
     d = json.loads(raw)
-    return {"access": d["access_token"], "refresh": d.get("refresh_token"), "end": int(time.time()) + int(d.get("expires_in", 3600)) - 60}
+    life = int(d.get("expires_in", 3600))
+    return {"access": d["access_token"], "refresh": d.get("refresh_token"), "end": int(time.time()) + life - 60, "life": life}
 
 
 # --- lecture (MCP sur HTTP) ---------------------------------------------------------------------------
@@ -287,7 +294,9 @@ class Finary:
         self.db, self.acc, self.src, self.http = db, accounts, sources, http or _http
         self.vault = Vault(db)
         self.taken = lambda name: False                        # ce courtier est-il déjà relié directement ?
-        self.fresh = None                                      # va chercher le jeton le plus récent dans le compte Finanza
+        self.fresh = lambda: True                              # met en commun l'accès avec les autres appareils du compte ; faux si c'est impossible
+        self.me = lambda: ""                                   # cet appareil dans le compte Finanza, vide s'il est seul
+        self._one = threading.Lock()                           # un seul renouvellement à la fois
 
     # --- état ----------------------------------------------------------------------------------------------
     def _st(self) -> dict:
@@ -352,8 +361,9 @@ class Finary:
         self.vault.drop("finary_pending")
         t = _token({"grant_type": "authorization_code", "client_id": p["client"], "code": code, "code_verifier": p["verifier"],
                     "redirect_uri": p["redirect"], "resource": MCP}, self.http)
-        self.vault.put("finary", {"client": p["client"], "redirect": p["redirect"], **t})
+        self.vault.put("finary", {"client": p["client"], "redirect": p["redirect"], **t, "by": self.me()})
         self._up(error=None)
+        self.fresh()
         return self.sync(force=True)
 
     @atomic
@@ -365,30 +375,54 @@ class Finary:
         self.db.kv_set(KEY, None)
         return self.state()
 
-    def _access(self) -> str:
-        k = self._keys()
-        if not k.get("access"):
-            raise Ended("Finary n'est pas relié.")
-        if k["end"] > time.time():
-            return k["access"]
-        if not k.get("refresh"):
-            raise Ended("La connexion à Finary a expiré : reconnecte-toi.")
-        for i in range(2):
+    def _access(self, force: bool = False, refused: str = "") -> str:
+        """L'accès du moment. Finary le remplace à chaque renouvellement, et l'ancien ne vaut plus rien : un seul appareil s'en charge."""
+        now, me = time.time(), self.me()
+        good = lambda k: k["access"] != refused and k["end"] > now                                             # noqa: E731
+        mine = lambda k: not me or k.get("by") == me                                                           # noqa: E731
+        early = lambda k: mine(k) and k.get("refresh") and k["end"] - now < min(EARLY, k.get("life", 0) / 4)      # noqa: E731
+        with self._one:
+            k = self._keys()
+            if not k.get("access"):
+                raise Ended("Finary n'est pas relié.")
+            if good(k) and not early(k):
+                return k["access"]
+            up = self.fresh()                                  # un autre appareil l'a peut-être déjà renouvelé
+            k = self._keys()
+            if not k.get("access"):
+                raise Ended("Finary n'est pas relié.")
+            if good(k) and not (up and early(k)):
+                return k["access"]
+            if not up or not (mine(k) or force or refused) and now < k["end"] + GRACE + int(hashlib.sha256(me.encode()).hexdigest(), 16) % 6 * 600:
+                raise Paused("L'accès à Finary est en cours de renouvellement. Réessaie dans quelques minutes.")
+            if not k.get("refresh"):
+                raise Ended("La connexion à Finary a expiré : reconnecte-toi.")
+            ask = lambda: _token({"grant_type": "refresh_token", "client_id": k["client"], "refresh_token": k["refresh"], "resource": MCP}, self.http)      # noqa: E731
             try:
-                t = _token({"grant_type": "refresh_token", "client_id": k["client"], "refresh_token": k["refresh"], "resource": MCP}, self.http)
-                self.vault.put("finary", {**k, **t, "refresh": t["refresh"] or k["refresh"]})
-                return t["access"]
-            except Ended:                                      # un autre appareil l'a peut-être déjà renouvelé
-                old, k = k, (self.fresh(), self._keys())[1] if self.fresh and not i else k
-                if k.get("refresh") == old.get("refresh"):
-                    raise
-                if k["end"] > time.time():
+                try:
+                    t = ask()
+                except Unreachable:                            # réponse perdue en route : Finary accepte la même demande quelques secondes de plus
+                    t = ask()
+            except SourceError as e:
+                if isinstance(e, Ended) and self.fresh():      # un autre appareil vient de passer : son accès est le bon
+                    k = {**k, **self._keys()}
+                if good(k):
                     return k["access"]
-        raise Ended("La connexion à Finary a expiré : reconnecte-toi.")
+                raise
+            self.vault.put("finary", {**k, **t, "refresh": t["refresh"] or k["refresh"], "by": me})
+            self.fresh()                                       # les autres appareils le reçoivent tout de suite
+            return t["access"]
 
     # --- lecture -------------------------------------------------------------------------------------------------
-    def _read(self) -> dict:
-        c = Client(self._access(), self.http)
+    def _client(self, force: bool) -> Client:
+        key = self._access(force)
+        try:
+            return Client(key, self.http)
+        except Ended:                                          # remplacé par un autre appareil avant son heure
+            return Client(self._access(force, refused=key), self.http)
+
+    def _read(self, force: bool = False) -> dict:
+        c = self._client(force)
         accs, hold, tx, past = c.call("accounts"), {}, {}, {}
         for a in accs.get("data") or []:
             if (a.get("attributes") or {}).get("account_type") in ("investment", "crypto"):
@@ -444,7 +478,7 @@ class Finary:
             return self.state()
         self._up(tried=int(time.time()))
         try:
-            raw = self._read()
+            raw = self._read(force)
         except SourceError as e:
             # une panne passagère, ou un accord qu'un autre appareil vient de renouveler, n'est dite qu'après trois heures sans aucune lecture
             quiet = not force and time.time() - (d.get("ok") or 0) < 3 * EVERY

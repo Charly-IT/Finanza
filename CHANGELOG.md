@@ -2,6 +2,11 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.6
+
+- Finary : la liaison ne se coupe plus quand plusieurs appareils partagent le même compte Finanza. Un seul renouvelle l'accès, avant sa fin, et les autres le reçoivent aussitôt.
+- Finary : une réponse perdue ou une panne passagère ne demande plus de se reconnecter.
+
 ## 2.12.5
 
 - Objectifs : la date d'arrivée est celle de la Projection, avec les versements du plan du mois. L'effort mensuel tient compte de ce que les comptes rapportent, et un objectif atteint à temps ne demande plus de versement à part.

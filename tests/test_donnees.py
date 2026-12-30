@@ -176,6 +176,36 @@ def test_tout_revient_sur_un_autre_appareil(monde):
     assert len(a.get("/api/compte").json()["donnees"]["appareils"]) == 2
 
 
+def test_acces_finary_partage(monde):
+    """Finary remplace l'accès à chaque renouvellement : l'autre appareil reçoit le nouveau et n'en redemande pas."""
+    from finanza import finary as fi
+    s, poste = monde
+    a, b, n = poste("a"), poste("b"), []
+
+    def oauth(method, url, body, headers):
+        assert url.endswith("/oauth/token") and f"refresh_token=suite{len(n)}&" in body.decode() + "&"              # jamais deux fois le même
+        n.append(1)
+        return 200, {}, json.dumps({"access_token": f"acces{len(n)}", "refresh_token": f"suite{len(n)}", "expires_in": 86400}).encode()
+    fa, fb = a.app.state.finary, b.app.state.finary
+    fa.http = fb.http = oauth
+    _rempli(a)
+    Vault(a.db).put("finary", {"client": "app-f", "access": "acces0", "refresh": "suite0", "end": 0})
+    a.entre(quoi="inscription", accord=True)
+    b.entre()
+    assert fa.me() and fb.me() and fa.me() != fb.me()
+    assert fa._access() == "acces1" and fb._access() == "acces1" and fb._keys()["by"] == fa.me() and len(n) == 1
+    fini = {**fa._keys(), "end": int(time.time()) - 60}
+    Vault(a.db).put("finary", fini)
+    a.passe(), b.passe()
+    with pytest.raises(fi.Paused):
+        fb._access()
+    s.panne = True
+    with pytest.raises(fi.Paused):                                                                              # compte injoignable : on n'use pas un accès peut-être dépassé
+        fa._access(force=True)
+    s.panne = False
+    assert len(n) == 1 and fa._access() == "acces2" and fb._access() == "acces2" and len(n) == 2
+
+
 def test_deux_appareils_le_meme_jour(monde, monkeypatch):
     s, poste = monde
     a, b = poste("a"), poste("b")

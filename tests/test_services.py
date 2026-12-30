@@ -144,12 +144,85 @@ def test_accord_renouvele_puis_perdu(tmp_path):
     # un autre appareil l'a renouvelé entre-temps : le jeton le plus récent vient du compte
     new = f._keys()
     f.vault.put("finary", {**new, "end": 0, "refresh": "ref1"})
-    f.fresh = lambda: f.vault.put("finary", {**new, "end": 0})
+    f.fresh = lambda: f._keys()["refresh"] != "ref1" or f.vault.put("finary", {**new, "end": 0}) or True
     assert c.post("/api/finary/sync").status_code == 200 and f._keys()["refresh"] == "ref3"
-    f.fresh = lambda: None
+    f.fresh = lambda: True
     f.vault.put("finary", {**f._keys(), "end": 0, "refresh": "vieux"})
     r = c.post("/api/finary/sync")
     assert r.status_code == 502 and "reconnecte-toi" in r.json()["detail"]
+
+
+def test_un_seul_appareil_renouvelle(tmp_path):
+    """Deux appareils du même compte partagent l'accès : Finary annule tout si l'ancien sert deux fois."""
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    a = app(tmp_path / "a")
+    connect(a)
+    b, commun, joint = app(tmp_path / "b", a.fake), {}, {"a": True, "b": True}
+    fa, fb = a.app.state.finary, b.app.state.finary
+
+    def partage(f, nom):
+        def run():
+            if not joint[nom]:
+                return False
+            ici = f._keys()
+            if ici and ici.get("v", 0) > commun.get("v", -1):
+                commun.update(ici)
+            elif commun:
+                f.vault.put("finary", dict(commun))
+            return True
+        put = f.vault.put
+        f.vault.put = lambda n, x: put(n, {**x, "v": x["v"] if x.get("refresh") == f._keys().get("refresh") or x == commun else commun.get("v", 0) + 1} if n == "finary" else x)
+        f.fresh, f.me = run, lambda: nom
+    partage(fa, "a"), partage(fb, "b")
+    now = int(fi.time.time())
+    fa.vault.put("finary", {**fa._keys(), "by": "a", "life": 86400, "end": now + 3600, "v": 1})
+    commun.update(fa._keys())
+    fb.vault.put("finary", dict(commun))
+
+    assert fb._access() == "acc1" and a.fake.n == 1                          # encore bon, et ce n'est pas à lui de le renouveler
+    assert fa._access() == "acc2" and a.fake.n == 2                          # celui qui le tient le fait avant la fin
+    assert commun["refresh"] == "ref2"                                       # et le partage aussitôt
+    fb._client(False)                                                        # l'autre avait encore l'ancien : il prend le nouveau, sans en demander
+    assert a.fake.n == 2 and fb._keys()["access"] == "acc2"
+
+    fini = {**fa._keys(), "end": now - 60}
+    for f in (fa, fb):
+        f.vault.put("finary", dict(fini))
+    commun.clear(), commun.update(fini)
+    with pytest.raises(fi.Paused):                                           # à peine fini : il laisse l'autre s'en charger
+        fb._access()
+    joint["b"] = False
+    fb.vault.put("finary", {**fini, "end": 0})
+    with pytest.raises(fi.Paused):                                           # compte injoignable : son accès est peut-être dépassé, il n'y touche pas
+        fb._access(force=True)
+    assert a.fake.n == 2
+    joint["b"] = True
+    commun["end"] = 0                                                        # l'autre est éteint depuis longtemps : il prend la suite
+    assert fb._access() == "acc3" and commun["by"] == "b" and fa._keys()["access"] == "acc2"
+    fa._client(False)
+    assert a.fake.n == 3
+
+
+def test_renouvellement_malgre_le_reseau(tmp_path):
+    c = app(tmp_path)
+    connect(c)
+    f, vrai, vus = c.app.state.finary, c.fake, []
+
+    def coupe(method, url, body, headers):
+        if url.endswith("/oauth/token"):
+            vus.append(url)
+            if len(vus) == 1:
+                raise Unreachable("Finary ne répond pas.")
+        return vrai(method, url, body, headers)
+    f.http = coupe
+    f.vault.put("finary", {**f._keys(), "end": 0})
+    assert f._access() == "acc2" and len(vus) == 2                           # redemandé tout de suite
+    f.http = lambda *a: (403, {}, b"<html>")
+    f.vault.put("finary", {**f._keys(), "end": 0})
+    with pytest.raises(fi.Paused):                                           # un pare-feu n'est pas la fin de l'accord
+        f._access()
+    f.vault.put("finary", {**f._keys(), "end": int(fi.time.time()) + 600, "life": 86400})
+    assert f._access() == "acc2"                                             # encore bon : il sert, le renouvellement attendra
 
 
 def test_panne_passagere_reste_discrete(tmp_path):

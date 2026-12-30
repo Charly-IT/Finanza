@@ -496,6 +496,19 @@ class Donnees:
         finally:
             self._lock.release()
 
+    def moi(self) -> str:
+        """Cet appareil, quand il partage ses données avec d'autres."""
+        c = self._conf()
+        return c["id"] if c and c["etat"] == "on" and self.compte.compte() else ""
+
+    def partager(self) -> bool:
+        """Prend et dépose tout de suite. Faux si le compte n'a pas pu être joint : ce qu'on a ici est peut-être dépassé."""
+        if not self.moi():
+            return True
+        self.run(True)
+        c = self._conf() or {}
+        return c.get("etat") == "on" and not c.get("error")
+
     def _passe(self) -> int:
         from .compte import Conflit
         repris = 0
