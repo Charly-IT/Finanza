@@ -45,6 +45,19 @@ def test_jour_de_paye_repere_dans_les_revenus(app):
     assert p.pay_day(loose, kinds, D(2026, 5, 30)) is None                                         # revenus sans date fixe
 
 
+def test_paye_du_dernier_jour_ouvre(app):
+    _tx(app, *[(d, "SALAIRE", 2000, "") for d in ("2026-09-30", "2026-10-30", "2026-11-30")])      # le 31 octobre est un samedi
+    p = _plan(app)
+    y = p.compute(D(2026, 12, 30))["pay"]
+    assert (y["auto_day"], y["date"], y["days"], y["arrived"]) == (31, "2026-12-31", 1, False)
+    assert p.compute(D(2026, 12, 31))["pay"]["arrived"]
+    assert p.compute(D(2027, 1, 20))["pay"]["date"] == "2027-01-29"                                # le 31 janvier est un dimanche
+    _set(app, day=30)                                                                              # un jour choisi passe devant
+    assert p.compute(D(2026, 12, 29))["pay"]["date"] == "2026-12-30"
+    _set(app, day=31)
+    assert p.compute(D(2026, 12, 30))["pay"]["days"] == 1
+
+
 def test_page_reste_sur_la_paye_arrivee_puis_passe_a_la_suivante(app):
     _set(app, day=28, net=2000, living=1200)
     p = _plan(app)

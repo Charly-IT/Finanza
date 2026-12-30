@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.3
+
+- Plan du mois : une paye versée le dernier jour ouvré du mois est reconnue. Elle est annoncée le 31 quand le mois en compte 31, et le vendredi quand le mois finit un week-end. Le jour de paye se choisit dans une liste, dans les réglages du plan.
+
 ## 2.12.2
 
 - Fond d'écran : préparation des fonds propres à une installation, gardés sur son PC. Rien ne change ailleurs.

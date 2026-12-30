@@ -17,6 +17,7 @@ from .db import atomic
 from .releves import norm
 
 KEY, MAX = "prevues", 80
+LAST = 31                                      # ce jour de paye veut dire : le dernier jour ouvré du mois
 ICONS = (                                      # d'après le nom, dans les sept langues : rien à choisir
     ("gift", r"anniv|birthday|cumple|geburtstag|complean|aniversar|verjaardag|noel|christmas|navidad|weihnacht|natal|kerst|cadeau|gift|regalo|geschenk|presente|prenda|fete"),
     ("heart", r"valentin|mariage|wedding|boda|hochzeit|matrimonio|casamento|bruiloft|rencontre"),
@@ -37,9 +38,16 @@ def key(i: int) -> str:
     return f"{i // 12:04d}-{i % 12 + 1:02d}"
 
 
-def pay_date(k: str, day: int) -> dt.date:
+def month_end(k: str) -> dt.date:
     y, m = int(k[:4]), int(k[5:7])
-    return dt.date(y, m, min(day, calendar.monthrange(y, m)[1]))
+    return dt.date(y, m, calendar.monthrange(y, m)[1])
+
+
+def pay_date(k: str, day: int) -> dt.date:
+    end = month_end(k)
+    if day >= LAST:
+        return end - dt.timedelta(days=max(0, end.weekday() - 4))       # un samedi ou un dimanche : le vendredi d'avant
+    return end.replace(day=min(day, end.day))
 
 
 def last_pay(on: dt.date, day: int) -> str:

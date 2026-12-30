@@ -16,7 +16,7 @@ from typing import Iterator, Optional
 from . import pays
 from .accounts import _amount, _name
 from .db import atomic
-from .prevues import Planned, idx, key, last_pay, pay_date, roll, share
+from .prevues import LAST, Planned, idx, key, last_pay, month_end, pay_date, roll, share
 from .recurrents import Subs, nice
 
 KEY, BASE = "plan", "plan_base"
@@ -149,12 +149,12 @@ class Plan:
         return [t for t in txs if t["amount"] > 0 and kinds.get(t.get("cat"), "revenu") == "revenu"]
 
     def _best(self, txs: list[dict], kinds: dict, today: dt.date) -> tuple[list[tuple], float]:
-        """Le plus gros revenu de chacun des derniers mois (montant, jour), et le montant habituel : le milieu, une prime n'y change rien."""
+        """Le plus gros revenu de chacun des derniers mois (montant, date), et le montant habituel : le milieu, une prime n'y change rien."""
         since, best = key(idx(today.strftime("%Y-%m")) - 6), {}
         for t in self._incomes(txs, kinds):
             m = t["date"][:7]
-            if m >= since and t["amount"] > best.get(m, (0, 0))[0]:
-                best[m] = (t["amount"], int(t["date"][8:10]))
+            if m >= since and t["amount"] > best.get(m, (0, ""))[0]:
+                best[m] = (t["amount"], t["date"])
         l = sorted(best.values())
         return l, l[len(l) // 2][0] if l else 0.0
 
@@ -163,7 +163,10 @@ class Plan:
         best, usual = self._best(txs, kinds, today or dt.date.today())
         if len(best) < 3:
             return None
-        days = [d for a, d in best if a >= usual * .5]
+        dates = [d for a, d in best if a >= usual * .5]
+        if len(dates) >= 3 and all(d == pay_date(d[:7], LAST).isoformat() for d in dates):
+            return LAST                                              # le 30, le 30, puis le 31 : toujours le dernier jour ouvré
+        days = [int(d[8:10]) for d in dates]
         if max(days) >= 25:
             days = [d + 31 if d <= 5 else d for d in days]           # versée le 30, ou le 2 quand le 30 tombe un dimanche
         days.sort()
@@ -434,7 +437,7 @@ class Plan:
         fam = self.bud.family(c["id"])
         l = [t for t in txs if t.get("cat") in fam and t["date"].startswith(today.strftime("%Y-%m"))]
         spent = round(-sum(t["amount"] for t in l), 2)
-        days = (pay_date(today.strftime("%Y-%m"), 31) - today).days + 1
+        days = (month_end(today.strftime("%Y-%m")) - today).days + 1
         rest = round(c["budget"] - spent, 2)
         return {"id": c["id"], "name": c["name"], "budget": c["budget"], "spent": spent, "left": rest, "days": days, "per_day": round(max(0.0, rest) / days, 2),
                 "items": [{"name": nice(t["label"]), "date": t["date"], "amount": t["amount"]} for t in l[:6]]}
