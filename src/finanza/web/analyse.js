@@ -353,13 +353,15 @@ async function anRender(app, r) {
   clearTimeout(BO.t);
   ouTitle("Actions et ETF");
   const t = decodeURIComponent(r.tab || "") || "suivi";
-  if (t !== "pepites" && !AN_TABS.some(([k]) => k === t)) return anStock(app, t.toUpperCase());
-  const [plus] = await Promise.all([t === "pepites" ? api("/exclusif") : api("/exclusif").catch(() => ({})), cdProfile()]), tabs = plus.pepites ? [...AN_TABS.slice(0, 2), ["pepites", "Pépites"], ...AN_TABS.slice(2)] : AN_TABS;
+  const plusieurs = t === "pepites" || t.startsWith("page-");              // onglets ouverts par le compte
+  if (!plusieurs && !AN_TABS.some(([k]) => k === t)) return anStock(app, t.toUpperCase());
+  const [plus] = await Promise.all([plusieurs ? api("/exclusif") : api("/exclusif").catch(() => ({})), cdProfile()]), pages = plus.pages || [],
+    tabs = [...AN_TABS.slice(0, 2), ...(plus.pepites ? [["pepites", "Pépites"]] : []), ...pages.map((p) => [`page-${p.cle}`, p.onglet]), ...AN_TABS.slice(2)];
   if (!app.isConnected) return;
-  app.innerHTML = `<div class="topline"><h1>Actions et ETF</h1></div><nav class="seg" role="tablist">${tabs.map(([k, l]) => `<a href="#/analyse/${k}" role="tab" aria-selected="${k === t}">${l}</a>`).join("")}</nav>
+  app.innerHTML = `<div class="topline"><h1>Actions et ETF</h1></div><nav class="seg" role="tablist">${tabs.map(([k, l]) => `<a href="#/analyse/${encodeURIComponent(k)}" role="tab" aria-selected="${k === t}">${esc(l)}</a>`).join("")}</nav>
     <div id="an_pane"><p class="loading">Chargement…</p></div>`;
   const pane = $("#an_pane");
-  try { await { suivi: anHome, idees: boIdeas, secteurs: boSect, etf: boFunds, pepites: (p) => boPep(p, plus.pepites), plan: boPlan, marches: boMarkets }[t](pane); }
+  try { await (plusieurs && t !== "pepites" ? (p) => boPage(p, pages.find((x) => `page-${x.cle}` === t)) : { suivi: anHome, idees: boIdeas, secteurs: boSect, etf: boFunds, pepites: (p) => boPep(p, plus.pepites), plan: boPlan, marches: boMarkets }[t])(pane); }
   catch (e) { if (!pane.isConnected) return; pane.innerHTML = `<section class="card" id="ou_e"></section>`; ouErr($("#ou_e"), e); }
 }
 

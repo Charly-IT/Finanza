@@ -183,3 +183,35 @@ def test_alertes_restent_ici(app, monkeypatch):
     assert app.state.exclusif.tick() and "9999" not in str(app.vus)
     monkeypatch.setitem(ex.SOURCES, "alertes", lambda: None)
     assert "alertes" not in c.get("/api/simulateur").json()
+
+
+PAGE = [{"cle": "essai", "onglet": "Essai", "cartes": [{"titre": "Carte", "faits": [["A", "1"]]}]}]
+
+
+def absente():
+    raise OSError
+
+
+def test_pages_admin_seul(app, monkeypatch):
+    """Une page propre à une installation part dans les données du compte de l'admin, jamais par le serveur de comptes ni depuis un autre compte."""
+    monkeypatch.setattr(ex, "SOURCES", {"pages": lambda: PAGE})
+    c, e = entre(app), app.state.exclusif
+    assert c.get("/api/exclusif").json()["pages"] == PAGE and not e.morceaux()
+    assert e.partage() == {}                                      # un compte sans droit d'admin ne la donne à personne
+    app.plus = {"admin": True}
+    app.state.compte.relire()
+    assert json.loads(e.partage()["~pages"]) == PAGE
+    monkeypatch.setitem(ex.SOURCES, "pages", absente)
+    e._part = (0.0, e._part[1])
+    assert json.loads(e.partage()["~pages"]) == PAGE and "pages" not in e.state()      # vue en cours d'écriture : la précédente reste
+
+
+@pytest.mark.parametrize("plus,droits,voit", [({"admin": True}, [], True), ({}, [], False), ({}, ["bot_bilan", "pep_liste"], False)])
+def test_pages_recues(app, plus, droits, voit):
+    """Sur un autre appareil : l'admin la voit, un abonné et un utilisateur non, même si elle s'y trouvait déjà."""
+    app.plus, app.droits = plus, droits
+    c, e = entre(app), app.state.exclusif
+    e.db.kv_set("sync_plus", {"~pages": json.dumps(PAGE)})
+    relit(app)
+    assert (c.get("/api/exclusif").json().get("pages") == PAGE) is voit and ("Carte" in c.get("/api/exclusif").text) is voit
+    assert "pages" not in c.get("/api/simulateur").json()

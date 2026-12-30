@@ -3,7 +3,8 @@
 Le bot et les pépites ne tournent pas ici : une installation les a (`SOURCES`), les autres reçoivent du serveur de comptes les morceaux
 que leurs droits ouvrent, et rien d'autre. Lecture seule : aucun ordre, aucune donnée de la personne ne part.
 Le bot d'alertes n'est pour personne d'autre que l'admin : sa vue passe d'un de ses appareils à l'autre dans le paquet chiffré de ses
-données (donnees.py), que le serveur ne peut pas ouvrir, et ne se montre qu'à lui. `sec_exclusif` garde les
+données (donnees.py), que le serveur ne peut pas ouvrir, et ne se montre qu'à lui. Les pages propres à son installation (« pages », une liste
+que l'interface dessine sans rien en connaître) suivent le même chemin. `sec_exclusif` garde les
 derniers morceaux reçus et ce qui a déjà été annoncé ; il n'est ni exporté, ni synchronisé."""
 from __future__ import annotations
 
@@ -23,9 +24,10 @@ from .db import atomic
 from .langue import tr
 
 CLE = "sec_exclusif"
-SOURCES: dict[str, Callable] = {}               # sur l'installation qui les a : {"bot": …, "pepites": …, "alertes": …}, chacune rend sa vue ou None
+SOURCES: dict[str, Callable] = {}               # sur l'installation qui les a : {"bot": …, "pepites": …, "alertes": …, "pages": …}, chacune rend sa vue ou None
 HEURE_S, SEMAINE = 3600, dt.timedelta(days=7)
-ALERTES, PAUSE = "~bot_alertes", 170             # la vue du bot d'alertes dans les données du compte ; secondes entre deux envois
+ALERTES = "~bot_alertes"
+ADMIN, PAUSE = {"alertes": ALERTES, "pages": "~pages"}, 170             # ce qui passe par les données du compte, pour l'admin seul ; secondes entre deux envois
 DROITS = ("bot_", "pep_")
 
 
@@ -102,7 +104,7 @@ class Exclusif:
         if SOURCES:
             out: dict = {}
             for nom, lire in list(SOURCES.items()):
-                if nom not in COUPES:                 # « alertes » : à l'admin seulement, par ses données
+                if nom not in COUPES:                 # « alertes » et « pages » : à l'admin seulement, par ses données
                     continue
                 try:
                     v = lire()
@@ -119,30 +121,37 @@ class Exclusif:
         out = {n: v for n, d in (("bot", "bot_"), ("pepites", "pep_")) if (v := recolle(p, d))}
         if "bot" in out:
             out["bot"]["export"] = "bot_export" in p
-        with contextlib.suppress(OSError, ValueError):            # vue absente ou en cours d'écriture
-            if v := SOURCES["alertes"]() if "alertes" in SOURCES else self._recue():
-                out["alertes"] = v
+        for nom in ADMIN:
+            with contextlib.suppress(OSError, ValueError):        # vue absente ou en cours d'écriture
+                if v := SOURCES[nom]() if nom in SOURCES else self._recue(nom):
+                    out[nom] = v
         return out
 
     def _admin(self) -> bool:
         return bool((self.compte.compte() or {}).get("admin"))
 
-    def _recue(self) -> dict | None:
-        """La vue du bot d'alertes venue d'un autre appareil de l'admin."""
-        t = (self.db.kv_get("sync_plus", None) or {}).get(ALERTES)
+    def _recue(self, nom: str) -> dict | list | None:
+        """Une vue venue d'un autre appareil de l'admin."""
+        t = (self.db.kv_get("sync_plus", None) or {}).get(ADMIN[nom])
         if not t or not self._admin():
             return None
-        self.regarde()
+        if nom == "alertes":                                      # elle bouge sans arrêt : les données se relisent plus souvent
+            self.regarde()
         return json.loads(t)
 
     def partage(self) -> dict:
         """Ce que cet appareil donne aux autres du même compte. Rien sans la source, ni hors du compte de l'admin."""
-        if "alertes" not in SOURCES or not self._admin():
+        ici = [n for n in ADMIN if n in SOURCES]
+        if not ici or not self._admin():
             return {}
         if time.time() - self._part[0] > PAUSE:
-            with contextlib.suppress(OSError, ValueError):        # vue en cours d'écriture : la précédente reste
-                if v := SOURCES["alertes"]():
-                    self._part = (time.time(), {ALERTES: json.dumps(allege(v), ensure_ascii=False, separators=(",", ":"))})
+            part = dict(self._part[1])
+            for nom in ici:
+                with contextlib.suppress(OSError, ValueError):    # vue en cours d'écriture : la précédente reste
+                    if v := SOURCES[nom]():
+                        part[ADMIN[nom]] = json.dumps(allege(v) if nom == "alertes" else v, ensure_ascii=False, separators=(",", ":"))
+            if part:
+                self._part = (time.time(), part)
         return self._part[1]
 
     def alertes(self) -> bool:

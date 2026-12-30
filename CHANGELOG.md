@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.10
+
+- Actions et ETF : l'app sait afficher les pages ouvertes par les droits d'un compte.
+
 ## 2.12.9
 
 - Fiche d'un compte tenu par un service : « Tenu à jour » ne s'affiche que si la liaison marche. Sinon, Finanza dit qu'elle n'est pas active ou qu'elle est à vérifier, avec la date de la dernière lecture.

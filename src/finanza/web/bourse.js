@@ -160,6 +160,27 @@ function boPep(pane, d, h = "court") {
   ouGrid(pane);
 }
 
+/* ================= Page livrée par les droits du compte : elle décrit ses cartes, l'interface les dessine sans rien en connaître ================= */
+const BO_TON = (t) => (["good", "mid", "bad", "pos", "neg"].includes(t) ? t : "");
+const boFaits = (l) => l.map(([k, v, t]) => `<div class="an-f"><span>${esc(k)}</span><b class="${BO_TON(t)}">${esc(v)}</b></div>`).join("");
+const boBloc = (b) => `<div class="${b.large ? "pv-l" : ""}">${b.titre ? `<h3>${esc(b.titre)}</h3>` : ""}${b.texte ? `<p>${esc(b.texte)}</p>` : ""}${b.faits ? boFaits(b.faits) : ""}${b.liste ? `<ul>${b.liste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+  ${(b.liens || []).filter((x) => /^https:\/\//.test(x.lien)).map((x) => `<a href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">${esc(x.titre)}<small>${esc(x.sous)}</small></a>`).join("")}</div>`;
+function boPage(pane, p, vue = 0, ouvert = "") {
+  if (!p) { pane.innerHTML = `<section class="card"><p class="empty">Cette page n'est pas ouverte à ton compte.</p></section>`; return; }
+  const ligne = (x, blocs) => `<li><details data-pv="${esc(x.cle)}"${x.cle === ouvert ? " open" : ""}><summary><span class="n">${esc(x.rang)}</span><span class="t">${esc(x.nom)}${x.sous ? `<small>${esc(x.sous)}</small>` : ""}</span>${x.mini ? anSpark(x.mini) : "<span></span>"}
+      <span class="pv-s" role="img" aria-label="${x.points.filter(Boolean).length} / ${x.points.length}">${x.points.map((on) => `<i class="${on ? "on" : ""}"></i>`).join("")}</span><span class="an-badge ${BO_TON(x.etat[1]) || "unk"}">${esc(x.etat[0])}</span></summary><div class="pv-d">${blocs.map(boBloc).join("")}</div></details></li>`;
+  const carte = (c, i) => { const v = c.vues && (c.vues[vue] || c.vues[0]); return `<section class="card" data-k="bo-page-${esc(p.cle)}-${i}" data-w="${+c.w || 12}" data-pub><div class="card-h"><h2>${esc(c.titre)}</h2><span class="muted small">${c.at ? srAgo(+c.at) : esc(c.note || "")}</span></div>
+      ${v ? `<div class="seg" role="group">${c.vues.map((x, j) => `<button type="button" data-pvue="${j}" aria-pressed="${x === v}">${esc(x.nom)}</button>`).join("")}</div>${v.texte ? `<p class="muted small bo-foot">${esc(v.texte)}</p>` : ""}<ul class="pv">${v.lignes.map((x) => ligne(x, c.details[x.cle] || [])).join("")}</ul>` : ""}
+      ${c.faits ? boFaits(c.faits) : ""}${c.texte ? `<p class="muted small bo-foot">${esc(c.texte)}</p>` : ""}</section>`; };
+  pane.innerHTML = `<div class="dash" id="ou_grid">${p.cartes.map(carte).join("")}</div>`;
+  pane.querySelectorAll("[data-pvue]").forEach((b) => b.addEventListener("click", () => boPage(pane, p, +b.dataset.pvue, ouvert)));
+  pane.querySelectorAll("[data-pv]").forEach((x) => x.addEventListener("toggle", () => {
+    if (x.open) { ouvert = x.dataset.pv; pane.querySelectorAll("[data-pv][open]").forEach((y) => { if (y !== x) y.open = false; }); } else if (ouvert === x.dataset.pv) ouvert = "";
+    ouGrid(pane);
+  }));
+  ouGrid(pane);
+}
+
 const BO_MOOD = { peur: "bad", euphorie: "mid", calme: "good" };
 const boQty = (o) => (o.kind === "core" ? (o.qty > 1 ? `${anNum(o.qty, 0)} parts` : "1 part") : o.qty === 1 ? "1 action" : `${(+o.qty).toLocaleString("fr-FR", { maximumFractionDigits: 4 })} ${o.qty < 2 ? "action" : "actions"}`);
 function boOrder(o, names) {
