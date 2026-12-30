@@ -128,8 +128,8 @@ Object.assign(CD_DRAW, {
 /* ---------- fiche d'un compte : le relier à une source ---------- */
 const SR_LINKABLE = { bourse: "bourse", assurance_vie: "bourse", retraite: "bourse", crypto: "crypto" };
 async function srLinkSection(a, box, redraw) {
-  const kind = SR_LINKABLE[a.type], fed = a.feed ? SE_FEED[a.feed.id] : "";
-  if (!kind) { box.innerHTML = fed ? `<p class="muted small">${fed}</p>` : ""; return; }
+  const kind = SR_LINKABLE[a.type], fed = !!(a.feed && SE_FEED[a.feed.id]), feed = fed ? await seFeed(a.feed.id) : "";
+  if (!kind) { box.innerHTML = feed ? `<p class="muted small">${feed}</p>` : ""; return; }
   if (!SR.list) await srLoad();
   const srcId = kind === "crypto" ? "coingecko" : "yahoo";
   const pos = a.positions || [];
@@ -138,7 +138,7 @@ async function srLinkSection(a, box, redraw) {
   box.innerHTML = `<h3 class="cd-h3">Suivi automatique</h3>
     ${!fed && !srOn(srcId) ? `<div class="cd-empty"><p>Relie ce compte à ${esc(srName(srcId))} : indique tes ${kind === "crypto" ? "cryptos" : "titres"} et leur quantité, le solde se calcule tout seul.</p>
         <button class="btn secondary small" type="button" id="sl_inst">Activer ${esc(srName(srcId))}</button></div>` : `
-      <p class="muted small">${fed ? `<span>${fed}</span> ` : ""}${a.linked ? auto.error ? `<span class="neg">${esc(auto.error)}</span>` : auto.at ? `<span>Solde calculé ${srAgo(auto.at)}.</span>` : "Calcul au prochain affichage."
+      <p class="muted small">${feed ? `${feed} ` : ""}${a.linked ? auto.error ? `<span class="neg">${esc(auto.error)}</span>` : auto.at ? `<span>Solde calculé ${srAgo(auto.at)}.</span>` : "Calcul au prochain affichage."
         : `Ajoute tes ${kind === "crypto" ? "cryptos" : "titres"} : le solde se calculera tout seul et s'ajoutera à l'historique.`}</p>
       ${pos.length || lines.length ? `<ul class="list sr-pos">${(lines.length ? lines : pos).map((p) => { const own = !fed && p.kind && pos.find((x) => x.symbol === p.symbol); return `<li><span class="t">${esc(p.name || p.symbol)}<small>${esc(p.symbol)} · ${srNum(p.qty, p.qty % 1 ? 6 : 0)}${p.price != null ? ` × ${srNum(p.price)} ${esc(p.currency)}` : ""}</small>
           ${own ? `<label class="sr-pru">PRU <input data-pru="${esc(p.symbol)}" inputmode="decimal" value="${own.pru != null ? srNum(own.pru).replace(/\s/g, "") : ""}" placeholder="—" aria-label="Prix de revient unitaire de ${esc(p.symbol)}"> ${esc(p.kind === "crypto" ? (state.profile || {}).currency || "EUR" : p.currency || "")}</label>` : ""}</span>

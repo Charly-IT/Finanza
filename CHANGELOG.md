@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.9
+
+- Fiche d'un compte tenu par un service : « Tenu à jour » ne s'affiche que si la liaison marche. Sinon, Finanza dit qu'elle n'est pas active ou qu'elle est à vérifier, avec la date de la dernière lecture.
+
 ## 2.12.8
 
 - Graphiques des actions et des ETF sur 5 ans et depuis le début : chaque semaine et chaque mois à sa vraie date, plus de bougie en trop à la fin, et plus de mois manquants sur les titres anciens.

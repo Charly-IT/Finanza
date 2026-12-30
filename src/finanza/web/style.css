@@ -1939,7 +1939,7 @@ body.fzg-edit .cd-x { display: inline-grid; pointer-events: auto; position: rela
 .sr-gauge { position: relative; height: 8px; margin-top: .9rem; border-radius: 99px; background: linear-gradient(90deg, var(--bad), var(--mid), var(--good)); opacity: .85; }
 .sr-gauge i { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
 .sr-gauge-l { display: flex; justify-content: space-between; margin-top: .3rem; }
-.cd-sub.mid { color: var(--mid); }
+:is(.cd-sub.mid, #ca_link .mid) { color: var(--mid); }
 .sr-addr { grid-template-columns: 140px 1fr auto; }
 @media (max-width:760px) { .sr-addr { grid-template-columns: 1fr; } }
 .sr-addpos { grid-template-columns: minmax(0, 1fr) 140px auto; }

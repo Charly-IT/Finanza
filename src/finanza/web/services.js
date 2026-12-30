@@ -2,6 +2,14 @@
 
 const SE_FEED = { finary: "Tenu à jour par Finary.", ibkr: "Tenu à jour par Interactive Brokers.", trading212: "Tenu à jour par Trading 212.", etoro: "Tenu à jour par eToro.",
   starling: "Tenu à jour par Starling Bank.", up: "Tenu à jour par Up.", akahu: "Tenu à jour par Akahu." };
+/* Ce que dit la fiche d'un compte tenu par un service : « tenu à jour » seulement quand la liaison marche */
+async function seFeed(id) {
+  let s;
+  try { s = id === "finary" || id === "ibkr" ? await api(`/${id}`) : (await api("/courtiers")).find((x) => x.id === id); } catch { return ""; }
+  if (!s || !SE_FEED[id]) return "";
+  if (s.on && !s.error) return `<span>${SE_FEED[id]}</span>`;
+  return `<span class="mid">${s.on ? "Liaison à vérifier." : "Liaison non active."}</span>${s.last_sync ? ` <span>Dernière lecture : ${seWhen(s.last_sync)}.</span>` : ""}`;
+}
 const seWhen = (t) => new Date(t * 1000).toLocaleString(I18N_LOCALE, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const seState = (v) => (v === "check" ? ["À vérifier", "mid"] : [v ? "Relié" : "Non relié"]);
 
