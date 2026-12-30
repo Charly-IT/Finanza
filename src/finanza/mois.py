@@ -13,7 +13,6 @@ from typing import Optional
 
 from .recurrents import merchant, nice
 
-PAST = 6                              # derniers mois qui font l'habitude
 LEAST, SHARE = 15.0, .25              # en dessous, un écart n'en est pas un
 SMALL = 10.0
 
@@ -37,10 +36,7 @@ class Month:
         last = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]
         now, day = month == today.strftime("%Y-%m"), min(today.day, last) if month == today.strftime("%Y-%m") else last
         mine = [r for r in rows.get(month, []) if r[0] <= day]
-        before = sorted(m for m in rows if m < month)
-        if before and min(r[0] for r in rows[before[0]]) > 7:
-            before = before[1:]                       # le relevé commence en cours de mois : il fausserait l'habitude
-        before = before[-PAST:]
+        before = self.bud.complete(month)
         full = lambda l, d=31: sum(v for j, v, t in l if j <= d and t.get("cat") not in aside)      # noqa: E731
         spent, planned = sum(v for _, v, _ in mine), sum(v for _, v, t in mine if t.get("cat") in aside)
         out = {"month": month, "now": now, "day": day, "days": last, "base": len(before), "spent": round(spent, 2), "planned": round(planned, 2),

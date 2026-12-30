@@ -276,12 +276,8 @@ CD_ORDER.push("h-placements", "h-epargne", "lignes", "mois", "fin-mois", "s-plus
 async function dmWealth(ctx) { return ctx.w || (ctx.w = api("/wealth")); }
 async function dmBudget(ctx) { return ctx.bud || (ctx.bud = api("/budget/summary").catch(() => null)); }
 async function dmGoals(ctx) { return ctx.goals || (ctx.goals = api("/goals").catch(() => [])); }
-/* Dépenses moyennes des 3 derniers mois complets qui ont des relevés */
-function dmAvgSpent(bud) {
-  if (!bud || !bud.history) return null;
-  const h = bud.history.filter((m) => m.month < bud.month && m.spent > 0).slice(-3);
-  return h.length ? h.reduce((s, m) => s + m.spent, 0) / h.length : null;
-}
+/* Les dépenses d'un mois : celles du plan du mois, réglées ou habituelles */
+const dmAvgSpent = (plan) => (plan ? (plan.settings.living != null ? plan.settings.living : plan.spent) : null);
 const dmNum = (v, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d }).replace("-", "−");
 
 function dmHeroEmpty(b, kick, lead, open = []) {        /* open : comptes déjà créés, mais sans aucun solde */
@@ -318,11 +314,11 @@ Object.assign(CD_DRAW, {
   },
 
   async "h-epargne"(b, ctx) {
-    const [w, accs, bud, plan] = await Promise.all([dmWealth(ctx), dmAccounts(ctx), dmBudget(ctx), dmPlan(ctx)]);
+    const [w, accs, plan] = await Promise.all([dmWealth(ctx), dmAccounts(ctx), dmPlan(ctx)]);
     const list = accs.filter((a) => dmDom(a) === "epargne" && a.balance != null), cu = dmCushion(plan);
     if (!list.length) return dmHeroEmpty(b, "Épargne · livrets et épargne bloquée", "Ajoute tes livrets : ton épargne, ton coussin de sécurité et leur courbe s'affichent ici.");
     const tot = list.reduce((s, a) => s + a.balance, 0), S = (w.series_by || {}).epargne || [];
-    const avg = dmAvgSpent(bud), months = avg ? tot / avg : null, pct = months == null ? 0 : Math.min(100, (months / 6) * 100);
+    const avg = dmAvgSpent(plan), months = avg ? tot / avg : null, pct = months == null ? 0 : Math.min(100, (months / 6) * 100);
     b.innerHTML = `<div class="dm-u"><div class="dm-u-l">
         <div class="dm-kick">Épargne · ${list.map((a) => esc(a.name)).slice(0, 3).join(" + ")}${list.length > 3 ? "…" : ""}</div>
         <div class="dm-total">${cdMoney(tot, { dec: 0 })}</div>
@@ -407,9 +403,9 @@ Object.assign(CD_DRAW, {
     dmStat(b, "Lignes", accs.length ? String(n) : "—", accs.length ? `sur ${accs.length} compte${accs.length > 1 ? "s" : ""}` : "aucun placement");
   },
   async "s-coussin"(b, ctx) {
-    const [accs, bud, plan] = await Promise.all([dmAccounts(ctx), dmBudget(ctx), dmPlan(ctx)]), cu = dmCushion(plan);
+    const [accs, plan] = await Promise.all([dmAccounts(ctx), dmPlan(ctx)]), cu = dmCushion(plan);
     if (cu && cu.months != null) return dmStat(b, "Coussin de sécurité", `${dmNum(cu.months)} mois`, `couverts · ${cdMoney(plan.cushion, { dec: 0 })} sur ${cdMoney(plan.cushion_target, { dec: 0 })}`, cu.months >= 3 ? "pos" : "mid", "#/plan");
-    const tot = accs.filter((a) => dmDom(a) === "epargne").reduce((s, a) => s + (a.balance || 0), 0), avg = dmAvgSpent(bud);
+    const tot = accs.filter((a) => dmDom(a) === "epargne").reduce((s, a) => s + (a.balance || 0), 0), avg = dmAvgSpent(plan);
     if (!avg) return dmStat(b, "Coussin de sécurité", "—", "importe un relevé dans Opérations", "", "#/budget");
     const m = tot / avg;
     dmStat(b, "Coussin de sécurité", `${dmNum(m)} mois`, `de dépenses · ${cdMoney(tot, { dec: 0 })}`, m >= 3 ? "pos" : "mid");

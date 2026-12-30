@@ -139,7 +139,7 @@ class Alerts:
                 raise ValueError("Le prix doit être positif.")
             r.update({"source": src_kind, "symbol": sym, "dir": body["dir"], "price": price, "armed": True})
         elif kind == "objectif":
-            r["done"] = [g["id"] for g in self.goals.list() if g["reached"]]        # déjà atteints : pas d'alerte
+            r["done"] = [g["id"] for g in self.goals.rows() if g["reached"]]        # déjà atteints : pas d'alerte
         elif kind == "semaine":
             r["last"] = semaine.week_of(dt.datetime.now()) or ""                       # le premier bilan arrive au prochain dimanche
         st = self._st()
@@ -338,7 +338,7 @@ class Alerts:
                         r["last"] = wk
                 elif r["kind"] == "objectif":
                     done = r.setdefault("done", [])
-                    for g in self.goals.list():
+                    for g in self.goals.rows():
                         if g["reached"] and g["id"] not in done:
                             fire("Objectif atteint", f"{g['name']} : {money(g['current'])} réunis sur {money(g['target'])}.", "#/objectifs")
                             done.append(g["id"])

@@ -6769,7 +6769,7 @@ const i18nS = (k, a = "", b = "") => I18N_S[k].replace(/\{a\}/g, () => a).replac
 /* Messages (T), débuts de phrase (P), phrases à trous (M : « {1} » est un nom ou un montant) et paragraphes de l'aide, balises comprises (H). */
 const I18N_Y = {
 "en": {
-P: {"Chiffre clé : ": "Key figure: ", "Export du ": "Export of ", "accord jusqu'au ": "consent until ", "Dernière lecture : ": "Last read: ", "Colonnes reconnues : ": "Columns recognised: ", "Solde du jour pour ": "Today's balance for ", "À ce rythme : ": "At this pace: ", "Vu le ": "Seen on ", "Dernier passage : ": "Last run: ", "Ajouté le ": "Added on ", "Revenus : ": "Income: ", "Progression régulière : ": "Steady progress: ", "dernier appel réussi ": "last successful call ", "Utilise aussi ": "Also use ", "Supprimer la page ": "Delete page "},
+P: {"Chiffre clé : ": "Key figure: ", "Export du ": "Export of ", "accord jusqu'au ": "consent until ", "Dernière lecture : ": "Last read: ", "Colonnes reconnues : ": "Columns recognised: ", "Solde du jour pour ": "Today's balance for ", "Arrivée prévue : ": "Expected: ", "À ce rythme : ": "At this pace: ", "Vu le ": "Seen on ", "Dernier passage : ": "Last run: ", "Ajouté le ": "Added on ", "Revenus : ": "Income: ", "Progression régulière : ": "Steady progress: ", "dernier appel réussi ": "last successful call ", "Utilise aussi ": "Also use ", "Supprimer la page ": "Delete page "},
 T: {
 "Variation # h": "# h change",
 "Plus haut # h": "# h high",
@@ -8655,7 +8655,7 @@ T: {
 "# objectifs au plus.": "# goals at most.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "# GB of free disk space are needed to install the local AI.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "The installation didn't complete. Check your connection and free space, then try again.",
-"moyenne de # mois de budget": "average of # months of budget",
+"d'après # mois de budget": "based on # months of budget",
 "dernière fiche de paye": "latest payslip",
 "taux de dépôt de la BCE": "ECB deposit rate",
 "actions mondiales : # % par an sur # ans": "world shares: # % a year over # years",
@@ -9488,7 +9488,7 @@ H: {
 "Le dossier de la page <a href=\"#/paie\">Paie</a> est lu tout seul. Finanza peut aussi en surveiller un autre : rien n'est gardé des autres fichiers.": "The folder on the <a href=\"#/paie\">Payslips</a> page is read automatically. Finanza can also monitor another folder: nothing is kept from the other files."
 } },
 "es": {
-P: {"Chiffre clé : ": "Cifra clave: ", "Export du ": "Exportación del ", "accord jusqu'au ": "autorización hasta el ", "Dernière lecture : ": "Última lectura: ", "Colonnes reconnues : ": "Columnas reconocidas: ", "Solde du jour pour ": "Saldo de hoy de ", "À ce rythme : ": "A este ritmo: ", "Vu le ": "Visto el ", "Dernier passage : ": "Última pasada: ", "Ajouté le ": "Añadido el ", "Revenus : ": "Ingresos: ", "Progression régulière : ": "Progreso constante: ", "dernier appel réussi ": "última llamada realizada correctamente ", "Utilise aussi ": "Usa también ", "Supprimer la page ": "Eliminar página "},
+P: {"Chiffre clé : ": "Cifra clave: ", "Export du ": "Exportación del ", "accord jusqu'au ": "autorización hasta el ", "Dernière lecture : ": "Última lectura: ", "Colonnes reconnues : ": "Columnas reconocidas: ", "Solde du jour pour ": "Saldo de hoy de ", "Arrivée prévue : ": "Llegada prevista: ", "À ce rythme : ": "A este ritmo: ", "Vu le ": "Visto el ", "Dernier passage : ": "Última pasada: ", "Ajouté le ": "Añadido el ", "Revenus : ": "Ingresos: ", "Progression régulière : ": "Progreso constante: ", "dernier appel réussi ": "última llamada realizada correctamente ", "Utilise aussi ": "Usa también ", "Supprimer la page ": "Eliminar página "},
 T: {
 "Variation # h": "Variación # h",
 "Plus haut # h": "Máximo # h",
@@ -11374,7 +11374,7 @@ T: {
 "# objectifs au plus.": "# objetivos como máximo.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "Hacen falta # GB libres en el disco para instalar la IA local.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "La instalación no se ha completado. Comprueba tu conexión y el espacio libre, y vuelve a intentarlo.",
-"moyenne de # mois de budget": "media de # meses de presupuesto",
+"d'après # mois de budget": "según # meses de presupuesto",
 "dernière fiche de paye": "última nómina",
 "taux de dépôt de la BCE": "tipo de depósito del BCE",
 "actions mondiales : # % par an sur # ans": "acciones mundiales: # % al año en # años",
@@ -12207,7 +12207,7 @@ H: {
 "Le dossier de la page <a href=\"#/paie\">Paie</a> est lu tout seul. Finanza peut aussi en surveiller un autre : rien n'est gardé des autres fichiers.": "La carpeta de la página <a href=\"#/paie\">Nóminas</a> se lee automáticamente. Finanza también puede vigilar otra carpeta: no se guarda nada de los demás archivos."
 } },
 "de": {
-P: {"Chiffre clé : ": "Kennzahl: ", "Export du ": "Export vom ", "accord jusqu'au ": "Zustimmung bis ", "Dernière lecture : ": "Zuletzt abgerufen: ", "Colonnes reconnues : ": "Erkannte Spalten: ", "Solde du jour pour ": "Heutiger Kontostand für ", "À ce rythme : ": "Bei diesem Tempo: ", "Vu le ": "Gesehen am ", "Dernier passage : ": "Letzter Lauf: ", "Ajouté le ": "Hinzugefügt am ", "Revenus : ": "Einnahmen: ", "Progression régulière : ": "Regelmäßiger Fortschritt: ", "dernier appel réussi ": "letzter erfolgreicher Aufruf ", "Utilise aussi ": "Verwende auch ", "Supprimer la page ": "Seite löschen "},
+P: {"Chiffre clé : ": "Kennzahl: ", "Export du ": "Export vom ", "accord jusqu'au ": "Zustimmung bis ", "Dernière lecture : ": "Zuletzt abgerufen: ", "Colonnes reconnues : ": "Erkannte Spalten: ", "Solde du jour pour ": "Heutiger Kontostand für ", "Arrivée prévue : ": "Voraussichtlich erreicht: ", "À ce rythme : ": "Bei diesem Tempo: ", "Vu le ": "Gesehen am ", "Dernier passage : ": "Letzter Lauf: ", "Ajouté le ": "Hinzugefügt am ", "Revenus : ": "Einnahmen: ", "Progression régulière : ": "Regelmäßiger Fortschritt: ", "dernier appel réussi ": "letzter erfolgreicher Aufruf ", "Utilise aussi ": "Verwende auch ", "Supprimer la page ": "Seite löschen "},
 T: {
 "Variation # h": "Veränderung # Std.",
 "Plus haut # h": "Hoch # Std.",
@@ -14093,7 +14093,7 @@ T: {
 "# objectifs au plus.": "Höchstens # Ziele.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "Für die Installation der lokalen KI werden # GB freier Speicherplatz benötigt.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "Die Installation wurde nicht abgeschlossen. Prüfe deine Verbindung und den freien Speicherplatz und versuche es erneut.",
-"moyenne de # mois de budget": "Durchschnitt aus # Monaten Budget",
+"d'après # mois de budget": "auf Basis von # Monaten Budget",
 "dernière fiche de paye": "letzte Gehaltsabrechnung",
 "taux de dépôt de la BCE": "Einlagensatz der EZB",
 "actions mondiales : # % par an sur # ans": "weltweite Aktien: # % pro Jahr über # Jahre",
@@ -14926,7 +14926,7 @@ H: {
 "Le dossier de la page <a href=\"#/paie\">Paie</a> est lu tout seul. Finanza peut aussi en surveiller un autre : rien n'est gardé des autres fichiers.": "Der Ordner auf der Seite <a href=\"#/paie\">Gehalt</a> wird automatisch gelesen. Finanza kann auch einen anderen Ordner überwachen: Aus den übrigen Dateien wird nichts gespeichert."
 } },
 "it": {
-P: {"Chiffre clé : ": "Dato chiave: ", "Export du ": "Esportazione del ", "accord jusqu'au ": "consenso fino al ", "Dernière lecture : ": "Ultima lettura: ", "Colonnes reconnues : ": "Colonne riconosciute: ", "Solde du jour pour ": "Saldo di oggi per ", "À ce rythme : ": "A questo ritmo: ", "Vu le ": "Visto il ", "Dernier passage : ": "Ultimo passaggio: ", "Ajouté le ": "Aggiunto il ", "Revenus : ": "Entrate: ", "Progression régulière : ": "Progressi costanti: ", "dernier appel réussi ": "ultima chiamata riuscita ", "Utilise aussi ": "Usa anche ", "Supprimer la page ": "Elimina pagina "},
+P: {"Chiffre clé : ": "Dato chiave: ", "Export du ": "Esportazione del ", "accord jusqu'au ": "consenso fino al ", "Dernière lecture : ": "Ultima lettura: ", "Colonnes reconnues : ": "Colonne riconosciute: ", "Solde du jour pour ": "Saldo di oggi per ", "Arrivée prévue : ": "Arrivo previsto: ", "À ce rythme : ": "A questo ritmo: ", "Vu le ": "Visto il ", "Dernier passage : ": "Ultimo passaggio: ", "Ajouté le ": "Aggiunto il ", "Revenus : ": "Entrate: ", "Progression régulière : ": "Progressi costanti: ", "dernier appel réussi ": "ultima chiamata riuscita ", "Utilise aussi ": "Usa anche ", "Supprimer la page ": "Elimina pagina "},
 T: {
 "Variation # h": "Variazione # h",
 "Plus haut # h": "Massimo # h",
@@ -16812,7 +16812,7 @@ T: {
 "# objectifs au plus.": "Al massimo # obiettivi.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "Servono # GB liberi sul disco per installare l'IA locale.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "L'installazione non è riuscita. Controlla la connessione e lo spazio libero, poi riprova.",
-"moyenne de # mois de budget": "media di # mesi di budget",
+"d'après # mois de budget": "in base a # mesi di budget",
 "dernière fiche de paye": "ultima busta paga",
 "taux de dépôt de la BCE": "tasso sui depositi della BCE",
 "actions mondiales : # % par an sur # ans": "azioni mondiali: # % l'anno su # anni",
@@ -17645,7 +17645,7 @@ H: {
 "Le dossier de la page <a href=\"#/paie\">Paie</a> est lu tout seul. Finanza peut aussi en surveiller un autre : rien n'est gardé des autres fichiers.": "La cartella della pagina <a href=\"#/paie\">Buste paga</a> viene letta automaticamente. Finanza può monitorare anche un'altra cartella: non viene conservato nulla degli altri file."
 } },
 "pt": {
-P: {"Chiffre clé : ": "Número-chave: ", "Export du ": "Exportação de ", "accord jusqu'au ": "autorização até ", "Dernière lecture : ": "Última leitura: ", "Colonnes reconnues : ": "Colunas reconhecidas: ", "Solde du jour pour ": "Saldo de hoje para ", "À ce rythme : ": "A este ritmo: ", "Vu le ": "Visto em ", "Dernier passage : ": "Última passagem: ", "Ajouté le ": "Adicionado em ", "Revenus : ": "Rendimentos: ", "Progression régulière : ": "Progresso regular: ", "dernier appel réussi ": "última chamada bem-sucedida ", "Utilise aussi ": "Utiliza também ", "Supprimer la page ": "Eliminar página "},
+P: {"Chiffre clé : ": "Número-chave: ", "Export du ": "Exportação de ", "accord jusqu'au ": "autorização até ", "Dernière lecture : ": "Última leitura: ", "Colonnes reconnues : ": "Colunas reconhecidas: ", "Solde du jour pour ": "Saldo de hoje para ", "Arrivée prévue : ": "Chegada prevista: ", "À ce rythme : ": "A este ritmo: ", "Vu le ": "Visto em ", "Dernier passage : ": "Última passagem: ", "Ajouté le ": "Adicionado em ", "Revenus : ": "Rendimentos: ", "Progression régulière : ": "Progresso regular: ", "dernier appel réussi ": "última chamada bem-sucedida ", "Utilise aussi ": "Utiliza também ", "Supprimer la page ": "Eliminar página "},
 T: {
 "Variation # h": "Variação # h",
 "Plus haut # h": "Máximo # h",
@@ -19531,7 +19531,7 @@ T: {
 "# objectifs au plus.": "No máximo # objetivos.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "São precisos # GB livres no disco para instalar a IA local.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "A instalação não foi concluída. Verifica a ligação e o espaço livre, e tenta de novo.",
-"moyenne de # mois de budget": "média de # meses de orçamento",
+"d'après # mois de budget": "com base em # meses de orçamento",
 "dernière fiche de paye": "último recibo",
 "taux de dépôt de la BCE": "taxa de depósito do BCE",
 "actions mondiales : # % par an sur # ans": "ações mundiais: # % por ano em # anos",
@@ -20364,7 +20364,7 @@ H: {
 "Le dossier de la page <a href=\"#/paie\">Paie</a> est lu tout seul. Finanza peut aussi en surveiller un autre : rien n'est gardé des autres fichiers.": "A pasta da página <a href=\"#/paie\">Salário</a> é lida automaticamente. O Finanza também pode monitorizar outra pasta: nada é guardado dos restantes ficheiros."
 } },
 "nl": {
-P: {"Chiffre clé : ": "Kerncijfer: ", "Export du ": "Export van ", "accord jusqu'au ": "toestemming tot ", "Dernière lecture : ": "Laatst gelezen: ", "Colonnes reconnues : ": "Herkende kolommen: ", "Solde du jour pour ": "Saldo van vandaag voor ", "À ce rythme : ": "In dit tempo: ", "Vu le ": "Gezien op ", "Dernier passage : ": "Laatste keer: ", "Ajouté le ": "Toegevoegd op ", "Revenus : ": "Inkomsten: ", "Progression régulière : ": "Regelmatige voortgang: ", "dernier appel réussi ": "laatste geslaagde oproep ", "Utilise aussi ": "Gebruik ook ", "Supprimer la page ": "Pagina verwijderen "},
+P: {"Chiffre clé : ": "Kerncijfer: ", "Export du ": "Export van ", "accord jusqu'au ": "toestemming tot ", "Dernière lecture : ": "Laatst gelezen: ", "Colonnes reconnues : ": "Herkende kolommen: ", "Solde du jour pour ": "Saldo van vandaag voor ", "Arrivée prévue : ": "Verwacht bereikt: ", "À ce rythme : ": "In dit tempo: ", "Vu le ": "Gezien op ", "Dernier passage : ": "Laatste keer: ", "Ajouté le ": "Toegevoegd op ", "Revenus : ": "Inkomsten: ", "Progression régulière : ": "Regelmatige voortgang: ", "dernier appel réussi ": "laatste geslaagde oproep ", "Utilise aussi ": "Gebruik ook ", "Supprimer la page ": "Pagina verwijderen "},
 T: {
 "Variation # h": "Verandering # u",
 "Plus haut # h": "Hoogste # u",
@@ -22250,7 +22250,7 @@ T: {
 "# objectifs au plus.": "Maximaal # doelen.",
 "Il faut # Go libres sur le disque pour installer l'IA locale.": "Er is # GB vrije schijfruimte nodig om de lokale AI te installeren.",
 "L'installation n'a pas abouti. Vérifie ta connexion et la place libre, puis réessaie.": "De installatie is niet voltooid. Controleer je verbinding en de vrije ruimte en probeer het opnieuw.",
-"moyenne de # mois de budget": "gemiddelde van # maanden budget",
+"d'après # mois de budget": "op basis van # maanden budget",
 "dernière fiche de paye": "laatste loonstrook",
 "taux de dépôt de la BCE": "depositorente van de ECB",
 "actions mondiales : # % par an sur # ans": "wereldwijde aandelen: # % per jaar over # jaar",

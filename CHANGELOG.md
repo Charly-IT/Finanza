@@ -2,6 +2,12 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.5
+
+- Objectifs : la date d'arrivée est celle de la Projection, avec les versements du plan du mois. L'effort mensuel tient compte de ce que les comptes rapportent, et un objectif atteint à temps ne demande plus de versement à part.
+- Mois habituel : le même calcul partout (Plan du mois, Projection, Dépenses, coussin de sécurité), sur les mois complets, sans les dépenses planifiées déjà mises de côté.
+- Revenus attendus : la paye réglée dans le plan du mois, plus ce qui est déjà arrivé.
+
 ## 2.12.4
 
 - Dépenses planifiées : quand le jour de paye est repoussé et que la paye n'est pas encore tombée, ce qu'elle avait mis de côté trop tôt est repris, puis compté à la bonne date.

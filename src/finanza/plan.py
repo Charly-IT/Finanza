@@ -197,35 +197,47 @@ class Plan:
         return k, day, pay_date(k, day), False, auto
 
     def averages(self, month: str) -> dict:
-        """Revenus et dépenses moyens des 3 derniers mois complets qui ont des opérations."""
-        rows = []
-        for i in range(1, 7):
-            h = self.bud.summary(_prev(month, i))
-            if h["count"]:
-                rows.append((h["income"], h["spent"]))
-            if len(rows) == 3:
-                break
-        inc = [a for a, _ in rows if a > 0]
-        out = [b for _, b in rows if b > 0]
-        income = round(sum(inc) / len(inc), 2) if inc else None
-        src = f"moyenne de {len(inc)} mois de budget" if inc else None
+        """Revenus et dépenses d'un mois habituel, d'après le budget ; sans opérations, la dernière fiche de paye."""
+        u = self.bud.usual(month)
+        income, src = u["income"], f"d'après {u['earned']} mois de budget" if u["income"] is not None else None
         if income is None and self.pay is not None:
             net = self.pay.last_net()
             if net:
                 income, src = net, "dernière fiche de paye"
-        return {"income": income, "income_source": src, "spent": round(sum(out) / len(out), 2) if out else None, "months": len(rows)}
+        return {"income": income, "income_source": src, "spent": u["spent"], "months": u["months"]}
+
+    def living(self) -> Optional[float]:
+        """Les dépenses d'un mois : celles qui sont réglées, sinon les habituelles."""
+        s = self.settings()
+        return s["living"] if s["living"] is not None else self.averages(dt.date.today().strftime("%Y-%m"))["spent"]
+
+    @staticmethod
+    def _net(k: str, s: dict, income: Optional[float]) -> Optional[float]:
+        """Le salaire du mois k : celui qui est réglé, puis ses hausses ; sinon les revenus habituels."""
+        net = s["net"] if s["net"] is not None else income
+        for r in s["raises"]:
+            if r["from"] <= k:
+                net = r["net"]
+        return net
+
+    @staticmethod
+    def _bonus(k: str, s: dict) -> float:
+        return s["bonus"]["amount"] if s["bonus"] and s["bonus"]["month"] == int(k[5:7]) else 0.0
+
+    def salary(self, k: str) -> Optional[float]:
+        """La paye du mois k telle qu'elle est réglée, prime comprise. None : rien n'est réglé."""
+        s = self.settings()
+        net = self._net(k, s, None)
+        return None if net is None else round(net + self._bonus(k, s), 2)
 
     @staticmethod
     def _share(k: str, s: dict, av: dict, prov: float) -> Optional[dict]:
         """Le partage de la paye d'un mois : ce qui se garde pour vivre, ce qui part de côté. None si l'on ne sait pas encore."""
-        net = s["net"] if s["net"] is not None else av["income"]
-        for r in s["raises"]:
-            if r["from"] <= k:
-                net = r["net"]
+        net = Plan._net(k, s, av["income"])
         living = s["living"] if s["living"] is not None else av["spent"]
         if net is None or living is None:
             return None
-        bonus = s["bonus"]["amount"] if s["bonus"] and s["bonus"]["month"] == int(k[5:7]) else 0.0
+        bonus = Plan._bonus(k, s)
         helped = sum(c["amount"] for c in s["charges"] if c["helped"])                   # payé par un proche : part à l'épargne
         extra = sum(x["amount"] for x in s["extra"] if x["month"] == k)
         want = max(0.0, living - helped)
@@ -333,8 +345,8 @@ class Plan:
             if a["group"] == "dettes" and a["base"] and rate is not None and rate >= COSTLY:
                 add("dette", f"dette-{a['id']}", f"Rembourser {a['name']} en avance", min(a["base"], left),
                     f"Son taux de {_dec(rate)} % dépasse ce qu'un placement rapporte en moyenne.", a["id"])
-        # 3. objectifs datés, le plus proche d'abord
-        dated = [g for g in self.goals.list() if not g["reached"] and g.get("date") and g.get("monthly_needed")]
+        # 3. objectifs datés, le plus proche d'abord ; ceux que les versements prévus atteignent à temps ne demandent rien de plus
+        dated = [g for g in self.goals.list() if not g["reached"] and g.get("date") and g.get("monthly_needed") and not g["on_track"]]
         for g in sorted(dated, key=lambda g: g["date"]):
             aid = next(iter(g.get("accounts") or []), None)
             add("objectif", f"objectif-{g['id']}", g["name"], g["monthly_needed"], f"{_money(g['left'])} à réunir d'ici le {pays._fr(g['date'])}.", aid, "#/objectifs")

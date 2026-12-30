@@ -4,6 +4,7 @@ const GO_ICONS = ["target", "home", "compass", "sun", "shield", "wallet", "coins
 const goMonths = (m) => (m < 1 ? "moins d'un mois" : m < 24 ? `${Math.round(m)} mois` : `${(m / 12).toFixed(1).replace(".", ",").replace(",0", "")} ans`);
 function goStatus(g) {
   if (g.reached) return `<span class="pos">${shIcon("check")} Atteint</span>`;
+  if (g.forecast && g.eta) return `<span class="${!g.date || g.on_track ? "pos" : "neg"}">Arrivée prévue : ${ouMonth(g.eta)}</span>`;
   if (g.ahead == null) return g.eta ? `<span class="muted">À ce rythme : ${cdDate(g.eta)}</span>` : "";
   const tol = Math.max(20, g.target * 0.01);
   if (g.ahead >= tol) return `<span class="pos">${cdMoney(g.ahead)} d'avance</span>`;
@@ -17,7 +18,7 @@ function goRow(g, full) {
     <div class="bu-bar go-bar"><i class="${g.reached ? "done" : ""}" style="width:${esc(g.pct)}%"></i>${g.expected != null && !g.reached ? `<em style="left:${Math.min(100, (g.expected / g.target) * 100)}%" title="Progression régulière : ${cdMoney(g.expected)}"></em>` : ""}</div>
     <div class="go-f"><span>${goStatus(g)}</span>
       <span class="muted">${g.reached ? "" : g.monthly_needed != null ? `${cdMoney(g.monthly_needed)} / mois pendant ${goMonths(g.months_left)}` : `reste ${cdMoney(g.left)}`}</span></div>
-    ${full && g.pace != null && !g.reached ? `<p class="muted small go-pace">Rythme des 3 derniers mois : ${g.pace >= 0 ? "+" : "−"}${cdMoney(Math.abs(g.pace))} / mois${g.eta ? `, arrivée probable le ${cdDate(g.eta)}` : ""}.</p>` : ""}`;
+    ${full && g.pace != null && !g.reached ? `<p class="muted small go-pace">Rythme des 3 derniers mois : ${g.pace >= 0 ? "+" : "−"}${cdMoney(Math.abs(g.pace))} / mois${g.eta && !g.forecast ? `, arrivée probable le ${cdDate(g.eta)}` : ""}.</p>` : ""}`;
 }
 
 /* Synthèse de tous les objectifs : épargné, visé, effort par mois */

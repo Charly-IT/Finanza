@@ -17,6 +17,7 @@ import re
 import secrets
 import time
 from collections import Counter
+from statistics import median
 from typing import Callable, Optional
 
 from .classement import GROUPS, ITEMS, find, flat, guess, home, own_name, owners, people, tag, topics, way_of
@@ -37,6 +38,7 @@ MAX_TX = 50000
 HABITS = 4000                         # opérations relues pour savoir où va d'habitude chaque commerçant
 NEAR = 3                              # jours d'écart entre la date du relevé et celle donnée par la banque
 MAX_FORMATS = 60                      # formats de relevé retenus
+PAST = 6                              # derniers mois qui font l'habitude
 MAX_IMPORTS = 30                      # imports que l'on peut encore annuler
 
 
@@ -62,6 +64,7 @@ def _firm(label: str) -> str:
 class Budget:
     convert: Optional[Callable[[float, str, str], float]] = None          # taux de change, branché par api.py
     nets: Optional[Callable[[], list[tuple[str, float]]]] = None          # (mois, net payé) des fiches de paye, branché par api.py
+    pay: Optional[Callable[[str], Optional[float]]] = None                # paye du mois réglée dans le plan, prime comprise, branchée par api.py
     planned: Optional[Callable[[], list[str]]] = None                     # noms des dépenses planifiées, branché par api.py
 
     def __init__(self, db: Database):
@@ -671,6 +674,42 @@ class Budget:
         return sorted({t["date"][:7] for t in self._tx()}, reverse=True)
 
     # --- synthèse --------------------------------------------------------------------------------
+    def complete(self, month: str) -> list[str]:
+        """Les derniers mois complets avant celui-ci : un relevé qui commence en cours de mois fausserait l'habitude."""
+        cats, first = {c["id"]: c["kind"] for c in self.categories()}, {}
+        for t in self._tx():
+            if t["date"][:7] < month and cats.get(t.get("cat"), "revenu" if t["amount"] > 0 else "depense") == "depense":
+                first[t["date"][:7]] = min(first.get(t["date"][:7], 31), int(t["date"][8:10]))
+        l = sorted(first)
+        if l and first[l[0]] > 7:
+            l = l[1:]
+        return l[-PAST:]
+
+    def usual(self, month: str) -> dict:
+        """Un mois habituel, le même partout dans Finanza : la médiane des derniers mois, qu'un mois exceptionnel ne déplace pas. Les
+        dépenses planifiées n'y sont pas : elles ont déjà leur propre mise de côté."""
+        cats, inc, out = {c["id"]: c for c in self.categories()}, {}, {}
+        for t in self._tx():
+            m, c = t["date"][:7], cats.get(t.get("cat")) or {}
+            kind = c.get("kind") or ("revenu" if t["amount"] > 0 else "depense")
+            if m < month and kind == "revenu":
+                inc[m] = inc.get(m, 0.0) + t["amount"]
+            elif m < month and kind == "depense" and c.get("key") != "prevue":
+                out[m] = out.get(m, 0.0) - t["amount"]
+        earned = [inc[m] for m in sorted(inc) if inc[m] > 0][-PAST:]
+        spent = [out.get(m, 0.0) for m in self.complete(month) or sorted(out)[-1:]]
+        return {"income": round(median(earned), 2) if earned else None, "spent": round(median(spent), 2) if any(v > 0 for v in spent) else None,
+                "earned": len(earned), "months": len(spent)}
+
+    def expected(self, month: str, got: list[float]) -> Optional[float]:
+        """Les revenus du mois, tant que la paye n'est pas arrivée : celle du plan du mois et ce qui est déjà là, sinon un mois habituel."""
+        inc, pay = sum(got), self.pay(month) if self.pay else None
+        if pay:
+            other = 0.0 if any(v >= pay * .3 for v in got) else inc           # une partie de la paye est déjà là : elle ne se compte pas deux fois
+            return round(max(inc, pay + other), 2) if inc < pay * .6 else None
+        usual = self.usual(month)["income"] or 0.0
+        return usual if inc < usual * .6 else None
+
     def summary(self, month: str = "") -> dict:
         month = month or dt.date.today().strftime("%Y-%m")
         if not re.fullmatch(r"\d{4}-\d{2}", month):
@@ -721,13 +760,11 @@ class Budget:
             key = f"{yy:04d}-{mm:02d}"
             a, b = totals(key)
             hist.append({"month": key, "income": a, "spent": b})
-        # revenus habituels, tant que ceux du mois ne sont pas arrivés (paye versée le 28) : le « reste » ne plonge pas dans le rouge pour rien
-        known = sorted(h["income"] for h in hist[2:-1] if h["income"] > 0)
-        usual = known[len(known) // 2] if known else 0
-        waiting = month == dt.date.today().strftime("%Y-%m") and inc < usual * .6
+        # tant que la paye du mois n'est pas arrivée, le « reste » ne plonge pas dans le rouge pour rien
+        wait = self.expected(month, [t["amount"] for t in txs if t["date"].startswith(month) and kind(t) == "revenu"]) if month == dt.date.today().strftime("%Y-%m") else None
         planned = [x for r in rows for x in ([r] if r["budget"] else r["subs"]) if x["budget"]]      # le budget d'un groupe comprend ceux de son détail
         budget_total, budget_spent = sum(x["budget"] for x in planned), sum(x["spent"] for x in planned)
-        return {"month": month, "income": inc, "spent": out, "left": round(inc - out, 2), "expected": usual if waiting else None, "budget": budget_total or None, "budget_spent": round(budget_spent, 2),
+        return {"month": month, "income": inc, "spent": out, "left": round(inc - out, 2), "expected": wait, "budget": budget_total or None, "budget_spent": round(budget_spent, 2),
                 "by_cat": rows, "by_income": split("revenu"), "history": hist, "uncategorized": sum(1 for t in txs if t["date"].startswith(month) and not t.get("cat")),
                 "count": sum(1 for t in txs if t["date"].startswith(month)), "has_data": bool(txs),
                 "last": [{**t, "name": nice(t["label"])} for t in txs[:6]]}

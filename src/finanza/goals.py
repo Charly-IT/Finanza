@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import secrets
-from typing import Optional
+from typing import Callable, Optional
 
 from .accounts import Accounts, _amount, _name
 from .db import Database, atomic
@@ -20,6 +20,15 @@ def _months(a: dt.date, b: dt.date) -> float:
     return max(0.0, (b - a).days / 30.4375)
 
 
+def _effort(cur: float, target: float, months: float, rate: float) -> float:
+    """Le versement mensuel qui mène au montant voulu, avec ce que les comptes rapportent d'ici là."""
+    r = (1 + rate / 100) ** (1 / 12) - 1
+    if abs(r) < 1e-9:
+        return round((target - cur) / months, 2)
+    up = (1 + r) ** months
+    return round(max(0.0, (target - cur * up) * r / (up - 1)), 2)
+
+
 def _value_at(pts: list, day: str) -> Optional[float]:
     older = [v for d, v in pts if d <= day]
     return older[-1] if older else None
@@ -28,6 +37,7 @@ def _value_at(pts: list, day: str) -> Optional[float]:
 class Goals:
     def __init__(self, db: Database, accounts: Accounts):
         self.db, self.acc = db, accounts
+        self.forecast: Optional[Callable[[], dict]] = None      # ce que prévoit la projection pour chaque objectif, branché par api.py
 
     def _all(self) -> list[dict]:
         return self.db.kv_get("goals", None) or []
@@ -50,19 +60,19 @@ class Goals:
                 seen = True
         return round(total, 2) if seen else (0.0 if day is None else None)
 
-    def _view(self, g: dict) -> dict:
+    def _view(self, g: dict, plan: Optional[dict] = None) -> dict:
         today = dt.date.today()
         cur = self._current(g)
         target = g["target"]
         left = round(max(0.0, target - cur), 2)
         pct = round(min(100.0, cur / target * 100), 1) if target > 0 else 0.0
         out = {**g, "current": cur, "left": left, "pct": pct, "reached": cur >= target,
-               "monthly_needed": None, "months_left": None, "expected": None, "ahead": None, "pace": None, "eta": None}
+               "monthly_needed": None, "months_left": None, "expected": None, "ahead": None, "pace": None, "eta": None, "forecast": False, "on_track": False}
         if g.get("date") and not out["reached"]:
             end = dt.date.fromisoformat(g["date"])
             ml = _months(today, end)
             out["months_left"] = round(ml, 1)
-            out["monthly_needed"] = round(left / ml, 2) if ml >= 0.5 else left
+            out["monthly_needed"] = _effort(cur, target, ml, (plan or {}).get("rate", 0.0)) if ml >= 0.5 else left
             start_d = dt.date.fromisoformat(g["created"])
             total_m = _months(start_d, end)
             if total_m > 0:
@@ -76,10 +86,22 @@ class Goals:
             out["pace"] = pace
             if not out["reached"] and pace > 0:
                 out["eta"] = (today + dt.timedelta(days=int(left / pace * 30.4375))).isoformat()
+        if plan and plan["fed"] and not out["reached"]:           # les versements prévus sont connus : la même prévision que la projection
+            out.update(forecast=True, eta=plan["reached"], on_track=bool(g.get("date") and plan["reached"] and plan["reached"] <= g["date"][:7]))
+            if plan["at"] is not None:
+                out["ahead"] = round(plan["at"] - target, 2)
         return out
 
-    def list(self) -> list[dict]:
+    def rows(self) -> list[dict]:
+        """Les objectifs sans prévision : ce dont la projection a besoin pour la faire."""
         return [self._view(g) for g in self._all()]
+
+    def list(self) -> list[dict]:
+        rows = self.rows()
+        if self.forecast is None or not any(g.get("accounts") and not g["reached"] for g in rows):
+            return rows
+        plans = self.forecast()
+        return [self._view(g, plans.get(g["id"])) for g in self._all()]
 
     def _body(self, body: dict, cur: Optional[dict] = None) -> dict:
         g = dict(cur or {})
@@ -111,8 +133,20 @@ class Goals:
             g["icon"] = body["icon"] if body["icon"] in ICONS else "target"
         return g
 
-    @atomic
     def add(self, body: dict) -> list[dict]:
+        self._add(body)
+        return self.list()                                  # la prévision lit des sources : jamais pendant que la base est tenue
+
+    def update(self, gid: str, body: dict) -> list[dict]:
+        self._update(gid, body)
+        return self.list()
+
+    def delete(self, gid: str) -> list[dict]:
+        self._delete(gid)
+        return self.list()
+
+    @atomic
+    def _add(self, body: dict) -> None:
         goals = self._all()
         if len(goals) >= MAX_GOALS:
             raise ValueError(f"{MAX_GOALS} objectifs au plus.")
@@ -121,25 +155,23 @@ class Goals:
         g["start"] = self._current(g)                       # point de départ de la progression régulière
         goals.append(g)
         self.db.kv_set("goals", goals)
-        return self.list()
 
     @atomic
-    def update(self, gid: str, body: dict) -> list[dict]:
+    def _update(self, gid: str, body: dict) -> None:
         goals = self._all()
         for i, g in enumerate(goals):
             if g["id"] == gid:
                 goals[i] = self._body(body, g)
                 self.db.kv_set("goals", goals)
-                return self.list()
+                return
         raise KeyError(gid)
 
     @atomic
-    def delete(self, gid: str) -> list[dict]:
+    def _delete(self, gid: str) -> None:
         goals = [g for g in self._all() if g["id"] != gid]
         if len(goals) == len(self._all()):
             raise KeyError(gid)
         self.db.kv_set("goals", goals)
-        return self.list()
 
 
 class Todo:

@@ -146,14 +146,18 @@ class Projection:
         rate = body.get("rate")
         return self.compute(what={**tried(body), **({"rate": _pct(rate)} if rate not in (None, "") else {})})
 
-    def compute(self, years: Optional[int] = None, until: Optional[str] = None, what: Optional[dict] = None) -> dict:
+    def forecast(self) -> dict:
+        """Pour chaque objectif relié à des comptes : le mois où il est atteint, son montant à la date voulue, si des versements y vont, et le rendement."""
+        return self.compute(aim=True)
+
+    def compute(self, years: Optional[int] = None, until: Optional[str] = None, what: Optional[dict] = None, aim: bool = False) -> dict:
         """`years` ou `until` (« 2031-08 ») : l'horizon, sinon celui des réglages. `what` : des montants essayés sans rien enregistrer
         (net, living, cushion, amount, raises : ceux du plan du mois ; rate : le rendement des placements)."""
         s, now = self.settings(), idx(dt.date.today().strftime("%Y-%m"))
         until = _coming(until) if until else None if years else s["until"]
         n = min(LONGEST, max(1, idx(until) - now)) if until else (years or s["years"]) * 12
         infl = self.inflation(s)
-        goals = [g for g in (self.goals.list() if self.goals else []) if g.get("accounts") and not g["reached"]]
+        goals = [g for g in (self.goals.rows() if self.goals else []) if g.get("accounts") and not g["reached"]]
         far = max([n] + [min(LONGEST, idx(g["date"][:7]) - now) for g in goals if g.get("date")])
         accs, own = self.acc.list(), s["accounts"]
         fixed = any((own.get(a["id"]) or {}).get("monthly") for a in accs if a["group"] != "dettes")
@@ -250,14 +254,20 @@ class Projection:
         dates = [{"month": r["from"], "kind": "salaire", "amount": r["net"]} for r in (flows or {}).get("raises") or []] + (self.ages() if self.ages else [])
         if flows and flows["full"]:
             dates.append({"month": flows["full"], "kind": "coussin", "amount": flows["target"]})
-        aims = []
+        aims, rates = [], {}
         for g in goals:
             m, d = hit(track[g["id"]], g["target"]), g["date"][:7] if g.get("date") else None
             at = track[g["id"]][idx(d) - now - 1] if d and 0 < idx(d) - now <= far else None
             x = {"id": g["id"], "name": g["name"], "target": g["target"], "month": d, "at": None if at is None else round(at, 2), "reached": key(now + m + 1) if m is not None else None}
+            own_ = [r for r in rows if r["id"] in g["accounts"] and not r["debt"]]
+            have = sum(r["balance"] for r in own_)
+            rates[g["id"]] = {"at": x["at"], "reached": x["reached"], "fed": any(paid_in[r["id"]] > 0 for r in own_),
+                              "rate": sum(r["rate"] * r["balance"] for r in own_) / have if have > 0 else 0.0}
             aims.append(x)
             if d and d > key(now):
                 dates.append({**x, "kind": "objectif"})
+        if aim:
+            return rates
         dates = sorted((d for d in dates if d["month"] <= key(now + far)), key=lambda d: d["month"])
         if flows is not None:
             for r in rows:

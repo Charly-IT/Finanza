@@ -196,7 +196,8 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
     alerts.taxes, alerts.dca, alerts.ana, alerts.mobile, alerts.bank, alerts.plan = taxes, dca, ana, mobile, bank, plan
     alerts.links = (("Finary", finary.state), ("Interactive Brokers", ibkr.state), *((x["name"], lambda s=s: courtiers.one(s)) for s, x in SERVICES.items()))
     paie.lang = lambda: ws.profile()["lang"]
-    bud.nets, bud.planned = paie.nets, lambda: [o["name"] for o in plan.planned.rows()]
+    bud.nets, bud.planned, bud.pay = paie.nets, lambda: [o["name"] for o in plan.planned.rows()], plan.salary
+    goals.forecast = proj.forecast                          # Objectifs, Plan du mois et Projection annoncent la même arrivée
     if defaults_on:
         defaults.upgrade_alerts(db, alerts)
         defaults.upgrade_categories(db, bud, bk.create)
@@ -1314,8 +1315,7 @@ def create_app(db_path: str, lock: bool = True, background: bool = False, defaul
         p = ws.profile()
         a = next((x for x in acc.list() if x["id"] == compte), None)
         t = pays_.account_rate(p["country"], a)
-        import datetime as _dt
-        spent = plan.averages(_dt.date.today().strftime("%Y-%m"))["spent"]
+        spent = plan.living()
         return src_guard(ana.simulate, ticker, montant, acc.list(), p["currency"], t, compte, spent)
 
     # --- impôts ------------------------------------------------------------------------------------

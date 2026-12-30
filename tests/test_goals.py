@@ -32,3 +32,38 @@ def test_objectif_a_la_main(tmp_path):
     assert c.delete(f"/api/goals/{g['id']}").json() == []
     pid = c.get("/api/pages").json()[0]["id"]
     assert c.post(f"/api/cards/{pid}", json={"type": "objectifs"}).status_code == 200
+
+
+def test_objectif_et_projection_annoncent_la_meme_arrivee(tmp_path):
+    from finanza.goals import _effort
+    c = TestClient(create_app(str(tmp_path / "f.db"), lock=False, defaults=False))
+    a = c.post("/api/accounts", json={"name": "PEA", "type": "bourse", "balance": 1000}).json()
+    c.put("/api/plan", json={"day": 28, "net": 1500, "living": 1000, "cushion": 0})
+    loin, pres = ({"name": n, "target": t, "date": d(j), "accounts": [a["id"]]} for n, t, j in (("Loin", 6000, 1500), ("Court", 90000, 400)))
+    c.post("/api/goals", json=loin)
+    ok, non = c.post("/api/goals", json=pres).json()
+    vu = {g["id"]: g["reached"] for g in c.get("/api/projection").json()["goals"]}
+    assert ok["forecast"] and ok["on_track"] and ok["eta"] == vu[ok["id"]] and ok["ahead"] > 0
+    assert not non["on_track"] and non["ahead"] < 0 and non["eta"] == vu[non["id"]]
+    kinds = [(x["kind"], x["title"]) for x in c.get("/api/plan").json()["steps"]]
+    assert ("objectif", "Loin") not in kinds and ("objectif", "Court") in kinds                   # à l'heure : rien de plus à verser
+    # l'effort demandé mène bien au montant voulu, intérêts compris
+    v, m = 1000.0, _effort(1000, 6000, 48, 7)
+    for _ in range(48):
+        v = v * 1.07 ** (1 / 12) + m
+    assert abs(v - 6000) < 1 and m < 5000 / 48 and _effort(0, 1200, 12, 0) == 100
+
+
+def test_un_seul_mois_habituel(tmp_path):
+    app = create_app(str(tmp_path / "f.db"), lock=False, defaults=False)
+    c, db = TestClient(app), app.state.alerts.db
+    db.kv_set("categories", [{"id": "v", "name": "Vie", "kind": "depense"}, {"id": "p", "name": "Prévu", "kind": "depense", "key": "prevue"}, {"id": "r", "name": "Revenus", "kind": "revenu"}])
+    ajd = dt.date.today()
+    mois = lambda n: (ajd.replace(day=1) - dt.timedelta(days=28 * n)).replace(day=1)              # noqa: E731
+    rows = [(mois(3).replace(day=20), -90, "v"), (mois(2), -600, "v"), (mois(1), -800, "v"), (mois(1), -500, "p"),
+            *((mois(n).replace(day=28), 2000, "r") for n in (1, 2)), (ajd, 50, "r"), (ajd, -10, "v")]
+    db.kv_set("tx", [{"id": f"t{i}", "h": f"h{i}", "date": j.isoformat(), "label": "X", "amount": float(v), "account": "", "cat": k, "src": "test"} for i, (j, v, k) in enumerate(rows)])
+    p, m, s = (c.get(u).json() for u in ("/api/plan", "/api/budget/analyse", "/api/budget/summary"))
+    assert p["spent"] == m["usual"][-1] == 700 and p["income"] == s["expected"] == 2000            # mois entamé et dépense planifiée laissés de côté
+    c.put("/api/plan", json={"net": 1800})
+    assert c.get("/api/budget/summary").json()["expected"] == c.get("/api/budget/analyse").json()["expected"] == 1850        # la paye réglée et ce qui est déjà là
