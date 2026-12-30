@@ -58,6 +58,32 @@ def test_paye_du_dernier_jour_ouvre(app):
     assert p.compute(D(2026, 12, 30))["pay"]["days"] == 1
 
 
+@pytest.mark.parametrize("pose", [False, True])
+def test_jour_de_paye_repousse_reprend_ce_qui_etait_compte_trop_tot(app, monkeypatch, pose):
+    from finanza import prevues
+
+    class Jour(dt.date):
+        on = D(2026, 12, 30)
+
+        @classmethod
+        def today(cls):
+            return cls.on
+
+    monkeypatch.setattr(prevues.dt, "date", Jour)
+    _set(app, day=30, net=2000, living=1500)
+    p, db = _plan(app), app.state.alerts.db
+    db.kv_set("prevues", [{"id": "p1", "name": "Ski", "amount": 300.0, "saved": 100.0, "date": "2027-02-20", "yearly": False, "since": "2026-11"}])
+    assert p.planned.list()["saved"] == 200                                                        # la paye du 30 est comptée
+    if pose:
+        p.planned.freeze()                                                                         # déjà posée, comme après une modification
+    p._store({"day": 31})
+    l = p.planned.list()
+    assert (l["saved"], l["next"]) == (100, "2026-12-31")
+    Jour.on = D(2026, 12, 31)
+    l = p.planned.list()
+    assert (l["saved"], l["next"]) == (200, "2027-01-29")                                          # comptée une seule fois, à sa date
+
+
 def test_page_reste_sur_la_paye_arrivee_puis_passe_a_la_suivante(app):
     _set(app, day=28, net=2000, living=1200)
     p = _plan(app)

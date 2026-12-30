@@ -160,10 +160,18 @@ class Planned:
         return o
 
     @atomic
-    def freeze(self) -> None:
-        """Pose les montants du jour : à faire avant de changer le jour de paye, sinon les payes passées seraient recomptées."""
-        if self._all():
-            self.db.kv_set(KEY, self.rows())
+    def freeze(self, new: Optional[int] = None) -> None:
+        """Pose les montants du jour : à faire avant de changer le jour de paye, sinon les payes passées seraient recomptées.
+        Si, avec le nouveau jour, la dernière paye n'est pas encore tombée, ce qu'elle avait mis de côté est repris : elle le remettra à sa date."""
+        if not self._all():
+            return
+        today, old = dt.date.today(), self.day()
+        upto = min(last_pay(today, old), last_pay(today, new or old))
+        l = self.rows(upto, today, old)
+        for o in l:
+            if o["since"] > upto and o.get("put"):
+                o["saved"], o["put"], o["since"] = round(max(0.0, o["saved"] - o["put"]), 2), 0.0, upto
+        self.db.kv_set(KEY, l)
 
     @atomic
     def add(self, body: dict) -> dict:

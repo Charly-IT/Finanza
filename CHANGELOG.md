@@ -2,6 +2,10 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.4
+
+- Dépenses planifiées : quand le jour de paye est repoussé et que la paye n'est pas encore tombée, ce qu'elle avait mis de côté trop tôt est repris, puis compté à la bonne date.
+
 ## 2.12.3
 
 - Plan du mois : une paye versée le dernier jour ouvré du mois est reconnue. Elle est annoncée le 31 quand le mois en compte 31, et le vendredi quand le mois finit un week-end. Le jour de paye se choisit dans une liste, dans les réglages du plan.

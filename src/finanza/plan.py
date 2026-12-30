@@ -125,7 +125,7 @@ class Plan:
             if d is not None and not 1 <= d <= 31:
                 raise ValueError("Un jour va de 1 à 31.")
             if d != s["day"]:
-                self.planned.freeze()          # ce qui est déjà de côté ne se recompte pas avec un autre jour
+                self.planned.freeze(d or self.pay_day(*self._ops()) or 1)          # ce qui est déjà de côté ne se recompte pas avec un autre jour
             s["day"] = d
         self.db.kv_set(KEY, s)
 
