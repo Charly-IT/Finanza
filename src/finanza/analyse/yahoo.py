@@ -249,7 +249,8 @@ class Yahoo:
                         quote_to_eur=self.fx(quote_code, "EUR"), earnings_dates=sorted(set(earn)),
                         as_of=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"))
         prev = _raw(pr.get("regularMarketPreviousClose"))
-        return md, {**pro_data(s, price), "quote_type": pr.get("quoteType") or "EQUITY", "prev": prev * scale if prev else None}
+        return md, {**pro_data(s, price), "quote_type": pr.get("quoteType") or "EQUITY", "prev": prev * scale if prev else None,
+                    **{k: v * scale for k, n in (("high_52w", "fiftyTwoWeekHigh"), ("low_52w", "fiftyTwoWeekLow")) if (v := _raw((s.get("summaryDetail") or {}).get(n)))}}
 
 
 def dividend(s: dict, price: Optional[float]) -> dict:

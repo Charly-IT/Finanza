@@ -5,7 +5,7 @@ const CY = { form: false, coin: "", t: 0, all: true, bh: 0, ball: false };
 const CY_TABS = [["portefeuille", "Portefeuille"], ["marche", "Marché"], ["analyse", "Analyse"], ["simulateur", "Terminal", "Simulateur"]];
 const CY_LONG = { "1m": 1, "3m": 1, "1a": 1 };                                       // périodes où un point vaut un jour
 const CY_RANGES = [["1j", "24 h"], ["7j", "7 j"], ["1m", "1 mois"], ["3m", "3 mois"], ["1a", "1 an"], ["5a", "5 ans"]];
-const cyPx = (v) => (v == null ? "—" : cdMoney(v, v < 1 ? { dec: cdPxDec(v) } : {}));
+const cyPx = (v, dec = 0) => (v == null ? "—" : cdMoney(v, v < 1 || dec > 2 ? { dec: Math.max(dec, v < 1 ? cdPxDec(v) : 2) } : {}));
 const cyQty = (v) => (+v).toLocaleString("fr-FR", { maximumFractionDigits: 8 });
 const cyCls = (v, d = 2) => (v == null || anZero(v, d) ? "" : v >= 0 ? "pos" : "neg");
 const cyGain = (v) => `<b class="${cyCls(v)}">${v == null ? "—" : cdMoney(v, { sign: true })}</b>`;
@@ -151,7 +151,8 @@ async function cyCoin(app, id) {
       const c = await api(`/crypto/cours/${encodeURIComponent(d.id)}?range=${k}`);
       if (!box.isConnected || k !== rng()) return;                      // période changée entre-temps
       if (!c.points.length) { box.innerHTML = `<p class="muted small">Pas de cours.</p>`; return; }
-      lvChart(box, code, { key: `cy-${d.id}-${k}`, height: window.innerWidth > 760 ? 430 : 240, fmt: cyPx, points: c.points }, { span: { "1j": 300000, "7j": 3600000 }[k] || 0, daily: k !== "5a" && k in CY_LONG, redo: draw });
+      const dec = anAxis(c.points);
+      lvChart(box, code, { key: `cy-${d.id}-${k}`, height: window.innerWidth > 760 ? 430 : 240, fmt: (v) => cyPx(v, dec), points: c.points }, { span: { "1j": 300000, "7j": 3600000 }[k] || 0, daily: k !== "5a" && k in CY_LONG, redo: draw });
     } catch (e) { box.innerHTML = `<p class="muted small">${esc(e.message)}</p>`; }
   };
   app.querySelectorAll("[data-rng]").forEach((b) => b.addEventListener("click", () => {

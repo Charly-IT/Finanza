@@ -110,8 +110,8 @@ class Analyse:
                 "growth_next_pct": pro.get("growth_next_pct"), "analysts": pro.get("analysts"),
                 "operating_margin_pct": round(y0.operating_income / y0.revenue * 100, 1) if y0 and y0.revenue and y0.operating_income is not None else None,
                 "revenue": y0.revenue if y0 else None, "net_income": y0.net_income if y0 else None,
-                "high_52w": max(md.prices.high[-252:]) if md.prices.high else None,
-                "low_52w": min(md.prices.low[-252:]) if md.prices.low else None,
+                "high_52w": pro.get("high_52w") or max(md.prices.high[-252:]) if pro.get("high_52w") or md.prices.high else None,
+                "low_52w": pro.get("low_52w") or min(md.prices.low[-252:]) if pro.get("low_52w") or md.prices.low else None,
                 "month_pct": round((close[-1] / close[-22] - 1) * 100, 1) if len(close) >= 22 and close[-22] else None,
                 "trend_gap_pct": round((close[-1] / ma200 - 1) * 100, 1) if ma200 else None,        # écart à la moyenne 200 jours
                 "quality": quality.get("grade"), "fees_pct": round(pro["fees"] * 100, 2) if pro.get("fees") is not None else None,

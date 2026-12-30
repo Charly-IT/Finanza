@@ -9,7 +9,9 @@ const anRng = () => state.anRng || "1j";
 const anZero = (v, d) => Math.abs(v) < 0.5 / 10 ** d;                 // arrondi à zéro : ni « -0,0 » ni « +0,0 »
 const anNum = (v, d = 1) => (v == null || !Number.isFinite(+v) ? "—" : (anZero(v, d) ? 0 : +v).toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−"));
 const anPct = (v, d = 1, sign = true) => (v == null ? "—" : `${sign && v > 0 && !anZero(v, d) ? "+" : ""}${anNum(v, d)} %`);
-const anPx = (v, cur) => (v == null ? "—" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur || "EUR", currencyDisplay: "narrowSymbol", maximumFractionDigits: v >= 1000 ? 0 : v && Math.abs(v) < 0.01 ? cdPxDec(v) : 2 }).format(v).replace("-", "−"));
+/* Décimales d'un graphique : assez pour que deux repères voisins ne portent pas le même prix */
+const anAxis = (pts) => { const v = pts.flatMap((p) => [p.h ?? p.c, p.l ?? p.c]), e = Math.max(...v) - Math.min(...v); return e > 0 ? Math.max(0, Math.min(6, Math.ceil(-Math.log10(e / 6)))) : 0; };
+const anPx = (v, cur, dec = 0) => (v == null ? "—" : new Intl.NumberFormat("fr-FR", { style: "currency", currency: cur || "EUR", currencyDisplay: "narrowSymbol", maximumFractionDigits: Math.max(dec, v >= 1000 ? 0 : v && Math.abs(v) < 0.01 ? cdPxDec(v) : 2), ...(dec > 2 ? { minimumFractionDigits: dec } : {}) }).format(v).replace("-", "−"));
 const anBig = (v, cur) => (v == null ? "—" : v >= 1e12 ? `${anNum(v / 1e12, 2)} T${cur ? ` ${cur}` : ""}` : v >= 1e9 ? `${anNum(v / 1e9, 1)} ${AN_BN}${cur ? ` ${cur}` : ""}` : `${anNum(v / 1e6, 0)} M${cur ? ` ${cur}` : ""}`);
 const AN_BN = { en: "bn", es: "mil M", de: "Mrd", it: "Mld", pt: "mil M", nl: "mld" }[I18N_LANG] || "Md";
 const anCol = (s) => (s == null ? "var(--muted)" : s >= 65 ? "var(--good)" : s >= 50 ? "var(--mid)" : "var(--bad)");
@@ -273,6 +275,11 @@ function anVerdict(a) {
     </details>
     <p class="muted small an-src">Yahoo Finance · ${new Date(a.computed_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · horizon ${esc(a.horizon || "3 à 5 ans")}. Un avis, pas une garantie : c'est toi qui décides.</p>`;
 }
+/* Plus bas et plus haut sur un an, séance en cours comprise */
+function anYear(a) {
+  const f = a.figures || {}, d = LV.day[a.ticker] || {}, of = (fn, l) => { const v = l.filter((x) => x > 0); return v.length ? fn(...v) : null; };
+  return `${anPx(of(Math.min, [f.low_52w, d.low]), a.currency)} – ${anPx(of(Math.max, [f.high_52w, d.high]), a.currency)}`;
+}
 function anFigures(a) {
   const f = a.figures || {}, fc = a.financial_currency, ev = (a.events || {}).next;
   const row = (k, v, cls = "") => `<div class="an-f"><span>${k}</span><b class="${cls}">${v}</b></div>`;
@@ -284,7 +291,7 @@ function anFigures(a) {
       ${row(`Rendement par an${f.cagr_years ? ` (${f.cagr_years} an${f.cagr_years > 1 ? "s" : ""})` : ""}`, anPct(f.cagr_pct), f.cagr_pct >= 0 ? "pos" : "neg")}
       ${row("Variations par an", f.volatility_pct != null ? `${anNum(f.volatility_pct, 0)} %` : "—")}
       ${row("Pire chute", f.drawdown_pct != null ? `${anNum(f.drawdown_pct, 0)} %` : "—", "neg")}
-      ${row("Sur 1 an", `${anPx(f.low_52w, a.currency)} – ${anPx(f.high_52w, a.currency)}`)}
+      ${row("Sur 1 an", anYear(a))}
     </div>`;
     return;
   }
@@ -297,7 +304,7 @@ function anFigures(a) {
     ${row("PER attendu", f.forward_pe ? anNum(f.forward_pe, 1) : "—")}
     ${row("Croissance attendue", anPct(f.growth_next_pct), f.growth_next_pct >= 0 ? "pos" : f.growth_next_pct < 0 ? "neg" : "")}
     ${row("Qualité", f.quality ? esc(f.quality) : "—")}
-    ${row("Sur 1 an", `${anPx(f.low_52w, a.currency)} – ${anPx(f.high_52w, a.currency)}`)}
+    ${row("Sur 1 an", anYear(a))}
     ${row("Dividende par an", f.dividend ? `${anPx(f.dividend, a.currency)} <small>${anPct(f.dividend_pct, 1, false)}</small>` : "Aucun")}
     ${f.dividend && f.ex_dividend ? row(f.ex_dividend < cdToday() ? "Dernier détachement" : "Prochain détachement", anDate(f.ex_dividend)) : ""}
     ${row("Prochains résultats", ev && ev.date ? `${new Date(ev.date).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}${ev.days != null ? ` · ${ev.days} j` : ""}` : "—")}
@@ -333,7 +340,8 @@ async function anChart(ticker, day) {
     if (d) LV.day[ticker] = d;
     facts.innerHTML = d ? `<div class="dm-facts">${ouFact("Ouverture", anPx(d.open, c.currency))}${ouFact("Plus haut", anPx(d.high, c.currency))}${ouFact("Plus bas", anPx(d.low, c.currency))}${ouFact("Clôture précédente", anPx(d.prev, c.currency))}</div>` : "";
     if (!c.points.length) { box.innerHTML = `<p class="muted small">Pas de cours.</p>`; ouGrid($("#app")); return; }
-    lvChart(box, ticker, { key: `an-${ticker}-${c.range}`, height: 260, fmt: (v) => anPx(v, c.currency), ref: d ? d.prev : null,
+    const dec = anAxis(c.points);
+    lvChart(box, ticker, { key: `an-${ticker}-${c.range}`, height: 260, fmt: (v) => anPx(v, c.currency, dec), ref: d ? d.prev : null,
       points: c.points.map((p) => ({ t: p.t, o: p.o, h: p.h, l: p.l, c: p.c })) },
     { span: { "1j": 300000, "5j": 1800000 }[rng] || 0, daily: ["1m", "6m", "1a"].includes(rng), redo: () => anChart(ticker) });
     ouGrid($("#app"));
