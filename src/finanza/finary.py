@@ -363,16 +363,19 @@ class Finary:
                     "redirect_uri": p["redirect"], "resource": MCP}, self.http)
         self.vault.put("finary", {"client": p["client"], "redirect": p["redirect"], **t, "by": self.me()})
         self._up(error=None)
-        self.fresh()
-        return self.sync(force=True)
+        try:
+            return self.sync(force=True)
+        finally:
+            self.fresh()                                       # l'accès part avec les comptes : un autre appareil ne les crée pas de son côté
 
     @atomic
     def forget(self) -> dict:
-        """Les comptes restent, avec leur historique, en saisie manuelle."""
+        """Les comptes restent, avec leur historique, en saisie manuelle. Reliés de nouveau, ils reprennent leur place ; ceux écartés le restent."""
         for a in self._mine().values():
             self.acc.set_feed(a["id"], None)
         self.vault.drop("finary")
-        self.db.kv_set(KEY, None)
+        known = self._st()["known"]
+        self.db.kv_set(KEY, {"known": known} if known else None)
         return self.state()
 
     def _access(self, force: bool = False, refused: str = "") -> str:
@@ -455,6 +458,18 @@ class Finary:
                 break
         return out
 
+    def _code(self, x: dict) -> str:
+        """Le code de cotation d'un fonds que Finary ne désigne que par son ISIN : celui dont le cours est bien la valeur lue."""
+        try:
+            unit = x["worth"] / x["qty"]
+            for r in self.src.search(x["isin"])[:4]:
+                q = self.src.quote(r["symbol"]) if x["isin"] not in r["symbol"] else None
+                if q and q["currency"] == x["cur"] and abs(self.src.convert(q["price"], q["currency"], x["worth_cur"]) / unit - 1) < 0.015:
+                    return r["symbol"]
+        except (SourceError, ValueError, KeyError, TypeError, ZeroDivisionError):
+            pass
+        return ""
+
     def _positions(self, it: dict, home: str) -> list[dict]:
         out = []
         for x in it["lines"]:
@@ -462,6 +477,9 @@ class Finary:
             sym = x.get("symbol") or ""
             if x["kind"] == "crypto":
                 sym = self.src._coin_id(x["code"]) or ""
+            if x["kind"] == "fixe" and x.get("isin"):
+                code = self._code(x)
+                x, sym = ({**x, "kind": "bourse"}, code) if code else (x, sym)
             p = {"kind": x["kind"] if sym else "fixe", "symbol": sym or x.get("code") or x["name"][:20], "name": x["name"][:40], "qty": x["qty"],
                  "worth": round(conv(x["worth"], x["worth_cur"]), 2)}
             if x.get("pru"):
@@ -474,6 +492,7 @@ class Finary:
 
     def sync(self, force: bool = False) -> dict:
         d = self._st()
+        self._twins()
         if not self.on() or not force and time.time() - d.get("tried", 0) < EVERY:
             return self.state()
         self._up(tried=int(time.time()))
@@ -490,7 +509,32 @@ class Finary:
         self.acc.refresh(self.src, self.src.home(), force=True, feed="finary")
         return self.state()
 
+    @atomic
+    def _twins(self) -> None:
+        """Un même compte Finary créé par deux appareils avant de s'être parlé : il n'en reste qu'un, le même partout."""
+        by: dict = {}
+        for a in self.acc.list(archived=True):
+            if (a.get("feed") or {}).get("id") == "finary":
+                by.setdefault(a["feed"]["key"], []).append(a)
+        for l in by.values():
+            keep, *rest = sorted(l, key=lambda a: (bool(a["feed"].get("ask")), str(a.get("created") or ""), a["id"]))
+            for a in rest:
+                self.acc._past_id(a["id"], keep["id"])
+                self.acc.delete(a["id"])
+
+    def _back(self, seen: list[dict], mine: dict) -> None:
+        """Finary relié de nouveau : chaque compte retrouve celui qu'il tenait ici."""
+        was = {(a.get("feed_was") or {}).get("key"): a for a in self.acc.list(archived=True) if (a.get("feed_was") or {}).get("id") == "finary" and self.acc._by_hand(a)}
+        for it in seen:
+            if it["key"] in was and it["key"] not in mine:
+                a = mine[it["key"]] = was[it["key"]]
+                self.acc.set_feed(a["id"], {"id": "finary", "key": it["key"]})
+
     def _store(self, raw: dict) -> None:
+        here = {*self._mine(), *(k["key"] for k in self._st()["known"])}
+        if any(it["key"] not in here for it in items(raw)):
+            self.fresh()                                       # un autre appareil les a peut-être déjà créés
+            self._twins()
         mine, home = self._mine(), self.src.home()
         symbols = {p["isin"]: p["symbol"] for a in mine.values() for p in a.get("positions") or [] if p.get("isin") and p["kind"] == "bourse"}
         todo = [(it, self._positions(it, home), {c: v for c, v in it["cash"].items() if v}) for it in items(raw, symbols)]
@@ -499,6 +543,7 @@ class Finary:
             d, every = self._st(), self.acc.list(archived=True)
             known, others = {k["key"]: k for k in d["known"]}, [a for a in every if not a.get("archived") and (a.get("feed") or {}).get("id") != "finary"]
             todo = [x for x in todo if not self.taken(x[0]["institution"])]
+            self._back([it for it, _, _ in todo], mine)
             self._moved([it for it, _, _ in todo], mine, known)
             for it, pos, cash in todo:
                 a = mine.get(it["key"])

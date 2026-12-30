@@ -492,6 +492,7 @@ class Accounts:
         if not n.get(k) or not self._by_hand(o, k):
             raise ValueError("Ces deux comptes ne peuvent pas être réunis.")
         o[k] = {x: v for x, v in n[k].items() if x != "ask"}
+        o.pop("feed_was", None)
         if k == "bank":
             o.pop("feed", None)
         if k == "feed":                                       # le service connaît les lignes et les espèces : les siennes remplacent celles notées
@@ -522,9 +523,12 @@ class Accounts:
         a = next((x for x in accs if x["id"] == aid), None)
         if a is None:
             raise KeyError(aid)
-        a.pop("feed", None)
+        was = a.pop("feed", None)
+        a.pop("feed_was", None)
         if link:
             a["feed"] = link
+        elif was:                                              # relié de nouveau, il retrouvera sa place
+            a["feed_was"] = {k: was[k] for k in ("id", "key") if was.get(k)}
         self.db.kv_set("accounts", accs)
 
     @atomic

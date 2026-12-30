@@ -583,7 +583,7 @@ class Sources:
         out = [{"id": r.get("id"), "symbol": str(r.get("symbol") or "").upper(), "name": r.get("name"), "price": r.get("current_price"), "rank": r.get("market_cap_rank"),
                 "cap": r.get("market_cap"), "d1": pct(r.get("price_change_percentage_24h_in_currency")), "d7": pct(r.get("price_change_percentage_7d_in_currency")),
                 "d30": pct(r.get("price_change_percentage_30d_in_currency")), "ath": pct(r.get("ath_change_percentage")), "emis": issued(r),
-                "spark": [float(f"{x:.5g}") for x in ((r.get("sparkline_in_7d") or {}).get("price") or [])[::6]]} for r in rows if r.get("current_price") is not None]
+                "spark": [float(f"{x:.5g}") for x in ((r.get("sparkline_in_7d") or {}).get("price") or [])[::-6][::-1]]} for r in rows if r.get("current_price") is not None]
         return {"coins": out, "cap": (g.get("total_market_cap") or {}).get(c), "change": pct(g.get("market_cap_change_percentage_24h_usd")),
                 "btc_share": pct((g.get("market_cap_percentage") or {}).get("btc")), "eth_share": pct((g.get("market_cap_percentage") or {}).get("eth"))}
 

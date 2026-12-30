@@ -271,6 +271,29 @@ def _chart(cur="EUR", px=95.51, prev=95.30):
                                  "timestamp": [1_798_099_200, 1_798_099_500], "indicators": {"quote": [{"open": [96.2, 95.9], "high": [96.2, 96.0], "low": [95.8, 95.5], "close": [95.9, 95.51]}]}}]}}
 
 
+def test_semaines_et_mois_a_leur_date(tmp_path, monkeypatch):
+    """Yahoo date une semaine européenne du dimanche soir et un mois de la veille, et donne la dernière séance à part."""
+    from finanza.analyse.yahoo import Yahoo
+    at = lambda s: int(dt.datetime.fromisoformat(s + "+00:00").timestamp())                          # noqa: E731
+    vus = []
+
+    def lu(self, url):
+        vus.append(url)
+        jours = ["2026-08-31T22:00", "2026-09-30T22:00", "2026-10-31T23:00", "2026-11-30T23:00", "2026-12-30T10:32"] if "1mo" in url else ["2026-10-18T22:00", "2026-12-20T23:00", "2026-12-27T23:00", "2026-12-30T10:32"]
+        n = len(jours)
+        q = {"open": [10.0] * n, "high": [12.0] * (n - 1) + [13.0], "low": [9.0] * n, "close": [11.0] * (n - 1) + [12.5]}
+        return {"chart": {"result": [{"meta": {"currency": "EUR", "gmtoffset": 3600}, "timestamp": [at(x) for x in jours], "indicators": {"quote": [q]}}]}}
+    monkeypatch.setattr(Yahoo, "_fetch", lu)
+    app = create_app(tmp_path / "s.db", background=False, lock=False, defaults=False)
+    app.state.sources.db.kv_set("sources", {"yahoo": {"installed": 1}})
+    c = TestClient(app)
+    m, w = (c.get(f"/api/cours/AAA.PA?range={r}").json()["points"] for r in ("max", "5a"))
+    assert [p["t"][:10] for p in m] == ["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]
+    assert [p["t"][:10] for p in w] == ["2026-10-19", "2026-12-21", "2026-12-28"]
+    assert m[-1]["c"] == w[-1]["c"] == 12.5 and m[-1]["h"] == 13 and m[-1]["o"] == 10
+    assert "period1=0" in vus[0]                                                                    # « range=max » saute des mois sur les titres anciens
+
+
 def test_seance_du_jour(tmp_path, monkeypatch):
     from finanza.analyse.yahoo import Yahoo
     monkeypatch.setattr(Yahoo, "_fetch", lambda self, url: _chart("GBp", 9551.0, 9530.0) if ".L" in url else _chart())
@@ -281,7 +304,7 @@ def test_seance_du_jour(tmp_path, monkeypatch):
     assert d["points"][0]["t"] == "2026-12-24T08:00:00Z"                                             # une heure de séance, à lire dans le fuseau de l'utilisateur
     assert (d["day"]["price"], d["day"]["prev"], d["day"]["change_pct"], d["day"]["open"], d["day"]["high"]) == (95.51, 95.30, 0.22, 96.2, 96.2) and not d["day"]["live"]
     y = c.get("/api/cours/AAA.PA?range=1a").json()
-    assert y["points"][0]["t"] == "2026-12-24T08:00:00" and "day" not in y                           # un point par jour : une date, sans fuseau
+    assert y["points"][0]["t"] == "2026-12-24T00:00:00" and "day" not in y                           # un point par jour : une date, sans fuseau
     p = c.get("/api/cours/BBB.L?range=1j").json()
     assert p["currency"] == "GBP" and p["day"]["price"] == 95.51 and p["points"][1]["c"] == pytest.approx(.9551)
 

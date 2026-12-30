@@ -2,6 +2,13 @@
 
 Les installateurs de chaque version sont sur la page [Releases](https://github.com/Charly-IT/Finanza/releases).
 
+## 2.12.7
+
+- Graphiques des actions et des ETF sur 5 ans et depuis le début : chaque semaine et chaque mois à sa vraie date, plus de bougie en trop à la fin, et plus de mois manquants sur les titres anciens.
+- Graphiques de 3 mois et plus : le dernier cours a un quart d'heure au plus, au lieu de six heures.
+- Finary : un fonds désigné par son seul code ISIN retrouve son cours en direct et son graphique.
+- Finary relié de nouveau : chaque compte retrouve le sien, sans doublon, même avec plusieurs appareils. Les comptes écartés le restent.
+
 ## 2.12.6
 
 - Finary : la liaison ne se coupe plus quand plusieurs appareils partagent le même compte Finanza. Un seul renouvelle l'accès, avant sa fin, et les autres le reçoivent aussitôt.

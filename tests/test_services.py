@@ -225,6 +225,36 @@ def test_renouvellement_malgre_le_reseau(tmp_path):
     assert f._access() == "acc2"                                             # encore bon : il sert, le renouvellement attendra
 
 
+def test_relie_de_nouveau_sans_doublon(tmp_path):
+    """Oublier puis relier Finary : chaque compte retrouve le sien, ceux écartés le restent, et deux appareils n'en font pas deux."""
+    c = app(tmp_path)
+    connect(c)
+    f, avant = c.app.state.finary, by_name(c)
+    c.delete(f"/api/accounts/{avant['Maison']['id']}")
+    c.delete("/api/finary")
+    assert not any(a.get("feed") for a in by_name(c).values())
+    connect(c)
+    apres = by_name(c)
+    assert {n: a["id"] for n, a in apres.items()} == {n: a["id"] for n, a in avant.items() if n != "Maison"}
+    assert all(a["feed"]["id"] == "finary" and "ask" not in a["feed"] and "feed_was" not in a for a in apres.values()) and not c.get("/api/finary").json()["same"]
+    assert [x["name"] for x in c.get("/api/finary").json()["off"]] == ["Maison"]
+    # un autre appareil avait créé les siens entre-temps
+    n = f.acc.add({"name": "PEA", "type": "bourse", "institution": ""})
+    f.acc.set_feed(n["id"], {**apres["PEA"]["feed"], "ask": True})
+    f.sync()
+    assert [a["id"] for a in c.get("/api/accounts").json() if a["name"] == "PEA"] == [avant["PEA"]["id"]]
+
+
+def test_code_trouve_par_l_isin(tmp_path):
+    """Un fonds donné par son seul ISIN prend le code dont le cours est le bon, jamais un autre."""
+    c = app(tmp_path)
+    f = c.app.state.finary
+    f.src.search = lambda q: [{"symbol": "IE0000000002.SG"}, {"symbol": "AUTRE.PA"}, {"symbol": "FIR.PA"}]
+    f.src.quote = lambda s: {"price": {"AUTRE.PA": 50, "FIR.PA": 97}[s], "currency": "EUR"}
+    x = {"isin": "IE0000000002", "qty": 4, "worth": 390, "worth_cur": "EUR", "cur": "EUR"}
+    assert f._code(x) == "FIR.PA" and f._code({**x, "worth": 1000}) == ""
+
+
 def test_panne_passagere_reste_discrete(tmp_path):
     c = app(tmp_path)
     connect(c)

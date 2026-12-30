@@ -28,6 +28,7 @@ AVIS_TTL = 6 * 3600
 MAX_WATCH = 60
 MAX_FLOWS = 600
 RANGES = {"1j": ("1d", "5m"), "24h": ("2d", "5m"), "5j": ("5d", "30m"), "7j": ("7d", "1h"), "1m": ("1mo", "1d"), "3m": ("3mo", "1d"), "6m": ("6mo", "1d"), "1a": ("1y", "1d"), "5a": ("5y", "1wk"), "max": ("max", "1mo")}
+DEPUIS_TOUT = "period1=0&period2=9999999999"          # « range=max » saute des mois sur les titres anciens
 
 
 def clean(ticker: str) -> str:
@@ -145,13 +146,14 @@ class Analyse:
         t = clean(ticker)
         r, iv = RANGES.get(rng, RANGES["1a"])
         import urllib.parse
-        d = self.y._call(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(t)}?range={r}&interval={iv}",
-                         {"1j": 60, "24h": 60, "5j": 900, "7j": 900, "1m": 900}.get(rng, 6 * 3600))
+        d = self.y._call(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(t)}?{DEPUIS_TOUT if r == "max" else f"range={r}"}&interval={iv}",
+                         60 if rng in ("1j", "24h") else 900)
         res = (((d or {}).get("chart") or {}).get("result") or [None])[0] or {}
         q = ((res.get("indicators") or {}).get("quote") or [{}])[0]
         meta = res.get("meta") or {}
         k = 0.01 if meta.get("currency") in ("GBp", "ILA") else 1.0
-        pts, z = [], "Z" if iv in ("5m", "30m", "1h") else ""             # une séance a une heure ; un jour n'a qu'une date
+        pts, heure = [], iv in ("5m", "30m", "1h")                        # une séance a une heure ; un jour n'a qu'une date, celle de sa place
+        ici = lambda ts: dt.datetime.fromtimestamp(ts + (meta.get("gmtoffset") or 0) + 7200, dt.timezone.utc).date()      # noqa: E731  deux heures de marge : heure d'été
         since = time.time() - 86400 if rng == "24h" else 0
         for i, ts in enumerate(res.get("timestamp") or []):
             if ts < since:
@@ -160,7 +162,17 @@ class Analyse:
             if vals[3] is None:
                 continue
             o, h, lo, c = (v * k if v is not None else vals[3] * k for v in vals)
-            pts.append({"t": dt.datetime.fromtimestamp(ts, dt.timezone.utc).isoformat()[:19] + z, "o": o, "h": h, "l": lo, "c": c})
+            h, lo = max(o, h, c), min(o, lo, c)
+            if heure:
+                pts.append({"t": dt.datetime.fromtimestamp(ts, dt.timezone.utc).isoformat()[:19] + "Z", "o": o, "h": h, "l": lo, "c": c})
+                continue
+            jour = ici(ts)
+            was = dt.date.fromisoformat(pts[-1]["t"][:10]) if pts else None
+            if was and (jour == was or iv == "1wk" and (jour - was).days < 7 or iv == "1mo" and (jour.year, jour.month) == (was.year, was.month)):
+                x = pts[-1]                                               # Yahoo donne la dernière séance à part : elle fait partie de sa semaine ou de son mois
+                x.update(h=max(x["h"], h), l=min(x["l"], lo), c=c)
+                continue
+            pts.append({"t": f"{jour}T00:00:00", "o": o, "h": h, "l": lo, "c": c})
         out = {"ticker": t, "range": rng, "currency": {"GBp": "GBP", "ILA": "ILS"}.get(meta.get("currency"), meta.get("currency")), "points": pts}
         px, prev = meta.get("regularMarketPrice"), meta.get("chartPreviousClose")
         if rng == "1j" and px:
